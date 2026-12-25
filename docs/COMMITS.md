@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0005 · T-019 · Add first tests for the core function and permissions
+
+- Done by: **Tats** on sonnet
+- Tested by: none
+- Reviewed by: Treka
+- Date: 25 Dec 2026, 11:01
+- Commit: latest
+- Created: `tests/manifest.test.js`, `tests/redact.test.js`
+- Updated: `tasks/PLAN.md`
+- Deleted: none
+
 ## C-0004 · T-018 · Add message summary core function
 
 - Done by: **Engy** on sonnet
 - Tested by: Tats
 - Reviewed by: Treka, Shield
 - Date: 25 Dec 2026, 11:01
-- Commit: latest
+- Commit: `f08d18f`
 - Created: `src/server/core/redact.js`
 - Updated: `docs/SECURITY-REVIEW.md`
 - Deleted: none

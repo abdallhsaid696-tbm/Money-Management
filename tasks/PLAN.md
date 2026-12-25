@@ -227,7 +227,7 @@ Goal:          First automatic test, proving the test harness runs with no insta
 Agent / model: tats / sonnet (score 1+1+0 = 2; Treka on Opus 5)
 Depends on:    T-018
 Read first:    T-018's file; SECURITY L1, C4; AGENTS.md "Real data stays out"
-Files allowed: tests/redact.test.js
+Files allowed: tests/redact.test.js, tests/manifest.test.js
 Done when:     `node --test "tests/**/*.test.js"` passes, real output pasted (a bare directory argument fails on Node 22). Invented text only: normal purchase line, OTP word, empty string, 50,000 characters (finishes quickly), and `=`, `<img src=x onerror=alert(1)>`, a line break. Each case asserts the exact set of returned keys; non-empty cases also assert no value contains the input. The test passes its own SHA-256 from `node:crypto`.
 Security:      L1, C4, V5 (groundwork)
 Status:        todo
@@ -310,6 +310,8 @@ Slideshow, savings in USD and EUR, investments, assets, goals, people. The cross
 
 **M5 · Prices, bank messages, review, reminders** — *finished when: unknown messages always reach review, and no duplicates.*
 Only now is the bank route built, on whatever M0 proved. Parsing, the duplicate fingerprint (M4), review states (M5), the "message can only create" rule (M7), the price source with its 15 % guard (P5) and the whitelist (P3), reminders and the automatic new cycle. Q4 and Q5 needed before it starts. The D4 seven-day deletion is built here and settles the conflict in section 5.
+
+**M5 blocker (from T-018):** before any real message is processed, close the two `todo` tests in `tests/redact.test.js` (other invisible characters hide an OTP word; a zero-width space as the only separator joins words, which needs a second matching pass), and decide the word list so ordinary shop names are not flagged. The stored duplicate key also needs the message id or arrival time, so two identical purchases both count.
 
 **M6 · Release** — *finished when: Shield, Tats and Treka sign off; the Owner has used it for a week with test data, then starts clean.*
 The whole checklist in SECURITY 13 with proof per line, the 5,000-transaction and 4-second checks from PRD 10, a restore test (K2), "Delete all my data" (K5) and the export warning (K4).
