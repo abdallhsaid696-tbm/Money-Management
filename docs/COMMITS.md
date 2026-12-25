@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0007 · T-014 · Add iPhone test page
+
+- Done by: **Treka** on opus-5
+- Tested by: none
+- Reviewed by: Shield
+- Date: 25 Dec 2026, 11:06
+- Commit: latest
+- Created: `src/client/m0/probe.html`
+- Updated: `docs/SECURITY-REVIEW.md`
+- Deleted: none
+
 ## C-0006 · T-013 · Add owner-only test page server code
 
 - Done by: **Engy** on sonnet
 - Tested by: none
 - Reviewed by: Treka, Shield
 - Date: 25 Dec 2026, 11:01
-- Commit: latest
+- Commit: `9b5d19f`
 - Created: `src/server/m0/probe.js`
 - Updated: `tasks/BOARD.md`
 - Deleted: none

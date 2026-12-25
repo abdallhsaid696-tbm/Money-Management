@@ -183,3 +183,17 @@ V3, V4, V7, M1, M3, M4, M6, D1, D4, L1, L2, C1, C4, T2. Ran `node --test "tests/
 Not checked: still nothing deployed, so B1, B2, B6 and the consent screen were read, not tested
 (T-016 check 4); iOS and clipboard behaviour not reproduced; git history not scanned; the M5 OTP
 word list, the Gmail route and the HMAC fingerprint (T-019, T-020) are out of scope.
+
+## T-014 rescue re-check, failure handler (25 December 2026)
+
+**T-014 PASS.** `src/client/m0/probe.html` 182-191: the `server message` row now takes group 1 of
+`/^(?:Error: )?(Not available \(error \d{3}\))$/`, so the shown text is the page's own pattern with
+at most three server digits, the `Error: ` prefix stripped, and anything else the constant
+`other error` (13 invented messages checked, including a stack suffix, `Exception:`/`ScriptError:`
+prefixes, a trailing newline, a four-digit number and an `<img onerror>` tail — all fail closed to
+`other error`). L2 holds: no stack, address or value can reach the page or "Copy results". V3: the
+row goes in through `cell.textContent` (84). V4, V7: no `innerHTML`, `eval`, `new Function`, `<?!=`,
+`src=`, `href=`, `@import`, `url(`, `fetch` or `XMLHttpRequest` anywhere in `src/`. `appsscript.json`
+is unchanged and still the approved set (B1, P1); no secret or real datum in `src/client/`(C1).
+Note (low, no fix needed): a refusal delivered as a bare string, or with any other prefix, shows
+`other error` instead of its number — cosmetic only, and the safe direction.
