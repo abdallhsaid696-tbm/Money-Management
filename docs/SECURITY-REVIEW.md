@@ -197,3 +197,18 @@ row goes in through `cell.textContent` (84). V4, V7: no `innerHTML`, `eval`, `ne
 is unchanged and still the approved set (B1, P1); no secret or real datum in `src/client/`(C1).
 Note (low, no fix needed): a refusal delivered as a bare string, or with any other prefix, shows
 `other error` instead of its number — cosmetic only, and the safe direction.
+
+## T-011 deploy steps, docs/M0-DEPLOY.md (25 December 2026)
+
+**PASS WITH NOTES.** B1: step 4 pins Execute as Me, Only myself and warns off "Anyone"; matches the
+approved `src/appsscript.json` (`USER_DEPLOYING` / `MYSELF`, `userinfo.email` only, unchanged).
+B2 is proven by check 4b (wrong `OWNER_EMAIL`, then none, both refused), B4: no `doPost` anywhere,
+B6: nothing sets `ALLOWALL`, T2: every deploy step is the Owner's own hand. Notes, no MUST broken:
+B5 is prevented ("do not press Share", line 39) but never verified - add "open Share once, confirm
+only you and no link, close it". C1 (low): line 8 writes the Owner's GitHub handle and a temporary
+branch into the repository, and the link will rot - use the repo's own Code -> Download ZIP instead.
+C4: a new, empty throwaway project, so one account is acceptable for this page; line 23 should say
+`OWNER_EMAIL` must be the address of the account that deploys, or a mismatch looks like error 101.
+Check 4b should name Safari and a forced reload, since the home-screen page can be cached.
+Not checked: nothing is deployed, so the consent screen, the refusals and iOS behaviour are read,
+not tested; `docs/M0-SHORTCUT.md` and the Gmail probe are out of scope.

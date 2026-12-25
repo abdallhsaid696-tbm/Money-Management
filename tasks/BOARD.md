@@ -9,10 +9,10 @@ Jarvis keeps this up to date. Card format: see AGENTS.md. Full cards are in `tas
 | T-003 | Review plan: security | shield | opus-5 (score 5) | done | pass with notes, applied |
 | T-004 | Review plan: buildable | treka | opus-5 (score 4) | done | changes needed, applied |
 | T-010 | Owner steps: Shortcut test | jarvis | session | todo | waits for Q2 |
-| T-011 | Owner steps: deploy test page | jarvis | session | todo | waits for Q2, T-012 |
+| T-011 | Owner steps: deploy test page | jarvis | session | done | Treka, Shield fixes applied |
 | T-012 | App manifest | engy | sonnet | done | Treka, Shield passed; tested by Tats |
 | T-013 | Probe server code | engy | sonnet | done | Treka approved, Shield passed |
-| T-014 | Probe page | picasso | sonnet | doing | Treka fixes one line (second failed review) |
+| T-014 | Probe page | picasso | sonnet | done | Treka rescue, Shield passed |
 | T-015 | Security review of probe | shield | opus-5 | done | pass with notes; recheck after fixes |
 | T-016 | Owner runs both tests | Owner | - | todo | |
 | T-017a | Gmail probe manifest | engy | sonnet | blocked | needs Q2 = separate account |

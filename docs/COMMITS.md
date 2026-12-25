@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0008 · T-011 · Add Owner steps for the iPhone test page
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Treka, Shield
+- Date: 25 Dec 2026, 11:08
+- Commit: latest
+- Created: `docs/M0-DEPLOY.md`
+- Updated: `docs/SECURITY-REVIEW.md`, `tasks/BOARD.md`
+- Deleted: none
+
 ## C-0007 · T-014 · Add iPhone test page
 
 - Done by: **Treka** on opus-5
 - Tested by: none
 - Reviewed by: Shield
 - Date: 25 Dec 2026, 11:06
-- Commit: latest
+- Commit: `9636f92`
 - Created: `src/client/m0/probe.html`
 - Updated: `docs/SECURITY-REVIEW.md`
 - Deleted: none
