@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0002 · T-001 · Add reviewed plan for milestone 0
+
+- Done by: **Friday** on opus-5
+- Tested by: none
+- Reviewed by: Archy, Shield, Treka
+- Date: 25 Dec 2026, 10:45
+- Commit: latest
+- Created: `tasks/PLAN.md`
+- Updated: `docs/SECURITY-REVIEW.md`, `tasks/BOARD.md`
+- Deleted: none
+
 ## C-0001 · SETUP · Add project setup
 
 - Done by: **Owner**
 - Tested by: none
 - Reviewed by: none
 - Date: 25 Dec 2026, 10:25
-- Commit: latest
+- Commit: `8d68955`
 - Created: `.claude/agents/archy-plus.md`, `.claude/agents/archy.md`, `.claude/agents/engy.md`, `.claude/agents/friday-plus.md`, `.claude/agents/friday.md`, `.claude/agents/jarvis.md`, `.claude/agents/picasso.md`, `.claude/agents/shield-plus.md`, `.claude/agents/shield.md`, `.claude/agents/tats.md`, `.claude/agents/treka-plus.md`, `.claude/agents/treka.md`, `.claude/hooks/guard.mjs`, `.claude/settings.json`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `SEND-TO-CLAUDE-CODE.md`, `START-HERE.md`, `design-pack/BUILD-NOTES.md` and 37 more
 - Updated: none
 - Deleted: none
