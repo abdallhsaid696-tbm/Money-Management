@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0004 · T-018 · Add message summary core function
+
+- Done by: **Engy** on sonnet
+- Tested by: Tats
+- Reviewed by: Treka, Shield
+- Date: 25 Dec 2026, 11:01
+- Commit: latest
+- Created: `src/server/core/redact.js`
+- Updated: `docs/SECURITY-REVIEW.md`
+- Deleted: none
+
 ## C-0003 · T-012 · Add app permissions file with owner-only access
 
 - Done by: **Engy** on sonnet
 - Tested by: Tats
 - Reviewed by: Treka, Shield
 - Date: 25 Dec 2026, 10:57
-- Commit: latest
+- Commit: `a41c652`
 - Created: `src/appsscript.json`
 - Updated: `docs/SECURITY-REVIEW.md`, `tasks/BOARD.md`
 - Deleted: none

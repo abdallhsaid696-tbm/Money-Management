@@ -144,3 +144,42 @@ enter it, and no server value other than the timestamp and the booleans.
 Not checked: nothing is deployed, so B1, B2 and B6 were not tested against a live URL, a second
 Google account or a signed-out browser — that is T-016 check 4. iOS behaviour was not reproduced.
 `src/server/core/redact.js` and `tests/` were out of scope. Git history was not scanned.
+
+## Re-check after fixes, T-013, T-014, T-018 (25 December 2026)
+
+Reviewed the changes to `src/server/m0/probe.js`, `src/client/m0/probe.html`,
+`src/server/core/redact.js`, `tests/redact.test.js`, `tests/manifest.test.js` against B1-B4, B6, P1,
+V3, V4, V7, M1, M3, M4, M6, D1, D4, L1, L2, C1, C4, T2. Ran `node --test "tests/**/*.test.js"`
+(19 pass, 2 todo) and 16 invented-text probes of `summariseMessage_`.
+
+**T-013 PASS. T-014 PASS. T-018 PASS WITH NOTES. The Owner may still paste and deploy** (T2).
+
+- B2 unchanged: `isOwner_()` is still the first statement of `doGet` (7) and `m0Ping` (21); the new
+  meta `try/catch` (probe.js 31-35) sits after it, is silent, and touches a throwaway `HtmlOutput`,
+  so a failed tag cannot hide or change the access answer and logs nothing (L1).
+- L2, B3: numbers are now server 101-103, page 201-203, no overlap. The `server message` row
+  (probe.html 186) prints the message only when it matches `/^Not available \(error \d{3}\)$/`,
+  else the constant `other error`, and goes in through `textContent` (V3). No stack, address or
+  value can reach the page or "Copy results"; the row adds nothing private to the copied text.
+- P1/B1: `src/appsscript.json` is still the approved set and `tests/manifest.test.js` now deep-equals
+  it, so a later widening fails the suite. No `doPost`, `ALLOWALL`, `innerHTML`, `eval` or `<?!=`
+  anywhere in `src/` (B4, B6, V4).
+- M1, D1 — `redact.js` 68-75, medium, M5 blocker, agreed. The new `cleanForOtpMatch_` closes 11 of
+  my 13 earlier misses (`o\u200Btp`, fullwidth, U+2007, U+3000, U+000B, U+0085, U+2028, U+202F,
+  tatweel, Arabic marks). Still missed: soft hyphen U+00AD, word joiner U+2060, the bidi isolates
+  U+2066-U+2069 and U+061C, U+034F, and a phrase whose only separator is a zero-width space
+  (`one\u200Btime\u200Bpassword`, because the marks are stripped and the words join). A sender who
+  shapes the message still gets a code past the filter. Smallest fix, before M5 processes any real
+  message: add U+00AD, U+034F, U+061C, U+180E, U+2060-U+2064, U+2066-U+2069, U+FE00-U+FE0F to the
+  strip class, and match each needle a second time against a space-free copy of the haystack. False
+  positives only send a message to review, which is the safe direction (M5).
+- Fixed from the T-018 review: an empty or whitespace-only OTP word no longer matches (`''`,
+  `' '`, `'\u200B'` all give `hasOtpWord: false`), and a wrong hash shape now throws a message with
+  no text in it (uppercase, non-hex, 65 chars and `null` all refused). M4: the fingerprint is
+  untouched by the OTP cleaning (own test, and my probes agree). M6: 1,000,000 hostile characters
+  in 69-73 ms, all new patterns being plain character classes.
+- C1, C4: no address, id, token, real name or card digit in the five files; the probe opens no Sheet.
+
+Not checked: still nothing deployed, so B1, B2, B6 and the consent screen were read, not tested
+(T-016 check 4); iOS and clipboard behaviour not reproduced; git history not scanned; the M5 OTP
+word list, the Gmail route and the HMAC fingerprint (T-019, T-020) are out of scope.
