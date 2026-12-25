@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Money Manager</title>
+<meta name="claude:search" content="A phone-sized prototype of a personal finance app with sample data. Add expenses, review bank messages, pay bills and check savings and investments. Dark and light themes.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Money">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#0F172A}
+body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button{touch-action:manipulation}
+#app>div{width:100%!important;height:100vh!important;height:100dvh!important;max-width:520px;margin:0 auto}
+@media (min-width:1000px){#app>div{max-width:none}}</style></head>
+<body><div id="app"></div>
+<script type="text/template" id="t">
+<div style="display:flex;position:relative;overflow:hidden;background:var(--bg);color:var(--fg);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:16px;line-height:1.45;font-variant-numeric:tabular-nums;{{rootStyle}}">
+ <sc-if value="{{showSide}}" hint-placeholder-val="{{false}}">
+  <nav style="width:232px;flex:none;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;padding:20px 12px" aria-label="Main">
+   <div style="font-size:18px;font-weight:700;padding:0 12px 16px">Money Manager</div>
+   <sc-for list="{{nav}}" as="n" hint-placeholder-count="5"><button type="button" style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;font-size:15px;font-weight:600;text-align:left;background:{{n.pill}};color:{{n.pillFg}}" onClick="{{n.tap}}" aria-current="{{n.current}}"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.icon}}"></path></svg><span>{{n.label}}</span></button></sc-for>
+   <div style="height:1px;background:var(--line);margin:10px 0"></div>
+   <sc-for list="{{sideExtra}}" as="n" hint-placeholder-count="4"><button type="button" style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;font-size:15px;font-weight:600;text-align:left;background:{{n.bg}}" onClick="{{n.tap}}"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.icon}}"></path></svg><span>{{n.label}}</span></button></sc-for>
+  </nav>
+ </sc-if>
+ <div style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:column">
+  <sc-if value="{{showStatus}}" hint-placeholder-val="{{true}}"><div aria-hidden="true" style="height:var(--sat);flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 30px;font-size:16px;font-weight:700"><span>9:41</span><span style="width:118px;height:32px;border-radius:20px;background:#000"></span><span style="display:block;width:24px;height:12px;border:1.5px solid currentColor;border-radius:4px"></span></div></sc-if>
+  <sc-if value="{{showTopSpace}}" hint-placeholder-val="{{false}}"><div style="height:var(--sat);flex:none"></div></sc-if>
+  <sc-if value="{{showHeader}}" hint-placeholder-val="{{true}}">
+   <header style="display:flex;align-items:center;gap:6px;padding:14px 12px 8px 16px;flex:none">
+    <sc-if value="{{hasBack}}" hint-placeholder-val="{{false}}"><button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;flex:none" type="button" aria-label="Back" onClick="{{back}}"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button></sc-if>
+    <div style="flex:1;min-width:0"><h1 style="margin:0;font-size:22px;font-weight:700;line-height:1.2">{{title}}</h1><sc-if value="{{isHome}}" hint-placeholder-val="{{true}}"><div style="display:block;font-size:13px;color:var(--muted)">{{dateText}}</div></sc-if></div>
+    <sc-if value="{{isHome}}" hint-placeholder-val="{{true}}">
+     <button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;flex:none" type="button" aria-label="{{themeLabel}}" onClick="{{toggleTheme}}"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{themeIcon}}"></path></svg></button>
+     <button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;flex:none" type="button" aria-label="History" onClick="{{openHistory}}"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{historyIcon}}"></path></svg></button>
+     <button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;flex:none" type="button" aria-label="Settings" onClick="{{openSettings}}"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{settingsIcon}}"></path></svg></button>
+    </sc-if>
+   </header>
+  </sc-if>
+
+  <sc-if value="{{isList}}" hint-placeholder-val="{{true}}">
+   <main style="flex:1;min-height:0;overflow-y:auto;padding:{{mainPad}}">
+    <div style="display:grid;gap:12px;align-items:start;grid-template-columns:{{cols}}">
+     <sc-for list="{{blocks}}" as="b" hint-placeholder-count="4">
+      <div style="grid-column:{{b.span}};min-width:0">
+       <sc-if value="{{b.isTake}}" hint-placeholder-val="{{false}}"><p style="margin:0;font-size:19px;font-weight:600;line-height:1.4;padding:2px 2px 4px">{{b.text}}</p></sc-if>
+       <sc-if value="{{b.isBanner}}" hint-placeholder-val="{{false}}">
+        <div style="display:flex;align-items:center;gap:10px;border:1px solid;background:var(--card);border-radius:14px;padding:8px 8px 8px 14px;font-size:14px;min-height:44px;border-color:{{b.color}}"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:{{b.color}}" viewBox="0 0 24 24" aria-hidden="true"><path d="{{b.icon}}"></path></svg><div style="flex:1;min-width:0">{{b.text}}</div><sc-if value="{{b.hasBtn}}" hint-placeholder-val="{{true}}"><button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;min-height:44px;min-width:56px;padding:0 14px;border-radius:999px;border:1.5px solid var(--info);color:var(--info);font-size:14px;font-weight:700;flex:none" type="button" onClick="{{b.tap}}">{{b.btn}}</button></sc-if></div>
+       </sc-if>
+       <sc-if value="{{b.isHero}}" hint-placeholder-val="{{false}}">
+        <section style="background:linear-gradient(160deg,#1E40AF,#172554);color:#fff;border-radius:20px;padding:18px;--muted:#C7D2FE">
+         <div style="font-size:14px;color:#DBEAFE">{{b.label}}</div>
+         <div style="font-size:40px;font-weight:700;line-height:1.15">{{b.value}}</div>
+         <div style="font-size:14px;color:#DBEAFE">{{b.sub}}</div>
+         <div style="display:flex;flex-direction:column;margin-top:10px"><sc-for list="{{b.lines}}" as="l" hint-placeholder-count="5"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#E0E7FF;padding:3px 0;border-top:1px solid rgba(255,255,255,.14)"><span>{{l.k}}</span><span style="font-variant-numeric:tabular-nums;white-space:nowrap">{{l.v}}</span></div></sc-for></div>
+         <div style="display:flex;gap:8px;margin-top:10px"><sc-for list="{{b.stats}}" as="x" hint-placeholder-count="2"><button style="flex:1;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-family:inherit;text-align:left;padding:8px 12px;min-height:52px;cursor:pointer" type="button" onClick="{{x.tap}}"><span style="display:block;font-size:12px;color:#DBEAFE">{{x.k}}</span><span style="display:block;font-size:17px;font-weight:700">{{x.v}}</span></button></sc-for></div>
+        </section>
+       </sc-if>
+       <sc-if value="{{b.isButtons}}" hint-placeholder-val="{{false}}">
+        <div style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px"><sc-for list="{{b.items}}" as="x" hint-placeholder-count="2"><button type="button" style="min-height:52px;border-radius:14px;border:1px solid transparent;font:600 16px/1.2 inherit;font-family:inherit;padding:8px 14px;cursor:pointer;min-width:0;width:100%;box-sizing:border-box;flex-shrink:0;background:{{x.bg}};color:{{x.fg}};border-color:{{x.border}}" onClick="{{x.tap}}">{{x.label}}</button></sc-for></div>
+       </sc-if>
+       <sc-if value="{{b.isMonths}}" hint-placeholder-val="{{false}}">
+        <div style="display:flex;align-items:center;gap:8px" role="group" aria-label="Month"><button type="button" style="width:48px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:0;cursor:pointer;opacity:{{b.prevOp}}" aria-label="Previous month" disabled="{{b.prevOff}}" onClick="{{b.prev}}"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="flex:1;min-width:0;text-align:center" aria-live="polite"><div style="font-size:18px;font-weight:700">{{b.label}}</div><div style="font-size:14px;color:var(--muted)">{{b.state}}</div></div><button type="button" style="width:48px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:0;cursor:pointer;opacity:{{b.nextOp}}" aria-label="Next month" disabled="{{b.nextOff}}" onClick="{{b.next}}"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M9 5l7 7-7 7"></path></svg></button></div>
+       </sc-if>
+       <sc-if value="{{b.isChips}}" hint-placeholder-val="{{false}}">
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{b.items}}" as="c" hint-placeholder-count="3"><button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;display:flex;align-items:center;min-height:44px;flex:none" type="button" aria-pressed="{{c.on}}" onClick="{{c.tap}}"><sc-if value="{{c.on}}" hint-placeholder-val="{{false}}"><span style="display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px 0 9px;border-radius:999px;border:1.5px solid var(--info);background:var(--tint);color:var(--info);font-size:14px;font-weight:700;white-space:nowrap"><svg style="width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>{{c.label}}</span></sc-if><sc-if value="{{c.off}}" hint-placeholder-val="{{true}}"><span style="display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--edge);background:var(--card);font-size:14px;font-weight:500;white-space:nowrap">{{c.label}}</span></sc-if></button></sc-for></div>
+       </sc-if>
+       <sc-if value="{{b.isSearch}}" hint-placeholder-val="{{false}}"><label style="display:flex;flex-direction:column;gap:4px"><span style="display:block;font-size:13px;color:var(--muted)">Search shop, category, account or amount</span><input style="min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--fg);font-family:inherit;font-size:16px;padding:0 12px;width:100%;box-sizing:border-box" type="search" value="{{b.value}}" onChange="{{b.onInput}}"></label></sc-if>
+       <sc-if value="{{b.isEmpty}}" hint-placeholder-val="{{false}}">
+        <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:36px 20px;border:1px dashed var(--line);border-radius:18px"><svg style="width:44px;height:44px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--info)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{b.icon}}"></path></svg><h2 style="margin:0;font-size:16px;font-weight:700">{{b.title}}</h2><p style="display:block;font-size:13px;color:var(--muted)">{{b.text}}</p><button style="min-height:52px;border-radius:14px;border:1px solid transparent;font:600 16px/1.2 inherit;font-family:inherit;padding:8px 14px;cursor:pointer;min-width:0;width:100%;box-sizing:border-box;flex-shrink:0;background:var(--primary);color:#fff" type="button" onClick="{{b.tap}}">{{b.btn}}</button></div>
+       </sc-if>
+       <sc-if value="{{b.isPrices}}" hint-placeholder-val="{{false}}">
+        <section style="background:linear-gradient(160deg,#1E40AF,#172554);color:#fff;border-radius:20px;padding:12px 6px 8px;touch-action:pan-y" aria-roledescription="carousel" aria-label="Your wealth" onPointerDown="{{b.down}}" onPointerUp="{{b.up}}">
+         <div style="display:flex;align-items:center;gap:4px"><button type="button" style="width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;padding:0;cursor:pointer" aria-label="Previous slide" onClick="{{b.prev}}"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"></path></svg></button><div style="flex:1;min-width:0;text-align:center;min-height:100px;display:flex;flex-direction:column;justify-content:center" aria-live="polite"><div style="font-size:14px;color:#DBEAFE">{{b.label}}</div><div style="font-size:30px;font-weight:700;line-height:1.2">{{b.value}}</div><div style="font-size:13px;color:#DBEAFE">{{b.sub}}</div></div><button type="button" style="width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;padding:0;cursor:pointer" aria-label="Next slide" onClick="{{b.next}}"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M9 5l7 7-7 7"></path></svg></button></div>
+         <div style="display:flex;justify-content:center"><sc-for list="{{b.dots}}" as="p" hint-placeholder-count="6"><button type="button" style="width:24px;height:24px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer" aria-label="{{p.aria}}" aria-current="{{p.on}}" onClick="{{p.tap}}"><span style="width:8px;height:8px;border-radius:8px;background:{{p.bg}}"></span></button></sc-for></div>
+         <div style="font-size:12px;color:#C7D2FE;text-align:center">{{b.meta}}</div>
+        </section>
+       </sc-if>
+       <sc-if value="{{b.isBars}}" hint-placeholder-val="{{false}}">
+        <section style="background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:16px;font-weight:700">{{b.title}}</h2><div style="display:flex;align-items:flex-end;gap:8px"><sc-for list="{{b.items}}" as="x" hint-placeholder-count="5"><button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-height:44px" type="button" onClick="{{x.tap}}"><span style="display:block;font-size:13px;color:var(--muted);white-space:nowrap">{{x.value}}</span><span style="display:block;width:100%;border-radius:8px 8px 3px 3px;border:1.5px solid;box-sizing:border-box;height:{{x.h}};background:{{x.bg}};border-color:{{x.border}}"></span><span style="display:block;font-size:13px;color:var(--muted)">{{x.label}}</span></button></sc-for></div><div style="display:block;font-size:13px;color:var(--muted)">{{b.note}}</div></section>
+       </sc-if>
+       <sc-if value="{{b.isLine}}" hint-placeholder-val="{{false}}">
+        <section style="background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:16px;font-weight:700">{{b.title}}</h2><svg viewBox="0 0 340 112" style="width:100%;height:auto" role="img" aria-label="Net worth line chart, values listed below"><path d="{{b.path}}" style="fill:none;stroke:var(--blue);stroke-width:3;stroke-linejoin:round"></path><sc-for list="{{b.dots}}" as="p" hint-placeholder-count="6"><circle cx="{{p.x}}" cy="{{p.y}}" r="4.5" style="fill:var(--card);stroke:var(--info);stroke-width:2.5"></circle></sc-for></svg><div style="display:flex;justify-content:space-between"><sc-for list="{{b.labels}}" as="p" hint-placeholder-count="6"><div style="display:flex;flex-direction:column;align-items:center;font-size:13px;font-weight:600"><span style="font-variant-numeric:tabular-nums;white-space:nowrap">{{p.v}}</span><span style="display:block;font-size:13px;color:var(--muted)">{{p.l}}</span></div></sc-for></div></section>
+       </sc-if>
+       <sc-if value="{{b.isReview}}" hint-placeholder-val="{{false}}">
+        <section style="background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px">
+         <div style="font-weight:700;color:var(--warn)">{{b.why}}</div>
+         <div style="display:block;font-size:13px;color:var(--muted)">Original message</div>
+         <blockquote style="margin:0;padding:10px 12px;background:var(--sunk);border-radius:12px;font-size:14px">{{b.sms}}</blockquote>
+         <div style="display:block;font-size:13px;color:var(--muted)">Our best guess</div>
+         <div style="display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><div style="display:block;font-weight:600">{{b.shop}}</div><div style="display:block;font-size:13px;color:var(--muted)">{{b.meta}}</div></div><div style="font-size:20px;font-weight:700">{{b.amt}}</div></div>
+         <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{b.cats}}" as="c" hint-placeholder-count="11"><button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;display:flex;align-items:center;min-height:44px;flex:none" type="button" aria-pressed="{{c.on}}" onClick="{{c.tap}}"><sc-if value="{{c.on}}" hint-placeholder-val="{{false}}"><span style="display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px 0 9px;border-radius:999px;border:1.5px solid var(--info);background:var(--tint);color:var(--info);font-size:14px;font-weight:700;white-space:nowrap"><svg style="width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>{{c.label}}</span></sc-if><sc-if value="{{c.off}}" hint-placeholder-val="{{true}}"><span style="display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--edge);background:var(--card);font-size:14px;font-weight:500;white-space:nowrap">{{c.label}}</span></sc-if></button></sc-for></div>
+         <sc-if value="{{b.canRemember}}" hint-placeholder-val="{{true}}"><button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;display:flex;align-items:center;gap:10px;min-height:44px;text-align:left;font-size:15px" type="button" role="checkbox" aria-checked="{{b.rememberOn}}" onClick="{{b.toggle}}"><span style="width:24px;height:24px;border-radius:7px;border:2px solid var(--info);display:flex;align-items:center;justify-content:center;flex:none"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{b.rememberMark}}"></path></svg></span><span>{{b.rememberText}}</span></button></sc-if>
+         <button style="min-height:52px;border-radius:14px;border:1px solid transparent;font:600 16px/1.2 inherit;font-family:inherit;padding:8px 14px;cursor:pointer;min-width:0;width:100%;box-sizing:border-box;flex-shrink:0;background:var(--primary);color:#fff" type="button" onClick="{{b.confirm}}">{{b.confirmText}}</button>
+         <div style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px"><button style="min-height:52px;border-radius:14px;border:1px solid transparent;font:600 16px/1.2 inherit;font-family:inherit;padding:8px 14px;cursor:pointer;min-width:0;width:100%;box-sizing:border-box;flex-shrink:0;background:var(--card);color:var(--fg);border-color:var(--edge)" type="button" onClick="{{b.edit}}">Edit details</button><button style="min-height:52px;border-radius:14px;border:1px solid transparent;font:600 16px/1.2 inherit;font-family:inherit;padding:8px 14px;cursor:pointer;min-width:0;width:100%;box-sizing:border-box;flex-shrink:0;background:var(--card);color:var(--fg);border-color:var(--edge)" type="button" onClick="{{b.skip}}">Ignore</button></div>
+        </section>
+       </sc-if>
+       <sc-if value="{{b.isCard}}" hint-placeholder-val="{{true}}">
+        <section style="background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 12px">
+         <sc-if value="{{b.hasTitle}}" hint-placeholder-val="{{true}}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px"><h2 style="margin:0;font-size:16px;font-weight:700">{{b.title}}</h2><sc-if value="{{b.hasLink}}" hint-placeholder-val="{{false}}"><button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;color:var(--info);font-size:14px;font-weight:600;min-height:44px;padding:0 4px" type="button" onClick="{{b.onLink}}">{{b.link}}</button></sc-if></div></sc-if>
+         <sc-for list="{{b.rows}}" as="r" hint-placeholder-count="3">
+          <div style="display:flex;align-items:center;gap:8px;border-top:1px solid transparent;border-top-color:{{r.line}}">
+           <sc-if value="{{r.can}}" hint-placeholder-val="{{false}}"><button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:56px;padding:8px 0;text-align:left;font-size:16px;line-height:1.45" type="button" onClick="{{r.tap}}"><span style="width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;background:{{r.iconBg}};border:{{r.iconBorder}}"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.icon}}"></path></svg></span><span style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:0"><span style="display:flex;align-items:center;gap:8px"><span style="display:block;flex:1;min-width:0"><span style="display:block;font-weight:600">{{r.title}}</span><sc-if value="{{r.hasSub}}" hint-placeholder-val="{{true}}"><span style="display:block;font-size:13px;color:var(--muted)">{{r.sub}}</span></sc-if><sc-if value="{{r.hasBadge}}" hint-placeholder-val="{{false}}"><span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:{{r.badgeColor}}"><svg style="width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.badgeIcon}}"></path></svg>{{r.badge}}</span></sc-if></span><sc-if value="{{r.hasRight}}" hint-placeholder-val="{{true}}"><span style="display:block;text-align:right;flex:none"><span style="display:block;font-weight:700;white-space:nowrap;color:{{r.rightColor}}">{{r.right}}</span><span style="display:block;font-size:13px;color:var(--muted)">{{r.rightSub}}</span></span></sc-if></span><sc-if value="{{r.hasBar}}" hint-placeholder-val="{{false}}"><span style="display:block;height:8px;border-radius:8px;background:var(--sunk);overflow:hidden" aria-hidden="true"><span style="display:block;height:8px;border-radius:8px;width:{{r.barW}};background-color:{{r.barColor}};background-image:{{r.barStripe}}"></span></span></sc-if></span></button></sc-if>
+           <sc-if value="{{r.cannot}}" hint-placeholder-val="{{true}}"><div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:56px;padding:8px 0;text-align:left"><span style="width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;background:{{r.iconBg}};border:{{r.iconBorder}}"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.icon}}"></path></svg></span><span style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:0"><span style="display:flex;align-items:center;gap:8px"><span style="display:block;flex:1;min-width:0"><span style="display:block;font-weight:600">{{r.title}}</span><sc-if value="{{r.hasSub}}" hint-placeholder-val="{{true}}"><span style="display:block;font-size:13px;color:var(--muted)">{{r.sub}}</span></sc-if><sc-if value="{{r.hasBadge}}" hint-placeholder-val="{{false}}"><span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:{{r.badgeColor}}"><svg style="width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.badgeIcon}}"></path></svg>{{r.badge}}</span></sc-if></span><sc-if value="{{r.hasRight}}" hint-placeholder-val="{{true}}"><span style="display:block;text-align:right;flex:none"><span style="display:block;font-weight:700;white-space:nowrap;color:{{r.rightColor}}">{{r.right}}</span><span style="display:block;font-size:13px;color:var(--muted)">{{r.rightSub}}</span></span></sc-if></span><sc-if value="{{r.hasBar}}" hint-placeholder-val="{{false}}"><span style="display:block;height:8px;border-radius:8px;background:var(--sunk);overflow:hidden" aria-hidden="true"><span style="display:block;height:8px;border-radius:8px;width:{{r.barW}};background-color:{{r.barColor}};background-image:{{r.barStripe}}"></span></span></sc-if></span></div></sc-if>
+           <sc-if value="{{r.hasBtn}}" hint-placeholder-val="{{false}}"><button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;min-height:44px;min-width:56px;padding:0 14px;border-radius:999px;border:1.5px solid var(--info);color:var(--info);font-size:14px;font-weight:700;flex:none" type="button" onClick="{{r.onBtn}}">{{r.btn}}</button></sc-if>
+          </div>
+         </sc-for>
+        </section>
+       </sc-if>
+      </div>
+     </sc-for>
+    </div>
+   </main>
+  </sc-if>
+
+  <sc-if value="{{isAdd}}" hint-placeholder-val="{{false}}">
+   <main style="flex:1;min-height:0;width:100%;box-sizing:border-box;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding:0 16px 14px;max-width:{{addWidth}}">
+    <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;flex:none"><sc-for list="{{types}}" as="c" hint-placeholder-count="6"><button type="button" style="height:44px;border-radius:12px;border:1.5px solid var(--edge);font-family:inherit;font-size:12.5px;padding:0;cursor:pointer;min-width:0;background:{{c.bg}};color:{{c.fg}};border-color:{{c.border}};font-weight:{{c.weight}}" aria-pressed="{{c.on}}" onClick="{{c.tap}}">{{c.label}}</button></sc-for></div>
+    <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
+     <div style="text-align:center;flex:none"><span style="display:block;font-size:13px;color:var(--muted)">{{amountLabel}}</span><div style="font-size:44px;font-weight:700;line-height:1.1"><span style="font-size:18px;color:var(--muted);margin-right:8px">EGP</span>{{amountText}}</div></div>
+     <sc-for list="{{groups}}" as="g" hint-placeholder-count="2"><div><div style="display:block;font-size:13px;color:var(--muted)">{{g.label}}</div><div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{g.chips}}" as="c" hint-placeholder-count="4"><button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;display:flex;align-items:center;min-height:44px;flex:none" type="button" aria-pressed="{{c.on}}" onClick="{{c.tap}}"><sc-if value="{{c.on}}" hint-placeholder-val="{{false}}"><span style="display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px 0 9px;border-radius:999px;border:1.5px solid var(--info);background:var(--tint);color:var(--info);font-size:14px;font-weight:700;white-space:nowrap"><svg style="width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>{{c.label}}</span></sc-if><sc-if value="{{c.off}}" hint-placeholder-val="{{true}}"><span style="display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--edge);background:var(--card);font-size:14px;font-weight:500;white-space:nowrap">{{c.label}}</span></sc-if></button></sc-for></div></div></sc-for>
+     <sc-for list="{{inputs}}" as="f" hint-placeholder-count="1"><label style="display:flex;flex-direction:column;gap:4px"><span style="display:block;font-size:13px;color:var(--muted)">{{f.label}}</span><input style="min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--fg);font-family:inherit;font-size:16px;padding:0 12px;width:100%;box-sizing:border-box" type="{{f.type}}" value="{{f.value}}" onChange="{{f.set}}"></label></sc-for>
+    <sc-if value="{{canMore}}" hint-placeholder-val="{{true}}"><button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;color:var(--info);font-size:14px;font-weight:600;min-height:44px;padding:0 4px" type="button" onClick="{{toggleMore}}">{{moreText}}</button></sc-if>
+     </div>
+    <sc-if value="{{hasAddErr}}" hint-placeholder-val="{{false}}"><div style="display:flex;gap:8px;align-items:center;color:var(--bad);font-size:14px;font-weight:600;border:1px solid var(--bad);border-radius:12px;padding:8px 10px;flex:none" role="alert"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"></path></svg><span>{{addErr}}</span></div></sc-if>
+    <sc-if value="{{showPad}}" hint-placeholder-val="{{true}}"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:none"><sc-for list="{{keys}}" as="k" hint-placeholder-count="12"><button style="height:44px;border-radius:12px;border:1px solid var(--edge);background:var(--card);color:var(--fg);font:600 22px inherit;font-family:inherit;cursor:pointer" type="button" aria-label="{{k.aria}}" onClick="{{k.tap}}">{{k.k}}</button></sc-for></div></sc-if>
+    <button style="min-height:52px;border-radius:14px;border:1px solid transparent;font:600 16px/1.2 inherit;font-family:inherit;padding:8px 14px;cursor:pointer;min-width:0;width:100%;box-sizing:border-box;flex-shrink:0;background:var(--primary);color:#fff" type="button" onClick="{{saveAdd}}">{{saveText}}</button>
+   </main>
+  </sc-if>
+
+  <sc-if value="{{isSetup}}" hint-placeholder-val="{{false}}">
+   <main style="flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:28px 24px;width:100%;max-width:480px;margin:0 auto;box-sizing:border-box">
+    <div style="display:flex;gap:6px"><sc-for list="{{setupBars}}" as="s" hint-placeholder-count="3"><span style="flex:1;height:6px;border-radius:6px;background:{{s.bg}}"></span></sc-for></div>
+    <div style="display:block;font-size:13px;color:var(--muted)">{{setupN}}</div>
+    <h1 style="margin:0;font-size:28px;line-height:1.2">{{setupH}}</h1>
+    <p style="margin:0;color:var(--muted)">{{setupP}}</p>
+    <sc-for list="{{setupFields}}" as="f" hint-placeholder-count="2"><label style="display:flex;flex-direction:column;gap:4px"><span style="display:block;font-size:13px;color:var(--muted)">{{f.label}}</span><input style="min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--fg);font-family:inherit;font-size:16px;padding:0 12px;width:100%;box-sizing:border-box" inputmode="decimal" value="{{f.value}}" onChange="{{f.set}}"></label></sc-for>
+    <div style="flex:1;min-width:0"></div>
+    <button style="min-height:52px;border-radius:14px;border:1px solid transparent;font:600 16px/1.2 inherit;font-family:inherit;padding:8px 14px;cursor:pointer;min-width:0;width:100%;box-sizing:border-box;flex-shrink:0;background:var(--primary);color:#fff" type="button" onClick="{{setupNext}}">{{setupBtn}}</button>
+    <sc-if value="{{setupCanBack}}" hint-placeholder-val="{{false}}"><button style="min-height:52px;border-radius:14px;border:1px solid transparent;font:600 16px/1.2 inherit;font-family:inherit;padding:8px 14px;cursor:pointer;min-width:0;width:100%;box-sizing:border-box;flex-shrink:0;background:var(--card);color:var(--fg);border-color:var(--edge)" type="button" onClick="{{setupPrev}}">Back</button></sc-if>
+   </main>
+  </sc-if>
+
+  <sc-if value="{{isLoading}}" hint-placeholder-val="{{false}}"><main style="flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:28px 24px;width:100%;max-width:480px;margin:0 auto;box-sizing:border-box" role="status"><div style="display:block;font-size:13px;color:var(--muted)">Loading your money…</div><sc-for list="{{skeleton}}" as="s" hint-placeholder-count="4"><div style="border-radius:18px;background:var(--card);border:1px solid var(--line);flex:none;height:{{s.h}}"></div></sc-for></main></sc-if>
+  <sc-if value="{{isError}}" hint-placeholder-val="{{false}}"><main style="flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:28px 24px;width:100%;max-width:480px;margin:0 auto;box-sizing:border-box"><div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:36px 20px;border:1px dashed var(--line);border-radius:18px"><svg style="width:44px;height:44px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--info)" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"></path></svg><h2 style="margin:0;font-size:16px;font-weight:700">Could not load your data</h2><p style="display:block;font-size:13px;color:var(--muted)">Nothing was lost. Check your connection, then try again.</p><button style="min-height:52px;border-radius:14px;border:1px solid transparent;font:600 16px/1.2 inherit;font-family:inherit;padding:8px 14px;cursor:pointer;min-width:0;width:100%;box-sizing:border-box;flex-shrink:0;background:var(--primary);color:#fff" type="button" onClick="{{retry}}">Try again</button></div></main></sc-if>
+
+  <sc-if value="{{showBottom}}" hint-placeholder-val="{{true}}">
+   <nav style="display:flex;flex:none;border-top:1px solid var(--line);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:6px 6px calc(var(--sab) + 2px)" aria-label="Main">
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+     <button type="button" style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;font-size:12px;color:{{n.color}};font-weight:{{n.weight}}" onClick="{{n.tap}}" aria-current="{{n.current}}">
+      <sc-if value="{{n.isAdd}}" hint-placeholder-val="{{false}}"><span style="width:56px;height:34px;border-radius:999px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.icon}}"></path></svg></span></sc-if>
+      <sc-if value="{{n.isTab}}" hint-placeholder-val="{{true}}"><span style="width:52px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:{{n.pill}};color:{{n.pillFg}}"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.icon}}"></path></svg></span></sc-if>
+      <span>{{n.label}}</span>
+     </button>
+    </sc-for>
+   </nav>
+  </sc-if>
+  <sc-if value="{{showFootSpace}}" hint-placeholder-val="{{false}}"><div style="height:var(--sab);flex:none"></div></sc-if>
+ </div>
+ <sc-if value="{{showStatus}}" hint-placeholder-val="{{true}}"><div aria-hidden="true" style="position:absolute;left:128px;width:134px;bottom:8px;height:5px;border-radius:5px;background:var(--fg);pointer-events:none;z-index:20"></div></sc-if>
+
+ <sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}"><div role="status" style="position:absolute;left:12px;right:12px;max-width:440px;margin:0 auto;display:flex;align-items:center;gap:10px;background:var(--toast);color:var(--toastfg);border-radius:14px;padding:6px 8px 6px 14px;min-height:44px;box-shadow:0 8px 30px rgba(0,0,0,.45);font-size:14px;font-weight:600;z-index:5;bottom:{{toastBottom}}"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg><span style="flex:1;min-width:0">{{toast}}</span><sc-if value="{{hasUndo}}" hint-placeholder-val="{{true}}"><button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;color:var(--toastlink);font-weight:700;font-size:15px;min-height:44px;padding:0 12px" type="button" onClick="{{undo}}">Undo</button></sc-if></div></sc-if>
+
+ <sc-if value="{{hasSheet}}" hint-placeholder-val="{{false}}">
+  <div style="position:absolute;inset:0;background:rgba(2,6,23,.66);display:flex;justify-content:center;z-index:10;align-items:{{sheetAlign}}">
+   <div role="dialog" aria-label="{{sf.title}}" style="background:var(--card);border:1px solid var(--line);max-height:92%;overflow-y:auto;box-sizing:border-box;padding:14px 16px calc(20px + var(--sab));display:flex;flex-direction:column;gap:12px;width:{{sheetW}};border-radius:{{sheetR}}">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0;font-size:16px;font-weight:700">{{sf.title}}</h2><button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;flex:none" type="button" aria-label="Close" onClick="{{sf.close}}"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+    <sc-for list="{{sf.fields}}" as="f" hint-placeholder-count="2">
+     <div>
+      <sc-if value="{{f.isInput}}" hint-placeholder-val="{{true}}"><label style="display:flex;flex-direction:column;gap:4px"><span style="display:block;font-size:13px;color:var(--muted)">{{f.label}}</span><input style="min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--fg);font-family:inherit;font-size:16px;padding:0 12px;width:100%;box-sizing:border-box" type="{{f.type}}" inputmode="{{f.mode}}" value="{{f.value}}" onChange="{{f.set}}"></label></sc-if>
+      <sc-if value="{{f.isChoice}}" hint-placeholder-val="{{false}}"><div style="display:block;font-size:13px;color:var(--muted)">{{f.label}}</div><div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{f.chips}}" as="c" hint-placeholder-count="3"><button style="border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer;padding:0;display:flex;align-items:center;min-height:44px;flex:none" type="button" aria-pressed="{{c.on}}" onClick="{{c.tap}}"><sc-if value="{{c.on}}" hint-placeholder-val="{{false}}"><span style="display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px 0 9px;border-radius:999px;border:1.5px solid var(--info);background:var(--tint);color:var(--info);font-size:14px;font-weight:700;white-space:nowrap"><svg style="width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>{{c.label}}</span></sc-if><sc-if value="{{c.off}}" hint-placeholder-val="{{true}}"><span style="display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--edge);background:var(--card);font-size:14px;font-weight:500;white-space:nowrap">{{c.label}}</span></sc-if></button></sc-for></div></sc-if>
+     </div>
+    </sc-for>
+    <sc-if value="{{sf.hasNote}}" hint-placeholder-val="{{false}}"><div style="display:block;font-size:13px;color:var(--muted)">{{sf.note}}</div></sc-if>
+    <sc-if value="{{sf.hasErr}}" hint-placeholder-val="{{false}}"><div style="display:flex;gap:8px;align-items:center;color:var(--bad);font-size:14px;font-weight:600;border:1px solid var(--bad);border-radius:12px;padding:8px 10px;flex:none" role="alert"><svg style="width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"></path></svg><span>{{sf.err}}</span></div></sc-if>
+    <button style="min-height:52px;border-radius:14px;border:1px solid transparent;font:600 16px/1.2 inherit;font-family:inherit;padding:8px 14px;cursor:pointer;min-width:0;width:100%;box-sizing:border-box;flex-shrink:0;background:var(--primary);color:#fff" type="button" onClick="{{sf.run}}">{{sf.submit}}</button>
+    <sc-if value="{{sf.hasDel}}" hint-placeholder-val="{{false}}"><button style="min-height:52px;border-radius:14px;border:1px solid transparent;font:600 16px/1.2 inherit;font-family:inherit;padding:8px 14px;cursor:pointer;min-width:0;width:100%;box-sizing:border-box;flex-shrink:0;background:transparent;color:var(--bad);border-color:var(--bad)" type="button" onClick="{{sf.del}}">Delete</button></sc-if>
+   </div>
+  </div>
+ </sc-if>
+
+ <sc-if value="{{hasConfirm}}" hint-placeholder-val="{{false}}">
+  <div style="position:absolute;inset:0;background:rgba(2,6,23,.66);display:flex;justify-content:center;z-index:10;align-items:center">
+   <div style="width:320px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px" role="alertdialog" aria-label="{{cf.title}}"><h2 style="margin:0;font-size:16px;font-weight:700">{{cf.title}}</h2><p style="margin:0;color:var(--muted)">{{cf.text}}</p><button style="min-height:52px;border-radius:14px;border:1px solid transparent;font:600 16px/1.2 inherit;font-family:inherit;padding:8px 14px;cursor:pointer;min-width:0;width:100%;box-sizing:border-box;flex-shrink:0;background:#DC2626;color:#fff" type="button" onClick="{{cf.run}}">{{cf.yes}}</button><button style="min-height:52px;border-radius:14px;border:1px solid transparent;font:600 16px/1.2 inherit;font-family:inherit;padding:8px 14px;cursor:pointer;min-width:0;width:100%;box-sizing:border-box;flex-shrink:0;background:var(--card);color:var(--fg);border-color:var(--edge)" type="button" onClick="{{cf.no}}">Keep it</button></div>
+  </div>
+ </sc-if>
+</div>
+
+</script>
+<script>
+class DCLogic{constructor(p){this.props=p||{}}setState(u){const v=typeof u==='function'?u(this.state):u;Object.assign(this.state,v);schedule()}}
+let app,queued=false;const host=document.getElementById('app'),T=document.createElement('template');T.innerHTML=document.getElementById('t').textContent;
+const get=(s,e)=>e.replace(/[{}\s]/g,'').split('.').reduce((o,k)=>o==null?o:o[k],s);
+const fill=(str,s)=>str.replace(/\{\{[^}]+\}\}/g,m=>{const v=get(s,m);return v==null?'':v});
+function walk(node,s,out){
+ if(node.nodeType===3){out.appendChild(document.createTextNode(fill(node.nodeValue,s)));return}
+ if(node.nodeType!==1)return;
+ const kids=(sc,to)=>node.childNodes.forEach(c=>walk(c,sc,to));
+ if(node.localName==='sc-if'){if(get(s,node.getAttribute('value')))kids(s,out);return}
+ if(node.localName==='sc-for'){(get(s,node.getAttribute('list'))||[]).forEach(x=>kids(Object.assign(Object.create(s),{[node.getAttribute('as')]:x}),out));return}
+ const el=document.createElementNS(node.namespaceURI,node.localName);let value=null;
+ for(const a of node.attributes){const n=a.name,v=a.value;
+  if(n.startsWith('hint-'))continue;
+  if(n==='onclick'){const f=get(s,v);if(f)el.addEventListener('click',f)}
+  else if(n==='onchange'){const f=get(s,v),ty=fill(node.getAttribute('type')||'',s);if(f)el.addEventListener(ty==='date'||ty==='number'?'change':'input',f)}
+  else if(n.startsWith('on')){const f=get(s,v);if(f)el.addEventListener(n.slice(2),f)}
+  else if(n==='disabled'){if(get(s,v))el.setAttribute(n,'')}
+  else if(n==='value')value=fill(v,s);
+  else el.setAttribute(n,fill(v,s))}
+ kids(s,el);out.appendChild(el);if(value!==null)el.value=value;
+}
+let lastScreen='';
+function render(){queued=false;
+ const sel='main,.keep,[role=dialog]';const same=lastScreen===app.state.screen;
+ const tops=[...host.querySelectorAll(sel)].map(e=>e.scrollTop);
+ const inputs=[...host.querySelectorAll('input')],i=inputs.indexOf(document.activeElement);let pos=null;try{pos=i>-1?inputs[i].selectionStart:null}catch(e){}
+ const vals=app.renderVals(),frag=document.createDocumentFragment();T.content.childNodes.forEach(c=>walk(c,vals,frag));host.replaceChildren(frag);
+ if(same)[...host.querySelectorAll(sel)].forEach((e,k)=>e.scrollTop=tops[k]||0);
+ if(i>-1){const el=host.querySelectorAll('input')[i];if(el){el.focus({preventScroll:true});try{if(pos!=null)el.setSelectionRange(pos,pos)}catch(e){}}}
+ lastScreen=app.state.screen;
+ const bg=getComputedStyle(host.firstElementChild).backgroundColor;document.documentElement.style.background=bg;document.body.style.background=bg;
+}
+function schedule(){if(!queued){queued=true;queueMicrotask(render)}}
+
+
+const DAY=864e5;
+const D=(s)=>Date.parse(s+'T00:00:00Z');
+const iso=(t)=>new Date(t).toISOString().slice(0,10);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTH=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fd=(s)=>{const d=new Date(D(s));return d.getUTCDate()+' '+MON[d.getUTCMonth()];};
+const fdl=(s)=>DOW[new Date(D(s)).getUTCDay()]+' '+fd(s);
+const num=(n,dp)=>Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:dp||0,maximumFractionDigits:dp||0});
+const egp=(n)=>(Math.round(n)<0?'−':'')+'EGP '+num(Math.round(n));
+const TODAY='2026-12-27';
+
+const ICON={
+ home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', money:'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-4v4M16 14h2',
+ add:'M12 5v14M5 12h14', wealth:'M3 17l6-6 4 4 8-8M15 7h6v6', insights:'M5 21V11M12 21V4M19 21v-7',
+ history:'M3 12a9 9 0 109-9 9 9 0 00-8 5M3 3v5h5M12 7v5l3 2', settings:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M16 4v4M8 10v4M18 16v4',
+ check:'M5 13l4 4L19 7', circle:'M12 3a9 9 0 100 18 9 9 0 000-18z', alert:'M12 3l10 18H2zM12 10v5M12 18v.5', clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l4 2',
+ cash:'M2 7h20v10H2zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z', bank:'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18', card:'M3 5h18v14H3zM3 10h18M7 15h4',
+ out:'M7 17L17 7M9 7h8v8', in:'M17 7L7 17M15 17H7V9', swap:'M4 8h15l-4-4M20 16H5l4 4', bill:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+ person:'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c0-4 4-6 8-6s8 2 8 6', gold:'M7 8h10l4 11H3zM9 8l1-4h4l1 4', fx:'M12 3a9 9 0 100 18 9 9 0 000-18zM14.5 9c-1-1.5-5-1.5-5 .8s5 1.6 5 4.2-4 2.5-5.3.8M12 6v12',
+ box:'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9', target:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z',
+ msg:'M4 5h16v11H9l-5 4z', auto:'M13 2L4 14h7l-1 8 9-12h-7z', tag:'M3 12V3h9l9 9-9 9zM7.5 7.5v.5', lock:'M6 11h12v10H6zM8 11V7a4 4 0 018 0v4'
+};
+
+const CATS=[['Food',4500],['Uber',1500],['Transport',600],['Outing',2000],['Gifts',800],['Clothes',2000],['Health',800],['Devices',500],['Bills',7000],['Sadakah',600],['Others',700]];
+const SHOPS={Food:['Baladi Market','Cairo Bites','Koshary Corner','Green Basket'],Uber:['Uber'],Transport:['Metro card','Microbus'],Outing:['Nile Cafe','Cinema Hall'],Gifts:['Gift House'],Clothes:['Urban Thread'],Health:['Shifa Pharmacy'],Devices:['Tech Point'],Sadakah:['Sadakah'],Others:['Corner Shop']};
+
+function seed(){
+  let n=0; const tx=[];
+  const add=(o)=>{tx.push(Object.assign({id:'t'+(++n)},o));};
+  const cycles=[['2026-07-23','2026-07'],['2026-08-25','2026-08'],['2026-09-24','2026-09'],['2026-10-25','2026-10'],['2026-11-25','2026-11']];
+  const spend=[{Food:3900,Uber:1300,Outing:1700,Bills:6680,Health:450,Sadakah:500,Others:620},{Food:4300,Uber:1150,Outing:2350,Clothes:1800,Bills:6750,Sadakah:500,Transport:420},{Food:4050,Uber:1480,Outing:1200,Gifts:950,Bills:6900,Health:1100,Sadakah:500},{Food:4420,Uber:1620,Outing:1900,Devices:1400,Bills:6830,Clothes:900,Sadakah:600,Others:380},{Food:4180,Uber:1360,Outing:1550,Gifts:600,Bills:6860,Health:300,Sadakah:600,Transport:380,Clothes:1250}];
+  cycles.forEach(([start],i)=>{
+    const at=(k)=>iso(D(start)+k*DAY);
+    add({type:'income',date:start,to:'bank',amt:30000,title:'Salary'});
+    add({type:'transfer',date:at(1),from:'bank',to:'save',amt:6000,title:'Monthly savings'});
+    add({type:'transfer',date:at(2),from:'bank',to:'cash',amt:3000,title:'Cash withdrawal'});
+    let k=3;
+    Object.keys(spend[i]).forEach((c,j)=>{
+      const total=spend[i][c];
+      if(c==='Bills'){[['Rent',5000],['Phone installment',1500],['Utilities',total-6500]].forEach((p,q)=>add({type:'expense',date:at(4+q),from:'bank',cat:'Bills',amt:p[1],title:p[0]}));return;}
+      const parts=total>1500?[.4,.35]:[1]; let used=0;
+      if(parts.length===2){parts.forEach((f,q)=>{const a=Math.round(total*f/10)*10;used+=a;add({type:'expense',date:at((k+=2)%27),from:q?'cash':'bank',cat:c,amt:a,title:SHOPS[c][q%SHOPS[c].length]});});add({type:'expense',date:at((k+=3)%27),from:'visa',cat:c,amt:total-used,title:SHOPS[c][2%SHOPS[c].length]});}
+      else add({type:'expense',date:at((k+=2)%27),from:j%2?'cash':'bank',cat:c,amt:total,title:SHOPS[c][0]});
+    });
+    add({type:'transfer',date:at(20),from:'bank',to:'visa',amt:[2600,3100,2900,3600,3000][i],title:'Card payment'});
+  });
+  add({type:'buy',date:'2026-08-02',from:'save',inv:'g21',qty:8,amt:41600,title:'Bought 21K gold'});
+  add({type:'buy',date:'2026-09-02',from:'save',inv:'usd',qty:400,amt:19600,title:'Bought US dollars'});
+  add({type:'buy',date:'2026-10-05',from:'save',inv:'g24',qty:3,amt:18900,title:'Bought 24K gold'});
+  add({type:'buy',date:'2026-10-28',from:'save',inv:'eur',qty:150,amt:8100,title:'Bought euros'});
+  add({type:'buy',date:'2026-11-02',from:'save',inv:'fund',qty:1,amt:15000,title:'Added to stock portfolio'});
+  add({type:'lend',date:'2026-11-12',from:'bank',person:'Omar',amt:3000,due:'2026-12-15',title:'Lent to Omar'});
+  add({type:'lend',date:'2026-12-02',from:'cash',person:'Salma',amt:1200,due:'2027-01-20',title:'Lent to Salma'});
+  add({type:'repayIn',date:'2026-12-18',to:'cash',person:'Salma',amt:500,title:'Salma paid back'});
+  add({type:'borrow',date:'2026-12-05',to:'bank',person:'Karim',amt:2000,due:'2027-01-10',title:'Borrowed from Karim'});
+  [['2026-12-24','Food',640,'bank','Baladi Market',1],['2026-12-24','Uber',185,'visa','Uber',1],['2026-12-24','Sadakah',300,'cash','Sadakah',0],['2026-12-25','Clothes',2350,'visa','Urban Thread',1],['2026-12-25','Outing',420,'cash','Nile Cafe',0],['2026-12-26','Food',310,'cash','Koshary Corner',0],['2026-12-26','Uber',140,'visa','Uber',1],['2026-12-27','Health',265,'bank','Shifa Pharmacy',1]].forEach(e=>add({type:'expense',date:e[0],cat:e[1],amt:e[2],from:e[3],title:e[4],auto:!!e[5]}));
+  const accounts=[{id:'cash',name:'Wallet',kind:'cash',target:1850},{id:'bank',name:'Nile Bank debit',kind:'debit',last4:'4821',target:14600},{id:'save',name:'Savings account',kind:'savings',last4:'9034',target:52000},{id:'visa',name:'Delta credit card',kind:'credit',last4:'7712',limit:30000,dueDay:8,statement:3400,target:6275}];
+  accounts.forEach(a=>{const eff=tx.reduce((s,t)=>s+effect(t,a),0);a.opening=a.target-eff;delete a.target;});
+  return {accounts,tx,
+    cats:CATS.map(c=>({name:c[0],cap:c[1]})),
+    bills:[{id:'b1',name:'Home internet',amt:560,day:28},{id:'b2',name:'Mobile line',amt:250,day:30},{id:'b3',name:'Rent',amt:5000,day:1},{id:'b4',name:'Electricity',amt:430,day:3}],
+    inst:[{id:'i1',item:'New phone',monthly:1500,months:12,before:5,day:5,card:'visa'},{id:'i2',item:'Washing machine',monthly:900,months:10,before:7,day:12,card:'visa'}],
+    assets:[{id:'a1',name:'Car',value:420000},{id:'a2',name:'Laptop',value:38000},{id:'a3',name:'Phone',value:16000}],
+    goals:[{id:'g1',name:'Emergency fund',target:90000,acc:'save'},{id:'g2',name:'Summer trip',target:40000,acc:'usd'}],
+    fundValue:16350,
+    prices:{g24:6850,g21:5995,g18:5140,usd:50.6,eur:55.4},
+    priceDate:TODAY,
+    review:[{id:'r1',sms:'Purchase of EGP 475.00 at PYMT*ZAAD 0192 on 26/12 with card **7712.',guess:{shop:'Zaad Kitchen',cat:'Food',acc:'visa',amt:475,date:'2026-12-26'},why:'Shop not recognised'},
+      {id:'r2',sms:'EGP 1,200.00 was debited from account **3307 on 27/12. Ref 88213.',guess:{shop:'Unknown payment',cat:'Others',acc:'bank',amt:1200,date:'2026-12-27'},why:'Card **3307 not recognised'}],
+    rules:[{shop:'Uber',cat:'Uber'},{shop:'Baladi Market',cat:'Food'},{shop:'Shifa Pharmacy',cat:'Health'}],
+    zakat:'2027-03-10', exceptions:{}, backup:'2026-12-24', smsCount:0
+  };
+}
+function effect(t,a){
+  const sign=a.kind==='credit'?-1:1; let m=0;
+  if(t.from===a.id) m-=t.amt;
+  if(t.to===a.id) m+=t.amt;
+  if(t.type==='adjust'&&t.acc===a.id) return t.amt;
+  return m*sign;
+}
+function emptyData(){
+  const d=seed(); d.tx=[]; d.bills=[]; d.inst=[]; d.assets=[]; d.goals=[]; d.review=[]; d.rules=[]; d.fundValue=0;
+  d.accounts=[{id:'cash',name:'Wallet',kind:'cash',opening:0}];
+  return d;
+}
+const HIST={ '2026-08-24':{g24:6200,g21:5420,g18:4650,usd:49.2,eur:53.1}, '2026-09-23':{g24:6350,g21:5560,g18:4760,usd:49.6,eur:53.9}, '2026-10-24':{g24:6520,g21:5700,g18:4890,usd:49.9,eur:54.2}, '2026-11-24':{g24:6640,g21:5810,g18:4980,usd:50.2,eur:54.6}, '2026-12-23':{g24:6780,g21:5935,g18:5090,usd:50.4,eur:55.0} };
+const INVN={g24:'24K gold',g21:'21K gold',g18:'18K gold',usd:'US dollars',eur:'Euros',fund:'Stock portfolio'};
+
+class Component extends DCLogic {
+  constructor(props){
+    super(props);
+    const p=this.props||{};
+    const start=p.start||'home';
+    this.state=this.initial(start);
+  }
+  initial(start){
+    const st={screen:'home',stack:[],data:seed(),sheet:null,confirm:null,toast:null,undo:null,theme:(this.props||{}).theme||'dark',
+      add:{type:'expense',amt:'',cat:'Food',acc:'bank',to:'cash',inv:'g21',qty:'',person:'',due:'',note:'',err:''},
+      q:'',filter:'All',itab:'Overview',wtab:'All',setupStep:0,setup:{cash:'1850',debit:'14600',payday:'25',food:'4500'},acct:'visa',cycleBack:0,cat:null,priceFail:false,reviewCat:{},remember:{},smsSeen:0};
+    const go=(s,extra)=>Object.assign(st,{screen:s},extra||{});
+    if(start==='setup1') go('setup',{setupStep:0});
+    else if(start==='setup2') go('setup',{setupStep:1});
+    else if(start==='setup3') go('setup',{setupStep:2});
+    else if(start==='empty') go('home',{data:emptyData()});
+    else if(start==='loading'||start==='error') go(start);
+    else if(start==='stale'){ go('wealth',{priceFail:true}); st.data.priceDate='2026-12-24'; }
+    else if(start==='spending') go('insights',{itab:'Spending'});
+    else if(start==='networth') go('insights',{itab:'Wealth'});
+    else if(start==='lend') { go('add'); st.add.type='lend'; st.add.amt='1500'; st.add.person='Youssef'; }
+    else if(start==='short') { go('add'); st.add.type='transfer'; st.add.amt='25000'; st.add.acc='bank'; st.add.to='save'; st.add.err='Not enough money. Nile Bank debit has EGP 14,600.'; }
+    else if(start==='add') { go('add'); st.add.amt='180'; }
+    else if(start==='installment'){ go('money'); st.sheet=this.sheetInst(); }
+    else if(start==='buy'){ go('wealth'); st.sheet=this.sheetTrade('buy','g21'); }
+    else if(start==='delete'){ go('history'); st.confirm={title:'Delete this expense?',text:'Koshary Corner, EGP 310 on 26 Dec. Your wallet balance and Food budget will be updated.',yes:'Delete expense',run:()=>this.change('Expense deleted',d=>{d.tx=d.tx.filter(x=>!(x.title==='Koshary Corner'&&x.date==='2026-12-26'));})}; }
+    else if(start==='success'){ go('home'); st.toast='Added EGP 180 to Food'; st.undo=seed(); }
+    else go(start);
+    return st;
+  }
+  componentWillUnmount(){clearTimeout(this.timer);}
+
+  /* ---------- derived numbers ---------- */
+  payday(y,m){ const key=y+'-'+String(m+1).padStart(2,'0'); const ex=this.state.data.exceptions[key]; if(ex) return D(ex);
+    let t=Date.UTC(y,m,25); const w=new Date(t).getUTCDay(); if(w===5) t-=DAY; if(w===6) t-=2*DAY; return t; }
+  cycle(back){ const now=new Date(D(TODAY)); let y=now.getUTCFullYear(), m=now.getUTCMonth();
+    if(this.payday(y,m)>D(TODAY)) m--;
+    m-=back||0; const a=this.payday(y,m), b=this.payday(y,m+1); const nm=new Date(Date.UTC(y,m+1,1)).getUTCMonth();
+    return {start:iso(a),end:iso(b-DAY),next:iso(b),name:MONTH[nm],short:MON[nm]}; }
+  inCycle(c){return this.state.data.tx.filter(t=>t.date>=c.start&&t.date<=c.end);}
+  spent(list,cat){return list.filter(t=>t.type==='expense'&&(!cat||t.cat===cat)).reduce((s,t)=>s+t.amt,0);}
+  income(list){return list.filter(t=>t.type==='income').reduce((s,t)=>s+t.amt,0);}
+  bal(id,upto){const d=this.state.data;const a=d.accounts.find(x=>x.id===id);if(!a)return 0;return d.tx.reduce((s,t)=>(!upto||t.date<=upto)?s+effect(t,a):s,a.opening);}
+  acc(id){return this.state.data.accounts.find(a=>a.id===id);}
+  accName(id){const a=this.acc(id);return a?a.name:'Removed account';}
+  hold(inv,upto){let q=0,c=0;this.state.data.tx.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(t=>{if(t.inv!==inv||(upto&&t.date>upto))return;if(t.type==='buy'){q+=t.qty;c+=t.amt;}if(t.type==='sell'){const f=q?Math.min(1,t.qty/q):0;c-=c*f;q-=t.qty;}});return {qty:q,cost:c};}
+  value(inv,prices){const d=this.state.data;const h=this.hold(inv);if(inv==='fund')return h.qty>0?d.fundValue:0;return h.qty*(prices||d.prices)[inv];}
+  people(upto){const m={};this.state.data.tx.forEach(t=>{if(!t.person||(upto&&t.date>upto))return;const owesMe=t.type==='lend'||t.type==='repayIn';const k=(owesMe?'in:':'out:')+t.person;const p=m[k]||(m[k]={name:t.person,mine:owesMe,left:0,total:0,due:''});if(t.type==='lend'||t.type==='borrow'){p.left+=t.amt;p.total+=t.amt;if(t.due)p.due=t.due;}else p.left-=t.amt;});return Object.values(m).filter(p=>p.left>0);}
+  instInfo(i,upto){const paid=i.before+this.state.data.tx.filter(t=>t.inst===i.id&&(!upto||t.date<=upto)).length;return {paid,left:Math.max(0,i.months-paid),remaining:Math.max(0,i.months-paid)*i.monthly};}
+  cardDue(a){const c=this.cycle(0);const paid=this.inCycle(c).filter(t=>t.to===a.id).reduce((s,t)=>s+t.amt,0);return Math.max(0,Math.min((a.statement||0)-paid,this.bal(a.id)));}
+  dueDate(day){const c=this.cycle(0);let t=D(c.start);for(let i=0;i<34;i++){if(new Date(t).getUTCDate()===day)return iso(t);t+=DAY;}return c.end;}
+  billPaid(b){return this.inCycle(this.cycle(0)).some(t=>t.bill===b.id);}
+  instPaid(i){return this.inCycle(this.cycle(0)).some(t=>t.inst===i.id);}
+  worth(){const d=this.state.data;
+    const liquid=d.accounts.filter(a=>a.kind!=='credit').reduce((s,a)=>s+this.bal(a.id),0);
+    const inv=Object.keys(INVN).reduce((s,k)=>s+this.value(k),0);
+    const assets=d.assets.reduce((s,a)=>s+a.value,0);
+    const ppl=this.people();const toMe=ppl.filter(p=>p.mine).reduce((s,p)=>s+p.left,0);const iOwe=ppl.filter(p=>!p.mine).reduce((s,p)=>s+p.left,0);
+    const cards=d.accounts.filter(a=>a.kind==='credit').reduce((s,a)=>s+this.bal(a.id),0);
+    const inst=d.inst.reduce((s,i)=>s+this.instInfo(i).remaining,0);
+    const owed=cards+inst+iOwe;
+    return {liquid,inv,assets,toMe,iOwe,cards,inst,owed,net:liquid+inv+assets+toMe-owed};}
+  worthAt(date){const d=this.state.data;const pr=HIST[date]||d.prices;
+    const liquid=d.accounts.filter(a=>a.kind!=='credit').reduce((s,a)=>s+this.bal(a.id,date),0);
+    const inv=Object.keys(INVN).reduce((s,k)=>{const h=this.hold(k,date);return s+(k==='fund'?(h.qty>0?(date===TODAY?d.fundValue:h.cost):0):h.qty*pr[k]);},0);
+    const assets=d.assets.reduce((s,a)=>s+a.value,0);
+    const ppl=this.people(date);const lo=ppl.reduce((s,p)=>s+(p.mine?p.left:-p.left),0);
+    const cards=d.accounts.filter(a=>a.kind==='credit').reduce((s,a)=>s+this.bal(a.id,date),0);
+    const inst=d.inst.reduce((s,i)=>s+this.instInfo(i,date).remaining,0);
+    return liquid+inv+assets+lo-cards-inst;}
+  safe(){const d=this.state.data;const c=this.cycle(0);
+    const cash=d.accounts.filter(a=>a.kind==='cash'||a.kind==='debit').reduce((s,a)=>s+this.bal(a.id),0);
+    const bills=d.bills.filter(b=>!this.billPaid(b)).reduce((s,b)=>s+b.amt,0)+d.inst.filter(i=>this.instInfo(i).left>0&&!this.instPaid(i)).reduce((s,i)=>s+i.monthly,0);
+    const cards=d.accounts.filter(a=>a.kind==='credit').reduce((s,a)=>s+this.cardDue(a),0);
+    const loans=this.people().filter(p=>!p.mine&&p.due&&p.due<c.next).reduce((s,p)=>s+p.left,0);
+    const free=cash-bills-cards-loans;const days=Math.max(1,Math.round((D(c.next)-D(TODAY))/DAY));
+    return {cash,bills,cards,loans,free,days,per:free>0?Math.floor(free/days):0,next:c.next};}
+  steps(){const d=this.state.data;const c=this.cycle(0);const list=this.inCycle(c);
+    const salary=list.some(t=>t.type==='income'&&t.title==='Salary');
+    const saved=list.some(t=>t.type==='transfer'&&t.to==='save');
+    const unpaid=d.bills.filter(b=>!this.billPaid(b)).length+d.inst.filter(i=>this.instInfo(i).left>0&&!this.instPaid(i)).length;
+    const total=d.bills.length+d.inst.length;
+    return {salary,saved,bills:total>0&&unpaid===0,unpaid,total,done:(salary?1:0)+(saved?1:0)+(total>0&&unpaid===0?1:0)};}
+
+  /* ---------- changes ---------- */
+  say(msg,undo){clearTimeout(this.timer);this.setState({toast:msg,undo:undo||null});this.timer=setTimeout(()=>this.setState({toast:null,undo:null}),6000);}
+  change(msg,fn,extra){const before=this.state.data;const d=JSON.parse(JSON.stringify(before));fn(d);this.setState(Object.assign({data:d,sheet:null,confirm:null},extra||{}));this.say(msg,before);}
+  newTx(d,o){d.tx.push(Object.assign({id:'u'+Date.now()+Math.floor(Math.random()*1e4),date:TODAY},o));}
+  go(screen,extra){this.setState(s=>Object.assign({screen,stack:s.stack.concat(s.screen),sheet:null,cat:null},extra||{}));}
+  tab(screen){this.setState({screen,stack:[],sheet:null,cat:null});}
+  back(){this.setState(s=>{const st=s.stack.slice();const prev=st.pop()||'home';return {screen:prev,stack:st,sheet:null};});}
+  enough(id,amt){const a=this.acc(id);if(!a)return 'Choose an account.';const have=a.kind==='credit'?a.limit-this.bal(id):this.bal(id);return amt>have?'Not enough money. '+a.name+' has '+egp(have)+(a.kind==='credit'?' left on its limit.':'.'):'';}
+  openAdd(type,extra){const a=Object.assign({},this.state.add,{type,amt:'',err:'',note:'',date:'',more:false,person:'',due:'',qty:''},extra||{});if(type==='income'){a.acc='bank';}this.go('add',{add:a});}
+  setAdd(o){this.setState(s=>({add:Object.assign({},s.add,{err:''},o)}));}
+  key(k){let v=this.state.add.amt;if(k==='⌫')v=v.slice(0,-1);else if(k==='.'){if(!v.includes('.'))v=(v||'0')+'.';}else if(v.replace('.','').length<8)v=v==='0'?k:v+k;this.setAdd({amt:v});}
+  saveAdd(){const a=this.state.add;const amt=parseFloat(a.amt)||0;const t=a.type;
+    const fail=(m)=>this.setAdd({err:m});
+    if(t==='invest'){const q=parseFloat(a.qty)||0;const price=a.inv==='fund'?1:this.state.data.prices[a.inv];const cost=a.inv==='fund'?amt:Math.round(q*price);if(cost<=0)return fail(a.inv==='fund'?'Enter an amount.':'Enter how much you are buying.');const e=this.enough(a.acc,cost);if(e)return fail(e);
+      return this.change('Bought '+INVN[a.inv]+' for '+egp(cost),d=>{this.newTx(d,{type:'buy',from:a.acc,inv:a.inv,qty:a.inv==='fund'?1:q,amt:cost,title:'Bought '+INVN[a.inv]});if(a.inv==='fund')d.fundValue+=cost;},{screen:'wealth',stack:[]});}
+    if(amt<=0)return fail('Enter an amount first.');
+    if((t==='lend'||t==='borrow')&&!a.person.trim())return fail('Who is it? Add a name.');
+    if(t==='expense'||t==='lend'||t==='transfer'){const e=this.enough(a.acc,amt);if(e)return fail(e);}
+    if(t==='transfer'&&this.acc(a.to).kind==='credit'&&amt>this.bal(a.to))return fail('You only owe '+egp(this.bal(a.to))+' on that card.');
+    if(t==='transfer'&&a.acc===a.to)return fail('Choose two different accounts.');
+    const when=a.date||TODAY;const map={expense:['Added '+egp(amt)+' to '+a.cat,{type:'expense',from:a.acc,cat:a.cat,amt,title:a.note.trim()||a.cat}],
+      income:['Added income of '+egp(amt),{type:'income',to:a.acc,amt,title:a.note.trim()||'Income'}],
+      transfer:['Moved '+egp(amt)+' to '+this.accName(a.to),{type:'transfer',from:a.acc,to:a.to,amt,title:'Transfer to '+this.accName(a.to)}],
+      lend:['Lent '+egp(amt)+' to '+a.person,{type:'lend',from:a.acc,person:a.person.trim(),due:a.due,amt,title:'Lent to '+a.person.trim()}],
+      borrow:['Borrowed '+egp(amt)+' from '+a.person,{type:'borrow',to:a.acc,person:a.person.trim(),due:a.due,amt,title:'Borrowed from '+a.person.trim()}]};
+    const [msg,o]=map[t];const prev=this.state.stack.slice();const to=prev.pop()||'home';
+    o.date=when;this.change(msg,d=>this.newTx(d,o),{screen:to,stack:prev});}
+  recordSalary(){this.openSheet({title:'Record salary',submit:'Record salary',fields:[{k:'amt',label:'Amount (EGP)',kind:'money'},{k:'acc',label:'Into',kind:'choice',opts:this.accOpts(['debit','cash'])}],v:{amt:'30000',acc:'bank'},run:(v)=>{const amt=+v.amt;if(!(amt>0))return 'Enter the salary amount.';this.change('Salary of '+egp(amt)+' recorded',d=>this.newTx(d,{type:'income',to:v.acc,amt,title:'Salary'}));}});}
+  moveSavings(){this.openSheet({title:'Move money to savings',submit:'Move to savings',note:'This is not counted as spending.',fields:[{k:'amt',label:'Amount (EGP)',kind:'money'},{k:'acc',label:'From',kind:'choice',opts:this.accOpts(['debit','cash'])}],v:{amt:'6000',acc:'bank'},run:(v)=>{const amt=+v.amt;if(!(amt>0))return 'Enter an amount.';const e=this.enough(v.acc,amt);if(e)return e;this.change('Moved '+egp(amt)+' to savings',d=>this.newTx(d,{type:'transfer',from:v.acc,to:'save',amt,title:'Monthly savings'}));}});}
+  pay(kind,item){const amt=kind==='bill'?item.amt:item.monthly;const name=kind==='bill'?item.name:item.item+' installment';
+    this.openSheet({title:'Pay '+name,submit:'Confirm payment of '+egp(amt),note:kind==='inst'?'Counts as this month’s spending under Bills.':'You confirm every payment yourself.',fields:[{k:'acc',label:'Pay from',kind:'choice',opts:this.accOpts(['debit','cash'])}],v:{acc:'bank'},run:(v)=>{const e=this.enough(v.acc,amt);if(e)return e;this.change('Paid '+name+', '+egp(amt),d=>this.newTx(d,Object.assign({type:'expense',cat:'Bills',from:v.acc,amt,title:name},kind==='bill'?{bill:item.id}:{inst:item.id})));}});}
+  payCard(a){const due=this.cardDue(a)||this.bal(a.id);this.openSheet({title:'Pay '+a.name,submit:'Pay card',note:'Paying your card is not counted as spending.',fields:[{k:'amt',label:'Amount (EGP) · owed '+num(this.bal(a.id)),kind:'money'},{k:'acc',label:'From',kind:'choice',opts:this.accOpts(['debit','cash'])}],v:{amt:String(due),acc:'bank'},run:(v)=>{const amt=+v.amt;if(!(amt>0))return 'Enter an amount.';if(amt>this.bal(a.id))return 'That is more than you owe on this card.';const e=this.enough(v.acc,amt);if(e)return e;this.change('Paid '+egp(amt)+' to '+a.name,d=>this.newTx(d,{type:'transfer',from:v.acc,to:a.id,amt,title:'Card payment'}));}});}
+  accOpts(kinds){return this.state.data.accounts.filter(a=>!kinds||kinds.includes(a.kind)).map(a=>[a.id,a.name]);}
+  openSheet(s){this.setState({sheet:Object.assign({err:''},s)});}
+  ask(title,text,yes,run){this.setState({sheet:null,confirm:{title,text,yes,run}});}
+  sheetInst(){return {title:'Add card installment',submit:'Add installment',err:'',fields:[{k:'item',label:'What did you buy?',kind:'text'},{k:'monthly',label:'Monthly amount (EGP)',kind:'money'},{k:'months',label:'Number of months',kind:'money'},{k:'before',label:'Months already paid',kind:'money'}],v:{item:'Air conditioner',monthly:'1250',months:'12',before:'0'},run:(v)=>{if(!v.item.trim()||!(+v.monthly>0)||!(+v.months>0))return 'Fill in the item, monthly amount and months.';if(+v.before>+v.months)return 'Months paid cannot be more than the total.';this.change('Added installment: '+v.item,d=>d.inst.push({id:'i'+Date.now(),item:v.item.trim(),monthly:+v.monthly,months:+v.months,before:+v.before||0,day:20,card:'visa'}));}};}
+  sheetTrade(mode,inv){const buy=mode==='buy';return {title:buy?'Buy gold or currency':'Sell',submit:buy?'Buy':'Sell',err:'',trade:mode,fields:[{k:'inv',label:'What',kind:'choice',opts:Object.keys(INVN).filter(k=>k!=='fund').map(k=>[k,INVN[k]])},{k:'qty',label:'How much (grams or units)',kind:'money'},{k:'acc',label:buy?'Pay from':'Money goes to',kind:'choice',opts:[['bank','Nile Bank debit'],['save','Savings account'],['cash','Wallet']]}],v:{inv:inv||'g21',qty:'2',acc:'save'},run:(v)=>{const q=+v.qty;if(!(q>0))return 'Enter how much.';const amt=Math.round(q*this.state.data.prices[v.inv]);if(buy){const e=this.enough(v.acc,amt);if(e)return e;}else if(q>this.hold(v.inv).qty)return 'You only have '+num(this.hold(v.inv).qty,0)+'.';this.change((buy?'Bought ':'Sold ')+INVN[v.inv]+' for '+egp(amt),d=>this.newTx(d,buy?{type:'buy',from:v.acc,inv:v.inv,qty:q,amt,title:'Bought '+INVN[v.inv]}:{type:'sell',to:v.acc,inv:v.inv,qty:q,amt,title:'Sold '+INVN[v.inv]}));}};}
+  fundSheet(mode){const names={add:'Add money to stocks',out:'Withdraw from stocks',val:'Edit current value'};this.openSheet({title:names[mode],submit:'Save',fields:[{k:'amt',label:'Amount (EGP)',kind:'money'}].concat(mode==='val'?[]:[{k:'acc',label:mode==='add'?'From':'To',kind:'choice',opts:this.accOpts(['debit','savings','cash'])}]),v:{amt:mode==='val'?String(this.state.data.fundValue):'1000',acc:'save'},run:(v)=>{const amt=+v.amt;if(!(amt>=0))return 'Enter an amount.';if(mode==='val')return this.change('Value updated',d=>{d.fundValue=amt;});if(mode==='add'){const e=this.enough(v.acc,amt);if(e)return e;return this.change('Added '+egp(amt)+' to stocks',d=>{this.newTx(d,{type:'buy',from:v.acc,inv:'fund',qty:1,amt,title:'Added to stock portfolio'});d.fundValue+=amt;});}const val=this.state.data.fundValue;if(amt>val)return 'The portfolio is worth '+egp(val)+'.';this.change('Withdrew '+egp(amt),d=>{this.newTx(d,{type:'sell',to:v.acc,inv:'fund',qty:this.hold('fund').qty*amt/val,amt,title:'Withdrawn from stocks'});d.fundValue-=amt;});}});}
+  repay(p){this.openSheet({title:p.mine?p.name+' paid you back':'Pay back '+p.name,submit:'Record repayment',note:egp(p.left)+' left. You can record part of it.',fields:[{k:'amt',label:'Amount (EGP)',kind:'money'},{k:'acc',label:p.mine?'Into':'From',kind:'choice',opts:this.accOpts(['cash','debit'])}],v:{amt:String(p.left),acc:'cash'},run:(v)=>{const amt=+v.amt;if(!(amt>0))return 'Enter an amount.';if(amt>p.left)return 'Only '+egp(p.left)+' is left.';if(!p.mine){const e=this.enough(v.acc,amt);if(e)return e;}this.change('Repayment of '+egp(amt)+' recorded',d=>this.newTx(d,p.mine?{type:'repayIn',to:v.acc,person:p.name,amt,title:p.name+' paid back'}:{type:'repayOut',from:v.acc,person:p.name,amt,title:'Paid back '+p.name}));}});}
+  editTx(t){const fields=[{k:'title',label:'Description',kind:'text'},{k:'amt',label:'Amount (EGP)',kind:'money'},{k:'date',label:'Date',kind:'date'}];if(t.qty&&t.inv!=='fund')fields.push({k:'qty',label:'Grams or units',kind:'money'});if(t.type==='expense')fields.push({k:'cat',label:'Category',kind:'choice',opts:this.state.data.cats.map(c=>[c.name,c.name])});
+    this.openSheet({title:'Edit transaction',submit:'Save changes',fields,v:{qty:String(t.qty||''),title:t.title,amt:String(Math.abs(t.amt)),date:t.date,cat:t.cat},run:(v)=>{const amt=+v.amt;if(!(amt>0))return 'Enter an amount.';this.change('Transaction updated',d=>{const x=d.tx.find(y=>y.id===t.id);x.title=v.title;x.amt=x.amt<0?-amt:amt;x.date=v.date||x.date;if(v.cat)x.cat=v.cat;if(x.qty&&x.inv!=='fund'&&+v.qty>0)x.qty=+v.qty;});},
+      del:()=>this.ask('Delete this transaction?',t.title+', '+egp(Math.abs(t.amt))+' on '+fd(t.date)+'. Balances and totals will be updated.','Delete',()=>this.change('Transaction deleted',d=>{d.tx=d.tx.filter(y=>y.id!==t.id);}))});}
+  accountSheet(a){const isNew=!a;this.openSheet({title:isNew?'Add account':'Edit account',submit:'Save account',fields:[{k:'name',label:'Name',kind:'text'}].concat(isNew?[{k:'kind',label:'Type',kind:'choice',opts:[['cash','Cash'],['debit','Debit'],['credit','Credit card'],['savings','Savings']]},{k:'opening',label:'Balance now, or amount owed (EGP)',kind:'money'}]:[]).concat([{k:'last4',label:'Last 4 digits of card (reads bank messages)',kind:'money'},{k:'limit',label:'Credit limit (credit cards only)',kind:'money'},{k:'dueDay',label:'Due day of month (credit cards only)',kind:'money'}]),
+    v:isNew?{name:'',kind:'debit',opening:'0',last4:'',limit:'',dueDay:''}:{name:a.name,last4:a.last4||'',limit:String(a.limit||''),dueDay:String(a.dueDay||'')},
+    run:(v)=>{if(!v.name.trim())return 'Give the account a name.';if(v.last4&&!/^\d{4}$/.test(v.last4))return 'Use exactly 4 digits.';this.change(isNew?'Account added':'Account saved',d=>{if(isNew)d.accounts.push({id:'n'+Date.now(),name:v.name.trim(),kind:v.kind,opening:+v.opening||0,last4:v.last4,limit:+v.limit||(v.kind==='credit'?10000:0),dueDay:+v.dueDay||1,statement:0});else{const x=d.accounts.find(y=>y.id===a.id);x.name=v.name.trim();x.last4=v.last4;if(x.kind==='credit'){x.limit=+v.limit||x.limit;x.dueDay=+v.dueDay||x.dueDay;}}});},
+    del:isNew?null:()=>this.ask('Delete '+a.name+'?','Its balance leaves your totals. Past transactions stay in History.','Delete account',()=>this.change('Account deleted',d=>{d.accounts=d.accounts.filter(y=>y.id!==a.id);},{screen:'money',stack:[]}))});}
+  correct(a){this.openSheet({title:'Correct balance',submit:'Update balance',note:'We save the difference as a correction, not as spending.',fields:[{k:'amt',label:a.kind==='credit'?'Real amount owed (EGP)':'Real balance (EGP)',kind:'money'}],v:{amt:String(this.bal(a.id))},run:(v)=>{const diff=+v.amt-this.bal(a.id);if(isNaN(diff))return 'Enter a number.';this.change('Balance corrected',d=>this.newTx(d,{type:'adjust',acc:a.id,amt:diff,title:'Balance correction'}));}});}
+  simpleSheet(title,fields,v,apply,msg,del){this.openSheet({title,submit:'Save',fields,v,del,run:(x)=>{const e=apply.check?apply.check(x):'';if(e)return e;this.change(msg,d=>apply.run(d,x));}});}
+  catSheet(c){this.simpleSheet(c?'Edit category':'Add category',[{k:'name',label:'Name',kind:'text'},{k:'cap',label:'Budget each cycle (EGP)',kind:'money'}],{name:c?c.name:'',cap:c?String(c.cap):''},{check:v=>!v.name.trim()?'Give it a name.':(this.state.data.cats.some(x=>x.name===v.name.trim()&&(!c||x.name!==c.name))?'That name is already used.':''),run:(d,v)=>{const name=v.name.trim();if(!c)d.cats.push({name,cap:+v.cap||0});else{d.tx.forEach(t=>{if(t.cat===c.name)t.cat=name;});d.rules.forEach(r=>{if(r.cat===c.name)r.cat=name;});const x=d.cats.find(y=>y.name===c.name);x.name=name;x.cap=+v.cap||0;}}},'Category saved',c&&c.name!=='Others'?()=>this.ask('Delete '+c.name+'?','Its transactions move to Others.','Delete category',()=>this.change('Category deleted',d=>{d.tx.forEach(t=>{if(t.cat===c.name)t.cat='Others';});d.rules=d.rules.filter(r=>r.cat!==c.name);d.cats=d.cats.filter(y=>y.name!==c.name);})):null);}
+  confirmReview(r){const cat=this.state.reviewCat[r.id]||r.guess.cat;const g=r.guess;const e=this.enough(g.acc,g.amt);if(e)return this.say(e);
+    this.change('Added '+egp(g.amt)+' to '+cat,d=>{this.newTx(d,{type:'expense',date:g.date,from:g.acc,cat,amt:g.amt,title:g.shop,auto:true});d.review=d.review.filter(x=>x.id!==r.id);if(this.state.remember[r.id]!==false&&g.shop!=='Unknown payment'){d.rules=d.rules.filter(x=>x.shop!==g.shop);d.rules.push({shop:g.shop,cat});}});}
+  sampleSms(){this.change('Read from SMS: EGP 96 at Uber, card **7712',d=>this.newTx(d,{type:'expense',from:'visa',cat:'Uber',amt:96,title:'Uber',auto:true}));}
+  finishSetup(){const v=this.state.setup;const d=seed();this.setState({data:d,screen:'home',stack:[]});this.say('All set. Sample history is loaded so you can explore.');}
+
+  /* ---------- view model ---------- */
+  chip(label,on,tap){return {label,on,off:!on,tap};}
+  row(o){const tone=o.tone||'';const colors={bad:'var(--bad)',good:'var(--good)',warn:'var(--warn)',info:'var(--info)'};
+    return {line:'var(--line)',icon:ICON[o.icon||'circle'],title:o.title,sub:o.sub||'',hasSub:!!o.sub,right:o.right||'',rightSub:o.rightSub||'',hasRight:!!(o.right||o.rightSub),rightColor:colors[o.rightTone]||'var(--fg)',
+      badge:o.badge||'',hasBadge:!!o.badge,badgeColor:colors[tone]||'var(--muted)',badgeIcon:ICON[tone==='bad'?'alert':tone==='good'?'check':tone==='warn'?'clock':'auto'],
+      hasBar:o.pct!==undefined,barW:Math.min(100,Math.max(0,o.pct||0))+'%',barColor:o.pct>100?'var(--bad)':'var(--blue)',barStripe:o.pct>100?'repeating-linear-gradient(135deg,transparent 0 4px,rgba(0,0,0,.45) 4px 8px)':'none',
+      tap:o.tap||(()=>{}),can:!!o.tap,cannot:!o.tap,btn:o.btn||'',hasBtn:!!o.btn,onBtn:o.onBtn||(()=>{}),iconBg:o.dashed?'transparent':'var(--sunk)',iconBorder:o.dashed?'1.5px dashed var(--muted)':o.credit?'1.5px solid var(--info)':'1.5px solid transparent'};}
+  card(title,rows,o){o=o||{};if(!title&&rows[0])rows[0].line='transparent';return {isCard:true,title:title||'',hasTitle:!!title,rows,link:o.link||'',hasLink:!!o.link,onLink:o.onLink||(()=>{}),span:o.full?'1 / -1':'auto'};}
+  takeaway(text){return {isTake:true,text,span:'1 / -1'};}
+  buttons(list){return {isButtons:true,items:list.map(b=>({label:b[0],tap:b[1],bg:b[2]?'var(--primary)':'var(--card)',fg:b[2]?'#fff':'var(--fg)',border:b[2]?'transparent':'var(--edge)'})),span:'1 / -1'};}
+  chips(items){return {isChips:true,items,span:'1 / -1'};}
+  banner(text,icon,tone,btn,tap){return {isBanner:true,text,icon:ICON[icon],color:tone==='bad'?'var(--bad)':tone==='warn'?'var(--warn)':'var(--info)',btn:btn||'',hasBtn:!!btn,tap:tap||(()=>{}),span:'1 / -1'};}
+  txRow(t){const meta={expense:['out','−',''],income:['in','+','good'],transfer:['swap','',''],lend:['person','−',''],borrow:['person','+','good'],repayIn:['person','+','good'],repayOut:['person','−',''],buy:['gold','',''],sell:['gold','',''],adjust:['settings',t.amt<0?'−':'+','']}[t.type];
+    const where=t.type==='transfer'?this.accName(t.from)+' → '+this.accName(t.to):this.accName(t.from||t.to||t.acc);
+    const kind=t.type==='expense'?t.cat:t.type==='transfer'?'Moved, not spending':t.type==='buy'||t.type==='sell'?'Investment, not spending':t.type==='adjust'?'Correction':t.type==='income'?'Income':'Loan';
+    return this.row({icon:meta[0],title:t.title,sub:kind+' · '+where,right:meta[1]+num(t.amt),rightTone:meta[2],rightSub:fd(t.date),badge:t.auto?'Automatic':'',tone:t.auto?'info':'',tap:()=>this.editTx(t)});}
+
+  homeBlocks(){const d=this.state.data;const c=this.cycle(0);const w=this.worth();const s=this.safe();const st=this.steps();const list=this.inCycle(c);
+    if(!d.tx.length) return [{isHero:true,label:'Net worth',value:egp(w.net),sub:'Your numbers appear here as you add entries.',stats:[],lines:[],span:'1 / -1'},{isEmpty:true,icon:ICON.money,title:'Nothing here yet',text:'Add your first expense or income. Bank messages will fill in most of them for you.',btn:'Add an expense',tap:()=>this.openAdd('expense'),span:'1 / -1'},this.buttons([['Add income',()=>this.openAdd('income')],['Set up accounts',()=>this.go('setup',{setupStep:0})]])];
+    const budget=d.cats.reduce((a,x)=>a+x.cap,0);const used=this.spent(list);
+    const out=[];
+    const soon=d.bills.filter(b=>!this.billPaid(b)&&(D(this.dueDate(b.day))-D(TODAY))/DAY<=1);
+    if(soon.length) out.push(this.banner('Reminder: '+soon[0].name+', '+egp(soon[0].amt)+', is due '+(this.dueDate(soon[0].day)===TODAY?'today':'tomorrow')+'.','clock','warn','Pay',()=>this.pay('bill',soon[0])));
+    if(d.review.length) out.push(this.banner(d.review.length+(d.review.length>1?' bank messages need':' bank message needs')+' a quick check','msg','info','Review',()=>this.go('review')));
+    out.push({isHero:true,label:'Safe to spend per day',value:egp(s.per),sub:s.free<0?'You are '+egp(-s.free)+' short of what is due before payday.':s.days+' days until payday, '+fdl(s.next),
+      lines:[{k:'Cash and debit',v:egp(s.cash)},{k:'− Unpaid bills and installments',v:egp(s.bills)},{k:'− Card amount due now',v:egp(s.cards)},{k:'− Loans due before payday',v:egp(s.loans)},{k:'= Available to spend',v:egp(s.free)}],
+      stats:[{k:'Net worth',v:egp(w.net),tap:()=>this.go('insights',{itab:'Wealth'})},{k:'Total owed',v:egp(w.owed),tap:()=>this.tab('money')}],span:'1 / -1'});
+    out.push(this.buttons([['− Add expense',()=>this.openAdd('expense'),'main'],['+ Add income',()=>this.openAdd('income')]]));
+    out.push(this.card('',[this.row({icon:st.done===3?'check':'clock',title:'Payday checklist',sub:st.done===3?'All done for '+c.name:'New '+c.name+' cycle started '+fdl(c.start),right:st.done+' of 3',pct:st.done/3*100,tap:()=>this.go('checklist')})]));
+    const due=[];
+    d.bills.filter(b=>!this.billPaid(b)).forEach(b=>due.push({date:this.dueDate(b.day),o:{icon:'bill',title:b.name,right:num(b.amt),btn:'Pay',onBtn:()=>this.pay('bill',b)}}));
+    d.inst.filter(i=>this.instInfo(i).left>0&&!this.instPaid(i)).forEach(i=>due.push({date:this.dueDate(i.day),o:{icon:'card',title:i.item+' installment',right:num(i.monthly),btn:'Pay',onBtn:()=>this.pay('inst',i)}}));
+    d.accounts.filter(a=>a.kind==='credit'&&this.cardDue(a)>0).forEach(a=>due.push({date:this.dueDate(a.dueDay),o:{icon:'card',title:a.name,right:num(this.cardDue(a)),btn:'Pay',onBtn:()=>this.payCard(a)}}));
+    due.sort((a,b)=>a.date<b.date?-1:1);
+    const when=(x)=>{const k=Math.round((D(x)-D(TODAY))/DAY);return k<0?['Overdue by '+(-k)+' days','bad']:k===0?['Due today','warn']:k===1?['Due tomorrow','warn']:['Due '+fd(x),''];};
+    out.push(this.card('Due before payday',due.length?due.map(x=>this.row(Object.assign({sub:when(x.date)[0]},x.o))):[this.row({icon:'check',title:'Nothing left to pay',sub:'All bills are paid for this cycle'})]));
+    const ppl=this.people();
+    if(ppl.length) out.push(this.card('Loans',ppl.slice().sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1).map(p=>{const late=p.due&&p.due<TODAY;return this.row({icon:'person',title:p.mine?p.name+' owes you':'You owe '+p.name,sub:p.due?'Due '+fd(p.due):'No due date',badge:late?'Overdue':'',tone:'bad',right:num(p.left),btn:p.mine?'Got paid':'Pay',onBtn:()=>this.repay(p)});}),{link:'All',onLink:()=>this.tab('wealth')}));
+    const catRows=d.cats.filter(x=>x.cap>0).map(x=>({x,s:this.spent(list,x.name)})).sort((a,b)=>b.s/b.x.cap-a.s/a.x.cap);
+    out.push(this.card('Budget · '+c.name,[this.row({icon:'target',title:egp(used)+' used',sub:used>budget?egp(used-budget)+' over budget':egp(budget-used)+' left of '+egp(budget),pct:used/budget*100,right:Math.round(used/budget*100)+'%'})].concat(catRows.slice(0,5).map(({x,s})=>this.row({icon:'tag',title:x.name,sub:s>x.cap?'':egp(x.cap-s)+' left',badge:s>x.cap?'Over by '+egp(s-x.cap):'',tone:'bad',right:num(s),rightSub:'of '+num(x.cap),pct:s/x.cap*100,tap:()=>this.go('insights',{itab:'Spending',cat:x.name})}))),{link:'All categories',onLink:()=>this.go('insights',{itab:'Spending'}),full:false}));
+    out.push(this.card('',[this.row({icon:'history',title:'History',sub:'Search, edit or delete any entry',right:'›',tap:()=>this.go('history')}),this.row({icon:'settings',title:'Settings',sub:'Budgets, bills, rules, backup',right:'›',tap:()=>this.go('settings')})],{full:true}));
+    return out;}
+
+  moneyBlocks(){const d=this.state.data;const w=this.worth();
+    const of=(k)=>d.accounts.filter(a=>a.kind===k).map(a=>this.row({icon:k==='cash'?'cash':k==='credit'?'card':'bank',dashed:k==='cash',credit:k==='credit',title:a.name,
+      sub:(k==='cash'?'Cash in hand':k==='credit'?'Owed · due day '+a.dueDay+' · limit '+num(a.limit):k==='debit'?'Debit card':'Savings')+(a.last4?' · •••• '+a.last4:''),
+      right:num(this.bal(a.id)),rightSub:k==='credit'?num(a.limit-this.bal(a.id))+' free':'EGP',rightTone:k==='credit'&&this.bal(a.id)>0?'warn':'',pct:k==='credit'?this.bal(a.id)/a.limit*100:undefined,tap:()=>this.go('account',{acct:a.id})}));
+    const out=[this.buttons([['Transfer',()=>this.openAdd('transfer',{acc:'bank',to:'cash'}),'main'],['Add account',()=>this.accountSheet(null)]])];
+    [['Cash','cash'],['Debit accounts','debit'],['Savings accounts','savings'],['Credit cards','credit']].forEach(([t,k])=>{const r=of(k);if(r.length)out.push(this.card(t,r));});
+    out.push(this.card('Card installments',d.inst.length?d.inst.map(i=>{const x=this.instInfo(i);const paid=this.instPaid(i);return this.row({icon:'card',title:i.item,sub:num(i.monthly)+' a month · '+x.paid+' of '+i.months+' paid',right:num(x.remaining),rightSub:'left',pct:x.paid/i.months*100,badge:paid?'Paid this month':'',tone:'good',btn:!paid&&x.left?'Pay':'',onBtn:()=>this.pay('inst',i),tap:()=>this.simpleSheet('Edit installment',[{k:'item',label:'Item',kind:'text'},{k:'monthly',label:'Monthly amount (EGP)',kind:'money'},{k:'months',label:'Number of months',kind:'money'}],{item:i.item,monthly:String(i.monthly),months:String(i.months)},{check:v=>!v.item.trim()||!(+v.monthly>0)||!(+v.months>0)?'Fill in all three.':'',run:(dd,v)=>Object.assign(dd.inst.find(y=>y.id===i.id),{item:v.item,monthly:+v.monthly,months:+v.months})},'Installment saved',()=>this.ask('Delete '+i.item+'?','The remaining '+egp(x.remaining)+' leaves your total owed. Payments already made stay in History.','Delete installment',()=>this.change('Installment deleted',dd=>{dd.inst=dd.inst.filter(y=>y.id!==i.id);})))});}):[this.row({icon:'card',title:'No installments',sub:'Add one to track what is left'})],{link:'+ Add',onLink:()=>this.openSheet(this.sheetInst()),full:true}));
+    out.push(this.card('',[this.row({icon:'alert',title:'Total owed',sub:'Cards '+num(w.cards)+' + installments '+num(w.inst)+' + loans '+num(w.iOwe),right:num(w.owed),rightSub:'EGP'})],{full:true}));
+    return out;}
+
+  accountBlocks(){const a=this.acc(this.state.acct);if(!a)return [];const b=this.bal(a.id);
+    const tx=this.state.data.tx.filter(t=>t.from===a.id||t.to===a.id||t.acc===a.id).sort((x,y)=>x.date<y.date?1:-1);
+    return [{isHero:true,label:a.kind==='credit'?'Amount owed':'Balance',value:egp(b),sub:a.kind==='credit'?'Due now '+egp(this.cardDue(a))+' by '+fd(this.dueDate(a.dueDay))+' · limit '+egp(a.limit):(a.last4?'Card •••• '+a.last4+' · used to read bank messages':'No card linked'),lines:[],stats:[],span:'1 / -1'},
+      this.buttons([a.kind==='credit'?['Pay card',()=>this.payCard(a),'go']:['Transfer',()=>this.openAdd('transfer',{acc:a.id,to:a.id==='cash'?'bank':'cash'}),'main'],['Correct balance',()=>this.correct(a)],['Edit',()=>this.accountSheet(a)]]),
+      this.card('Latest activity',tx.slice(0,8).map(t=>this.txRow(t)),{full:true,link:'All history',onLink:()=>this.go('history')})];}
+
+  wealthBlocks(){const d=this.state.data;const w=this.worth();const p=d.prices;const fail=this.state.priceFail;const out=[];
+    if(fail) out.push(this.banner('Prices could not update. Showing prices from '+fdl(d.priceDate)+'.','alert','warn','Try again',()=>{this.setState({priceFail:false});this.change('Prices updated',dd=>{dd.priceDate=TODAY;});}));
+    const held=Object.keys(INVN).filter(k=>this.hold(k).qty>0);const gain=w.inv-held.reduce((n,k)=>n+this.hold(k).cost,0);const who=this.people().filter(x=>x.mine).map(x=>x.name);
+    const slides=[['Your net worth',w.net,'You own '+num(w.liquid+w.inv+w.assets+w.toMe)+' · you owe '+num(w.owed)],['Cash and bank',w.liquid,'Wallet, debit and savings'],['Gold, currency and stocks',w.inv,held.length?(gain>=0?'▲ Gain ':'▼ Loss ')+num(gain):'Nothing held yet'],['Assets',w.assets,d.assets.map(a=>a.name).join(', ')||'None added yet'],['Owed to you',w.toMe,who.join(', ')||'Nobody owes you'],['What you owe',w.owed,'Cards '+num(w.cards)+' · installments '+num(w.inst)+' · loans '+num(w.iOwe)]];
+    const n=slides.length;const at=this.state.slide||0;const show=i=>this.setState({slide:(i+n)%n});
+    out.push({isPrices:true,label:slides[at][0],value:egp(slides[at][1]),sub:slides[at][2],prev:()=>show(at-1),next:()=>show(at+1),down:e=>{this.swipeX=e.clientX;},up:e=>{const dx=e.clientX-this.swipeX;if(Math.abs(dx)>40)show(at+(dx<0?1:-1));},dots:slides.map((x,i)=>({aria:x[0],on:String(i===at),bg:i===at?'#fff':'rgba(255,255,255,.35)',tap:()=>show(i)})),meta:(fail?'Outdated prices from ':'Prices updated ')+fd(d.priceDate),span:'1 / -1'});
+    out.push(this.buttons([['Buy gold or currency',()=>this.openSheet(this.sheetTrade('buy')),'go'],['Sell',()=>this.openSheet(this.sheetTrade('sell'))]]));
+    const gl=(v,c)=>(v-c>=0?'▲ Gain ':'▼ Loss ')+num(v-c);
+    const hr=(k,icon,unit)=>{const h=this.hold(k);if(h.qty<=0)return null;const v=this.value(k);return this.row({icon,title:INVN[k],sub:num(h.qty)+' '+unit+' · cost '+num(h.cost),right:num(v),rightSub:gl(v,h.cost),badge:fail?'Old price':'',tone:'warn',tap:()=>this.openSheet(this.sheetTrade('sell',k))});};
+    const sav=d.accounts.filter(a=>a.kind==='savings').map(a=>this.row({icon:'bank',title:a.name,sub:'Egyptian pounds',right:num(this.bal(a.id)),tap:()=>this.go('account',{acct:a.id})})).concat([hr('usd','fx','USD'),hr('eur','fx','EUR')].filter(Boolean));
+    out.push(this.card('Savings',sav.length?sav:[this.row({icon:'bank',title:'No savings yet',sub:'Move money to savings on payday'})]));
+    const inv=[hr('g24','gold','g'),hr('g21','gold','g'),hr('g18','gold','g')].filter(Boolean);const f=this.hold('fund');
+    if(f.qty>0) inv.push(this.row({icon:'wealth',title:'Stock portfolio',sub:'cost '+num(f.cost),right:num(d.fundValue),rightSub:gl(d.fundValue,f.cost),btn:'Manage',onBtn:()=>this.openSheet({title:'Stock portfolio',submit:'Continue',fields:[{k:'m',label:'What do you want to do?',kind:'choice',opts:[['add','Add money'],['out','Withdraw'],['val','Edit value']]}],v:{m:'add'},run:(v)=>{this.fundSheet(v.m);}})}));
+    out.push(this.card('Investments',inv.length?inv:[this.row({icon:'gold',title:'No investments yet',sub:'Buy gold or currency to start'})]));
+    const assetSheet=(a)=>this.simpleSheet(a?'Edit '+a.name:'Add asset',[{k:'name',label:'Name',kind:'text'},{k:'value',label:'What is it worth now? (EGP)',kind:'money'}],{name:a?a.name:'',value:a?String(a.value):''},{check:v=>!v.name.trim()||!(+v.value>=0)?'Add a name and value.':'',run:(dd,v)=>{if(a){const x=dd.assets.find(y=>y.id===a.id);x.name=v.name;x.value=+v.value;}else dd.assets.push({id:'a'+Date.now(),name:v.name,value:+v.value});}},'Asset saved',a?()=>this.ask('Delete '+a.name+'?','Its value leaves your net worth.','Delete asset',()=>this.change('Asset deleted',dd=>{dd.assets=dd.assets.filter(y=>y.id!==a.id);})):null);
+    out.push(this.card('Assets',d.assets.map(a=>this.row({icon:'box',title:a.name,sub:'Tap to edit value',right:num(a.value),tap:()=>assetSheet(a)})),{link:'+ Add',onLink:()=>assetSheet(null)}));
+    const goalSheet=(g)=>this.simpleSheet(g?'Edit goal':'New goal',[{k:'name',label:'Saving for',kind:'text'},{k:'target',label:'Target (EGP)',kind:'money'}],{name:g?g.name:'',target:g?String(g.target):''},{check:v=>!v.name.trim()||!(+v.target>0)?'Add a name and target.':'',run:(dd,v)=>{if(g){const x=dd.goals.find(y=>y.id===g.id);x.name=v.name;x.target=+v.target;}else dd.goals.push({id:'g'+Date.now(),name:v.name,target:+v.target,acc:'save'});}},'Goal saved',g?()=>this.ask('Delete '+g.name+'?','The money stays where it is.','Delete goal',()=>this.change('Goal deleted',dd=>{dd.goals=dd.goals.filter(y=>y.id!==g.id);})):null);
+    out.push(this.card('Savings goals',d.goals.map(g=>{const have=g.acc==='usd'?this.value('usd'):this.bal(g.acc);return this.row({icon:'target',title:g.name,sub:num(have)+' of '+num(g.target)+(g.acc==='usd'?' · held in USD':' · savings account'),right:Math.round(have/g.target*100)+'%',pct:have/g.target*100,tap:()=>goalSheet(g)});}),{link:'+ Add',onLink:()=>goalSheet(null)}));
+    const ppl=this.people();const pr=(mine)=>ppl.filter(x=>x.mine===mine).map(x=>this.row({icon:'person',title:x.name,sub:(x.due?'Due '+fd(x.due):'No due date')+(x.left<x.total?' · '+num(x.total-x.left)+' of '+num(x.total)+' repaid':''),badge:x.due&&x.due<TODAY?'Overdue':'',tone:'bad',right:num(x.left),btn:'Repayment',onBtn:()=>this.repay(x)}));
+    out.push(this.card('People who owe me · '+num(w.toMe),pr(true).length?pr(true):[this.row({icon:'person',title:'Nobody owes you'})],{link:'+ Lend',onLink:()=>this.openAdd('lend')}));
+    out.push(this.card('People I owe · '+num(w.iOwe),pr(false).length?pr(false):[this.row({icon:'check',title:'You owe nobody'})],{link:'+ Borrow',onLink:()=>this.openAdd('borrow')}));
+    return out;}
+
+  insightBlocks(){const d=this.state.data;const t=this.state.itab;const back=this.state.cycleBack;const c=this.cycle(back);const list=this.inCycle(c);const prevC=this.cycle(back+1);
+    const days=back===0?Math.round((D(TODAY)-D(c.start))/DAY):999;const prev=this.inCycle(prevC).filter(x=>(D(x.date)-D(prevC.start))/DAY<=days);
+    const sp=this.spent(list), psp=this.spent(prev), inc=this.income(list), pinc=this.income(prev);
+    const out=[this.chips(['Overview','Spending','Wealth'].map(x=>this.chip(x,t===x,()=>this.setState({itab:x,cat:null}))))];
+    const cycles=[4,3,2,1,0].map(k=>{const cc=this.cycle(k);const l=this.inCycle(cc);return {k,c:cc,s:this.spent(l,this.state.cat),i:this.income(l)};});
+    const max=Math.max(1,...cycles.map(x=>x.s));
+    const trend=(title)=>({isBars:true,title,items:cycles.map(x=>({label:x.c.short+(x.k===0?' *':''),value:num(x.s/1000,1)+'k',h:Math.round(x.s/max*96+4)+'px',bg:x.k===back?'var(--blue)':'var(--sunk)',border:x.k===back?'var(--info)':'var(--line)',tap:()=>this.setState({cycleBack:x.k})})),note:'* current cycle, still running. Tap a bar to see that cycle.',span:'1 / -1'});
+    const range=this.row({icon:'clock',title:c.name+' cycle',sub:fd(c.start)+' to '+fd(c.end)+(back===0?' · in progress':'')});
+    if(t!=='Wealth'){const set=k=>()=>this.setState({cycleBack:Math.max(0,Math.min(4,k)),cat:null});out.push({isMonths:true,span:'1 / -1',label:c.name.slice(0,3)+' '+c.end.slice(0,4),state:back===0?'current cycle':'finished cycle',prev:set(back+1),next:set(back-1),prevOff:back>=4,nextOff:back<=0,prevOp:back>=4?'.35':'1',nextOp:back<=0?'.35':'1'});}
+    if(t==='Overview'){
+      const diff=sp-psp;const rate=inc?Math.round((inc-sp)/inc*100):null;
+      out.push(this.takeaway('You spent '+egp(sp)+(back===0?' so far':'')+', '+egp(Math.abs(diff))+(diff>0?' more':' less')+' than '+(back===0?'at this point in ':'in ')+prevC.name+'.'));
+      out.push(this.card('',[range,this.row({icon:'in',title:'Income',sub:prevC.name+': '+num(pinc),right:num(inc),badge:!inc&&back===0?'Salary not recorded yet':'',tone:'warn'}),this.row({icon:'out',title:'Spending',sub:prevC.name+(back===0?', same days: ':': ')+num(psp),right:num(sp),rightSub:(diff>0?'▲ ':'▼ ')+num(diff)}),this.row({icon:'target',title:'Savings rate',sub:'Share of income not spent',right:rate===null?'No income yet':rate+'%'})],{full:true}));
+      out.push(trend('Spending by cycle'));
+    } else if(t==='Spending'){
+      const sel=this.state.cat;
+      const rows=d.cats.map(x=>({x,s:this.spent(list,x.name)})).filter(y=>y.s>0).sort((a,b)=>b.s-a.s);
+      const top=rows[0];const over=rows.filter(y=>y.s>y.x.cap);
+      if(sel){const cap=(d.cats.find(x=>x.name===sel)||{cap:0}).cap;const s=this.spent(list,sel);
+        out.push(this.takeaway(sel+': '+egp(s)+' of '+egp(cap)+(s>cap?', over by '+egp(s-cap)+'.':', '+egp(cap-s)+' left.')));
+        out.push(trend(sel+' by cycle'));
+        const l=list.filter(x=>x.type==='expense'&&x.cat===sel).sort((a,b)=>a.date<b.date?1:-1);
+        out.push(this.card('Transactions · '+c.name,l.length?l.map(x=>this.txRow(x)):[this.row({icon:'tag',title:'No '+sel+' spending in this cycle'})],{full:true,link:'All categories',onLink:()=>this.setState({cat:null})}));
+      } else {
+        out.push(this.takeaway(!top?'No spending recorded in this cycle yet.':over.length?over.map(y=>y.x.name).join(' and ')+(over.length>1?' are':' is')+' over budget'+(over.length===1&&over[0].x.name===top.x.name?' and is your biggest cost.':'. '+top.x.name+' is your biggest cost.'):top.x.name+' is your biggest cost. Every category is within budget.'));
+        out.push(this.card('By category, against budget',rows.map(({x,s})=>this.row({icon:'tag',title:x.name,sub:x.cap?Math.round(s/x.cap*100)+'% of '+num(x.cap):'No budget',right:num(s),badge:s>x.cap?'Over budget':'',tone:'bad',pct:x.cap?s/x.cap*100:0,tap:()=>this.setState({cat:x.name})})),{full:true}));
+        out.push(trend('All spending by cycle'));
+      }
+    } else {
+      const w=this.worth();const pts=[['2026-08-24','Aug'],['2026-09-23','Sep'],['2026-10-24','Oct'],['2026-11-24','Nov'],['2026-12-23','Dec'],[TODAY,'Now']].map(x=>({l:x[1],v:x[0]===TODAY?w.net:this.worthAt(x[0])}));
+      const lo=Math.min(...pts.map(x=>x.v)),hi=Math.max(...pts.map(x=>x.v));const ch=w.net-pts[0].v;
+      const xy=pts.map((x,i)=>[20+i*60,100-((x.v-lo)/((hi-lo)||1))*80]);
+      out.push(this.takeaway('Your net worth is '+egp(w.net)+', '+(ch>=0?'up ':'down ')+egp(Math.abs(ch))+' since August.'));
+      out.push({isLine:true,title:'Net worth over time',path:'M'+xy.map(p=>p[0]+' '+p[1].toFixed(1)).join(' L'),dots:xy.map(p=>({x:p[0],y:p[1].toFixed(1)})),labels:pts.map(x=>({l:x.l,v:num(x.v/1000,0)+'k'})),span:'1 / -1'});
+      const total=w.liquid+w.inv+w.assets+w.toMe;
+      out.push(this.card('What it is made of',[['cash','Cash and bank savings',w.liquid],['gold','Gold, currency and stocks',w.inv],['box','Assets',w.assets],['person','Owed to you',w.toMe]].map(x=>this.row({icon:x[0],title:x[1],sub:Math.round(x[2]/total*100)+'% of what you own',right:num(x[2]),pct:x[2]/total*100})).concat([this.row({icon:'alert',title:'Minus what you owe',right:'−'+num(w.owed),rightTone:'warn'})]),{full:true}));
+      out.push(this.card('Gains and losses',Object.keys(INVN).filter(k=>this.hold(k).qty>0).map(k=>{const h=this.hold(k),v=this.value(k),g=v-h.cost;return this.row({icon:k==='usd'||k==='eur'?'fx':k==='fund'?'wealth':'gold',title:INVN[k],sub:'Cost '+num(h.cost)+' → now '+num(v),right:(g>=0?'+':'−')+num(g),rightSub:g>=0?'▲ Gain':'▼ Loss',rightTone:g>=0?'good':'bad'});}),{full:true}));
+    }
+    return out;}
+
+  checklistBlocks(){const d=this.state.data;const s=this.steps();const c=this.cycle(0);
+    const step=(n,done,title,sub,btn,fn)=>this.row({icon:done?'check':'circle',title:n+'. '+title,sub,badge:done?'Done':'To do',tone:done?'good':'warn',btn:done?'':btn,onBtn:fn});
+    const out=[this.takeaway(s.done===3?'All done. You are set for '+c.name+'.':s.done+' of 3 done. Payday was '+fdl(c.start)+', because the 25th was a Friday.'),
+      this.card('',[step(1,s.salary,'Record salary',s.salary?egp(this.income(this.inCycle(c)))+' received':'Expected '+egp(30000),'Record',()=>this.recordSalary()),step(2,s.saved,'Move money to savings',s.saved?'Moved, not counted as spending':'Usual amount '+egp(6000),'Move',()=>this.moveSavings()),step(3,s.bills,'Pay bills and installments',s.bills?'Everything is paid':s.unpaid+' of '+s.total+' still to pay','',null)],{full:true})];
+    out.push(this.card('Bills and installments',d.bills.map(b=>{const p=this.billPaid(b);return this.row({icon:p?'check':'bill',title:b.name,sub:'Due '+fd(this.dueDate(b.day)),right:num(b.amt),badge:p?'Paid':'',tone:'good',btn:p?'':'Pay',onBtn:()=>this.pay('bill',b)});}).concat(d.inst.filter(i=>this.instInfo(i).left>0||this.instPaid(i)).map(i=>{const p=this.instPaid(i);return this.row({icon:p?'check':'card',title:i.item+' installment',sub:'Due '+fd(this.dueDate(i.day)),right:num(i.monthly),badge:p?'Paid':'',tone:'good',btn:p?'':'Pay',onBtn:()=>this.pay('inst',i)});})),{full:true}));
+    if(s.done===3) out.push(this.buttons([['Back to Home',()=>this.tab('home'),'go']]));
+    return out;}
+
+  historyBlocks(){const f=this.state.filter;const q=this.state.q.trim().toLowerCase();
+    const ok={All:()=>true,Expenses:t=>t.type==='expense',Income:t=>t.type==='income',Moves:t=>['transfer','buy','sell','adjust'].includes(t.type),Loans:t=>!!t.person,Automatic:t=>t.auto};
+    const l=this.state.data.tx.filter(t=>ok[f](t)&&(!q||(t.title+' '+(t.cat||'')+' '+this.accName(t.from||t.to||t.acc)+' '+t.amt).toLowerCase().includes(q))).sort((a,b)=>a.date<b.date?1:-1);
+    const out=[{isSearch:true,value:this.state.q,onInput:(e)=>this.setState({q:e.target.value}),span:'1 / -1'},this.chips(Object.keys(ok).map(k=>this.chip(k,f===k,()=>this.setState({filter:k}))))];
+    if(!l.length) out.push({isEmpty:true,icon:ICON.history,title:'No matches',text:'Try another word or clear the filters.',btn:'Clear search',tap:()=>this.setState({q:'',filter:'All'}),span:'1 / -1'});
+    else out.push(this.card(l.length+' entries · spending '+egp(this.spent(l)),l.slice(0,40).map(t=>this.txRow(t)),{full:true}));
+    return out;}
+
+  reviewBlocks(){const d=this.state.data;const out=[];
+    if(!d.review.length) out.push({isEmpty:true,icon:ICON.check,title:'All caught up',text:'New bank messages we cannot read will wait here.',btn:'Back to Home',tap:()=>this.tab('home'),span:'1 / -1'});
+    d.review.forEach(r=>{const cat=this.state.reviewCat[r.id]||r.guess.cat;const rem=this.state.remember[r.id]!==false;
+      out.push({isReview:true,why:r.why,sms:r.sms,shop:r.guess.shop,amt:egp(r.guess.amt),meta:this.accName(r.guess.acc)+' · '+fd(r.guess.date),cats:d.cats.map(c=>this.chip(c.name,c.name===cat,()=>this.setState(s=>({reviewCat:Object.assign({},s.reviewCat,{[r.id]:c.name})})))),
+        canRemember:r.guess.shop!=='Unknown payment',rememberText:'Remember '+cat+' for '+r.guess.shop,rememberMark:rem?ICON.check:'',rememberOn:String(rem),toggle:()=>this.setState(s=>({remember:Object.assign({},s.remember,{[r.id]:!rem})})),
+        confirm:()=>this.confirmReview(r),confirmText:'Confirm as '+cat,edit:()=>this.openSheet({title:'Correct the details',submit:'Save details',fields:[{k:'shop',label:'Shop',kind:'text'},{k:'amt',label:'Amount (EGP)',kind:'money'},{k:'acc',label:'Account',kind:'choice',opts:this.accOpts(['cash','debit','credit'])}],v:{shop:r.guess.shop,amt:String(r.guess.amt),acc:r.guess.acc},run:(v)=>{if(!(+v.amt>0))return 'Enter an amount.';this.change('Details updated',dd=>{const x=dd.review.find(y=>y.id===r.id);Object.assign(x.guess,{shop:v.shop,amt:+v.amt,acc:v.acc});});}}),
+        skip:()=>this.ask('Ignore this message?','It will not be added to your spending.','Ignore message',()=>this.change('Message ignored',dd=>{dd.review=dd.review.filter(x=>x.id!==r.id);})),span:'auto'});});
+    out.push(this.buttons([['Try a sample bank message (recognised)',()=>this.sampleSms()]]));
+    return out;}
+
+  settingsBlocks(){const d=this.state.data;const r=(icon,title,sub,right,tap,btn,onBtn)=>this.row({icon,title,sub,right,tap,btn,onBtn});
+    return [this.card('Categories and budget caps',d.cats.map(c=>r('tag',c.name,'Tap to rename, cap or delete',num(c.cap),()=>this.catSheet(c))),{link:'+ Add',onLink:()=>this.catSheet(null)}),
+      this.card('Recurring bills',d.bills.map(b=>r('bill',b.name,'Every month on day '+b.day,num(b.amt),()=>this.simpleSheet('Edit bill',[{k:'name',label:'Name',kind:'text'},{k:'amt',label:'Amount (EGP)',kind:'money'},{k:'day',label:'Day of month',kind:'money'}],{name:b.name,amt:String(b.amt),day:String(b.day)},{run:(dd,v)=>Object.assign(dd.bills.find(x=>x.id===b.id),{name:v.name,amt:+v.amt,day:+v.day})},'Bill saved',()=>this.ask('Delete '+b.name+'?','It stops appearing as due.','Delete bill',()=>this.change('Bill deleted',dd=>{dd.bills=dd.bills.filter(x=>x.id!==b.id);}))))),{link:'+ Add',onLink:()=>this.simpleSheet('Add bill',[{k:'name',label:'Name',kind:'text'},{k:'amt',label:'Amount (EGP)',kind:'money'},{k:'day',label:'Day of month',kind:'money'}],{name:'',amt:'',day:'1'},{check:v=>!v.name.trim()||!(+v.amt>0)?'Add a name and amount.':'',run:(dd,v)=>dd.bills.push({id:'b'+Date.now(),name:v.name,amt:+v.amt,day:+v.day||1})},'Bill added')}),
+      this.card('Payday',[r('clock','Usually the 25th','Friday or Saturday: paid the Thursday before','',null),r('clock','Payday exceptions',Object.keys(d.exceptions).length?Object.values(d.exceptions).map(fd).join(', '):'For holidays or early salary','›',()=>this.simpleSheet('Payday exception',[{k:'date',label:'Salary will arrive on',kind:'date'}],{date:'2027-03-18'},{check:v=>!v.date?'Pick a date.':'',run:(dd,v)=>{dd.exceptions[v.date.slice(0,7)]=v.date;}},'Exception saved'))]),
+      this.card('Prices and zakat',[r('gold','Prices',(this.state.priceFail?'Update failed · last ':'Refresh daily · last ')+fd(d.priceDate),'›',()=>this.simpleSheet('Set prices by hand',[['g24','24K gold, 1 g'],['g21','21K gold, 1 g'],['g18','18K gold, 1 g'],['usd','US dollar'],['eur','Euro']].map(x=>({k:x[0],label:x[1]+' (EGP)',kind:'money'})),Object.fromEntries(Object.entries(d.prices).map(e=>[e[0],String(e[1])])),{run:(dd,v)=>Object.keys(dd.prices).forEach(k=>{if(+v[k]>0)dd.prices[k]=+v[k];})},'Prices saved')),
+        r('alert','Simulate a failed price update','Prototype only',this.state.priceFail?'On':'Off',()=>this.setState({priceFail:!this.state.priceFail})),
+        r('target','Zakat date','Reminder on '+fd(d.zakat)+' 2027','›',()=>this.simpleSheet('Zakat date',[{k:'z',label:'Remind me on',kind:'date'}],{z:d.zakat},{run:(dd,v)=>{dd.zakat=v.z||dd.zakat;}},'Zakat date saved'))]),
+      this.card('Saved shop rules',d.rules.length?d.rules.map(x=>r('tag',x.shop,'Always '+x.cat,'',null,'Remove',()=>this.ask('Remove rule for '+x.shop+'?','Its next message may need review.','Remove rule',()=>this.change('Rule removed',dd=>{dd.rules=dd.rules.filter(y=>y.shop!==x.shop);})))):[r('tag','No rules yet','Confirm a message and choose to remember it','',null)]),
+      this.card('Backup, export and display',[r('lock','Backup','Saved monthly · last '+fd(d.backup),'',null,'Back up',()=>this.change('Backup saved (simulated)',dd=>{dd.backup=TODAY;})),r('out','Export to spreadsheet',d.tx.length+' transactions','',null,'Export',()=>this.say('Export is simulated in this prototype. No file was saved.')),r('settings','Appearance',this.state.theme==='dark'?'Dark':'Light','',null,'Switch',()=>this.setState({theme:this.state.theme==='dark'?'light':'dark'})),r('home','Run first-time setup again','Accounts, payday, budgets','›',()=>this.go('setup',{setupStep:0}))])];}
+
+  renderVals(){
+    const s=this.state;const desk=this.props.desktop===true||this.props.desktop==='true';
+    const titles={home:'Money Manager',money:'Money',wealth:'Wealth',insights:'Insights',history:'History',settings:'Settings',checklist:'Payday checklist',review:'To review',account:(this.acc(s.acct)||{}).name||'Account',setup:'Welcome',add:'Add',loading:'Money Manager',error:'Money Manager'};
+    const fn={home:'homeBlocks',money:'moneyBlocks',account:'accountBlocks',wealth:'wealthBlocks',insights:'insightBlocks',checklist:'checklistBlocks',history:'historyBlocks',review:'reviewBlocks',settings:'settingsBlocks'}[s.screen];
+    const blocks=(fn?this[fn]():[]).map(b=>Object.assign({isHero:false,isCard:false,isTake:false,isButtons:false,isChips:false,isBanner:false,isEmpty:false,isBars:false,isLine:false,isPrices:false,isSearch:false,isReview:false,isMonths:false},b));
+    const dark=s.theme==='dark';const live=this.props.live===true;const sat=desk?'0px':live?'env(safe-area-inset-top,0px)':'47px';const sab=desk?'0px':live?'max(env(safe-area-inset-bottom,0px),10px)':'30px';
+    const vars=dark?'--bg:#0F172A;--card:#192134;--sunk:#101A34;--fg:#FFFFFF;--muted:#A8B5C9;--line:rgba(255,255,255,.12);--primary:#2563EB;--tint:#1E3A6E;--edge:#64748B;--blue:#3B82F6;--info:#BFDBFE;--toast:#F8FAFC;--toastfg:#0F172A;--toastlink:#1D4ED8;--good:#34D399;--warn:#FBBF24;--bad:#FCA5A5;--glass:rgba(25,33,52,.86);color-scheme:dark'
+      :'--bg:#F1F5F9;--card:#FFFFFF;--sunk:#E8EEF7;--fg:#0F172A;--muted:#475569;--line:#D5DDE8;--primary:#1D4ED8;--tint:#DBEAFE;--edge:#64748B;--blue:#2563EB;--info:#1E40AF;--toast:#0F172A;--toastfg:#FFFFFF;--toastlink:#93C5FD;--good:#047857;--warn:#92400E;--bad:#B91C1C;--glass:rgba(255,255,255,.88);color-scheme:light';
+    const nav=[['home','Home','home'],['money','Money','money'],['add','Add','add'],['wealth','Wealth','wealth'],['insights','Insights','insights']].map(n=>{const on=s.screen===n[0];const isAdd=n[0]==='add';return {label:n[1],icon:ICON[n[2]],isAdd,isTab:!isAdd,current:on?'page':'false',color:on?'var(--fg)':'var(--muted)',pill:on?'var(--tint)':'transparent',pillFg:on?'var(--info)':'var(--muted)',weight:on?'700':'500',tap:isAdd?()=>this.openAdd('expense'):()=>this.tab(n[0])};});
+    const a=s.add;const t=a.type;
+    const accChips=(sel,key,kinds)=>s.data.accounts.filter(x=>kinds.includes(x.kind)).map(x=>this.chip(x.name.replace(' credit card',' credit').replace(' account',''),sel===x.id,()=>this.setAdd({[key]:x.id})));
+    const groups=[];
+    if(t==='expense') groups.push({label:'Category',chips:s.data.cats.map(c=>this.chip(c.name,a.cat===c.name,()=>this.setAdd({cat:c.name})))});
+    if(t==='invest') groups.push({label:'What',chips:Object.keys(INVN).map(k=>this.chip(INVN[k],a.inv===k,()=>this.setAdd({inv:k,qty:''})))});
+    groups.push({label:t==='income'||t==='borrow'?'Into':'From',chips:accChips(a.acc,'acc',t==='expense'?['cash','debit','credit']:['cash','debit','savings'])});
+    if(t==='transfer') groups.push({label:'To',chips:accChips(a.to,'to',['cash','debit','savings','credit'])});
+    const byQty=t==='invest'&&a.inv!=='fund';
+    const inputs=[];
+    if(t==='lend'||t==='borrow'){inputs.push({label:t==='lend'?'Who are you lending to?':'Who are you borrowing from?',type:'text',value:a.person,set:e=>this.setAdd({person:e.target.value})});inputs.push({label:'Due date (optional)',type:'date',value:a.due,set:e=>this.setAdd({due:e.target.value})});}
+    if(byQty) inputs.push({label:a.inv==='usd'||a.inv==='eur'?'How many units?':'How many grams?',type:'number',value:a.qty,set:e=>this.setAdd({qty:e.target.value})});
+    if((t==='expense'||t==='income'||t==='transfer')&&a.more){inputs.push({label:'Date',type:'date',value:a.date||TODAY,set:e=>this.setAdd({date:e.target.value})});if(t!=='transfer')inputs.push({label:'Note (optional)',type:'text',value:a.note,set:e=>this.setAdd({note:e.target.value})});}
+    const cost=byQty?Math.round((parseFloat(a.qty)||0)*s.data.prices[a.inv]):0;
+    const sheet=s.sheet;
+    let sf={};
+    if(sheet){const v=sheet.v;const setv=(k,val)=>this.setState(st=>({sheet:Object.assign({},st.sheet,{err:'',v:Object.assign({},st.sheet.v,{[k]:val})})}));
+      sf={title:sheet.title,note:sheet.note||(sheet.trade&&+v.qty>0?(sheet.trade==='buy'?'You pay ':'You receive ')+egp(+v.qty*s.data.prices[v.inv])+' at today’s price':''),err:sheet.err,hasErr:!!sheet.err,submit:sheet.submit,
+        fields:sheet.fields.map(f=>({label:f.label,isChoice:f.kind==='choice',isInput:f.kind!=='choice',type:f.kind==='date'?'date':'text',mode:f.kind==='money'?'decimal':'text',value:v[f.k]||'',set:e=>setv(f.k,e.target.value),chips:(f.opts||[]).map(o=>this.chip(o[1],v[f.k]===o[0],()=>setv(f.k,o[0])))})),
+        run:()=>{const err=sheet.run(this.state.sheet.v);if(err)this.setState(st=>({sheet:Object.assign({},st.sheet,{err})}));},
+        hasDel:!!sheet.del,del:sheet.del||(()=>{}),close:()=>this.setState({sheet:null})};sf.hasNote=!!sf.note;}
+    const su=s.setup;const setS=(k)=>(e)=>{const val=e.target.value;this.setState(st=>({setup:Object.assign({},st.setup,{[k]:val})}));};
+    const setupSteps=[{h:'Where is your money?',p:'Add what you have today. You can add cards and more accounts later.',f:[['Cash in your wallet (EGP)','cash'],['Debit account balance (EGP)','debit']]},{h:'When are you paid?',p:'If that day is a Friday or Saturday, we use the Thursday before. Your budget runs payday to payday.',f:[['Salary day of the month','payday']]},{h:'Set your first budget',p:'Start with food. Other categories have suggested caps you can change in Settings.',f:[['Food budget each cycle (EGP)','food']]}];
+    const cur=setupSteps[s.setupStep];
+    const isTabScreen=['home','money','wealth','insights'].includes(s.screen);
+    return {
+      rootStyle:vars+';--sat:'+sat+';--sab:'+sab+';width:'+(desk?'1280px':'390px')+';height:'+(desk?'800px':'844px')+';flex-direction:'+(desk?'row':'column'),
+      isDesk:desk,isPhone:!desk,showStatus:!desk&&!live,showTopSpace:!desk&&live,showFootSpace:!desk&&(s.screen==='setup'||s.screen==='add'),showSide:desk&&s.screen!=='setup',showBottom:!desk&&s.screen!=='setup'&&s.screen!=='add',
+      nav,sideExtra:[['history','History'],['settings','Settings'],['checklist','Payday checklist'],['review','To review ('+s.data.review.length+')']].map(x=>({label:x[1],icon:ICON[{history:'history',settings:'settings',checklist:'check',review:'msg'}[x[0]]],bg:s.screen===x[0]?'var(--sunk)':'transparent',tap:()=>this.go(x[0])})),
+      title:titles[s.screen],showHeader:s.screen!=='setup',hasBack:!isTabScreen&&!['loading','error'].includes(s.screen),back:()=>this.back(),
+      themeLabel:dark?'Switch to light mode':'Switch to dark mode',themeIcon:dark?'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2':'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z',toggleTheme:()=>this.setState({theme:dark?'light':'dark'}),
+      isHome:s.screen==='home',dateText:fdl(TODAY),openHistory:()=>this.go('history'),openSettings:()=>this.go('settings'),historyIcon:ICON.history,settingsIcon:ICON.settings,
+      isList:!!fn,blocks,cols:desk?'repeat(2,minmax(0,1fr))':'minmax(0,1fr)',mainPad:desk?'8px 32px 32px':'4px 16px 24px',
+      isAdd:s.screen==='add',addWidth:desk?'520px':'100%',
+      types:['expense','income','transfer','invest','lend','borrow'].map(k=>({label:k[0].toUpperCase()+k.slice(1),on:String(t===k),bg:t===k?'var(--tint)':'var(--card)',fg:t===k?'var(--info)':'var(--fg)',border:t===k?'var(--info)':'var(--edge)',weight:t===k?'700':'500',tap:()=>this.setAdd({type:k,acc:k==='invest'?'save':'bank',to:'cash'})})),
+      amountText:byQty?(cost?num(cost):'0'):(a.amt?a.amt.replace(/^\d+/,m=>(+m).toLocaleString('en-US')):'0'),amountLabel:byQty?'You pay (today’s price)':'Amount',
+      groups,inputs,showPad:!byQty,canMore:t==='expense'||t==='income'||t==='transfer',moreText:a.more?'Hide date and note':'Today · change date or add a note',toggleMore:()=>this.setAdd({more:!a.more}),keys:['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>({k,aria:k==='⌫'?'Delete digit':k,tap:()=>this.key(k)})),
+      addErr:a.err,hasAddErr:!!a.err,saveAdd:()=>this.saveAdd(),saveText:{expense:'Save expense',income:'Save income',transfer:'Move money',invest:'Buy',lend:'Save loan',borrow:'Save loan'}[t],
+      isSetup:s.screen==='setup',setupN:'Step '+(s.setupStep+1)+' of 3',setupH:cur.h,setupP:cur.p,setupBars:[0,1,2].map(i=>({bg:i<=s.setupStep?'var(--blue)':'var(--sunk)'})),
+      setupFields:cur.f.map(f=>({label:f[0],value:su[f[1]],set:setS(f[1])})),setupNext:()=>s.setupStep<2?this.setState({setupStep:s.setupStep+1}):this.finishSetup(),setupBtn:s.setupStep<2?'Next':'Start using Money Manager',setupCanBack:s.setupStep>0,setupPrev:()=>this.setState({setupStep:s.setupStep-1}),
+      isLoading:s.screen==='loading',isError:s.screen==='error',retry:()=>this.setState({screen:'home'}),skeleton:['150px','52px','76px','220px'].map(h=>({h})),
+      hasSheet:!!sheet,sf,hasConfirm:!!s.confirm,cf:s.confirm?{title:s.confirm.title,text:s.confirm.text,yes:s.confirm.yes,run:()=>{const r=this.state.confirm.run;this.setState({confirm:null});r();},no:()=>this.setState({confirm:null})}:{},
+      sheetAlign:desk?'center':'flex-end',sheetW:desk?'460px':'100%',sheetR:desk?'20px':'20px 20px 0 0',
+      hasToast:!!s.toast,toast:s.toast||'',hasUndo:!!s.undo,undo:()=>{clearTimeout(this.timer);this.setState({data:s.undo,toast:'Undone',undo:null,screen:s.screen==='account'&&!s.undo.accounts.some(x=>x.id===s.acct)?'money':s.screen});this.timer=setTimeout(()=>this.setState({toast:null}),2500);},
+      toastBottom:desk?'24px':'calc(var(--sab) + 72px)'
+    };
+  }
+}
+
+
+app=new Component({start:'home',theme:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark',live:true,desktop:innerWidth>=1000});
+app.props={live:true,desktop:innerWidth>=1000,theme:app.state.theme};render();
+</script></body></html>

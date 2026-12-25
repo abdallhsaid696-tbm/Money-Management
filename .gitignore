@@ -1,0 +1,12 @@
+node_modules/
+.clasp.json
+.clasprc.json
+.env
+.env.*
+private/
+*.xlsx
+*.xlsm
+*.csv
+office/events.jsonl
+.claude/settings.local.json
+.DS_Store

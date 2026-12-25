@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Money Manager office</title>
+<style>
+:root{--bg:#DCE6F2;--card:#fff;--fg:#0F172A;--muted:#475569;--line:#D5DDE8;--blue:#1D4ED8;--good:#047857;--warn:#92400E;--tint:#DBEAFE;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0B1222;--card:#192134;--fg:#fff;--muted:#A8B5C9;--line:#2C3850;--blue:#93C5FD;--good:#34D399;--warn:#FBBF24;--tint:#1E3A6E;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) 320px;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif;overflow:hidden}
+#stage{position:relative;overflow:hidden;min-height:0}#stage canvas{display:block;touch-action:none}
+#hud{position:absolute;left:16px;top:14px;pointer-events:none}h1{font-size:20px;margin:0}#sum{color:var(--muted);font-size:14px}
+#need{position:absolute;top:14px;right:16px;max-width:min(420px,55%);min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:#92400E;color:#fff;font:600 14px/1.35 system-ui;text-align:left;cursor:pointer}#need[hidden]{display:none}#view{position:absolute;left:16px;bottom:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#view button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:600 14px system-ui;cursor:pointer}#view span{color:var(--muted);font-size:13px}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}.lb{position:absolute;left:0;top:0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:12px;white-space:nowrap;text-align:center;max-width:210px;will-change:transform}
+.lb b{display:block}.lb span{display:block;color:var(--blue);overflow:hidden;text-overflow:ellipsis}.lb span:empty{display:none}.lb.quiet{opacity:.8}.lb.ask{border-color:var(--warn)}.lb.ask span{color:var(--warn);font-weight:600}.lb.sel{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);z-index:2}
+aside{background:var(--card);border-left:1px solid var(--line);overflow:auto;padding:14px 12px;min-height:0}h2{font-size:15px;margin:4px 4px 8px}
+#team{display:grid;gap:4px}#team button{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:0 10px;text-align:left;width:100%;border:1px solid transparent;background:none;color:inherit;font:inherit;padding:7px 8px;border-radius:10px;cursor:pointer;min-height:44px}
+#team button:hover{border-color:var(--line)}#team button[aria-pressed=true]{background:var(--tint)}button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.dot{width:12px;height:12px;border-radius:50%;margin-top:5px}.nm{font-weight:600}.md{color:var(--muted);font-size:12px;padding-top:2px}.st{grid-column:2/4;font-size:13px;color:var(--muted);overflow-wrap:anywhere}.busy .st{color:var(--blue)}.ask .st,.wait .st{color:var(--warn)}.done .st{color:var(--good)}
+#feed{list-style:none;margin:0;padding:0;font-size:13px}#feed li{display:flex;gap:10px;padding:6px 4px;border-top:1px solid var(--line)}time{color:var(--muted);flex:none;font-variant-numeric:tabular-nums}h2.f{margin-top:16px}
+@media(max-width:800px){body{grid-template-columns:1fr;grid-template-rows:58dvh minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}#view span{display:none}.lb{font-size:11px;padding:1px 6px;max-width:130px}#hud{left:12px;top:10px}#view{left:12px;bottom:10px}#need{top:62px;left:12px;right:12px;max-width:none}}
+</style></head><body>
+<div id="stage"><div id="labels" aria-hidden="true"></div><div id="hud"><h1>Money Manager office</h1><div id="sum" role="status">Opening…</div></div><button type="button" id="need" role="status" hidden></button><div id="view"><button type="button" id="reset">Whole office</button><button type="button" id="mine">My office</button><span>Drag to turn, scroll to zoom, click a person to follow</span></div></div>
+<aside><h2>Team</h2><div id="team"></div><h2 class="f">Latest activity</h2><ol id="feed"></ol></aside>
+<script type="module" src="/office.js"></script></body></html>

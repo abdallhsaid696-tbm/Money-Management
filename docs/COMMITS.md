@@ -1,0 +1,17 @@
+# Commits
+
+Every commit is made from the Owner's GitHub account. This file records which agent did the work. Newest first.
+Written by `tools/commit.mjs`. Do not edit by hand.
+
+<!-- newest -->
+
+## C-0001 · SETUP · Add project setup
+
+- Done by: **Owner**
+- Tested by: none
+- Reviewed by: none
+- Date: 25 Dec 2026, 10:25
+- Commit: latest
+- Created: `.claude/agents/archy-plus.md`, `.claude/agents/archy.md`, `.claude/agents/engy.md`, `.claude/agents/friday-plus.md`, `.claude/agents/friday.md`, `.claude/agents/jarvis.md`, `.claude/agents/picasso.md`, `.claude/agents/shield-plus.md`, `.claude/agents/shield.md`, `.claude/agents/tats.md`, `.claude/agents/treka-plus.md`, `.claude/agents/treka.md`, `.claude/hooks/guard.mjs`, `.claude/settings.json`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `SEND-TO-CLAUDE-CODE.md`, `START-HERE.md`, `design-pack/BUILD-NOTES.md` and 37 more
+- Updated: none
+- Deleted: none
