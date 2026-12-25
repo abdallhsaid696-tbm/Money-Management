@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0006 · T-013 · Add owner-only test page server code
+
+- Done by: **Engy** on sonnet
+- Tested by: none
+- Reviewed by: Treka, Shield
+- Date: 25 Dec 2026, 11:01
+- Commit: latest
+- Created: `src/server/m0/probe.js`
+- Updated: `tasks/BOARD.md`
+- Deleted: none
+
 ## C-0005 · T-019 · Add first tests for the core function and permissions
 
 - Done by: **Tats** on sonnet
 - Tested by: none
 - Reviewed by: Treka
 - Date: 25 Dec 2026, 11:01
-- Commit: latest
+- Commit: `2ef0b6f`
 - Created: `tests/manifest.test.js`, `tests/redact.test.js`
 - Updated: `tasks/PLAN.md`
 - Deleted: none
