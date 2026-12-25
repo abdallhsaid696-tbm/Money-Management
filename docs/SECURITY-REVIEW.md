@@ -44,3 +44,103 @@ The Gmail probe project (T-017) keeps its own manifest with `gmail.readonly` onl
     the Sheet and the 12 backups, plus a shared drop folder. Ruled: last resort, after the one-tap
     fallback, and only with a fresh Shield review (P1, B5, K1).
 11. Paste over clasp is accepted for M0 (C2, C3, T2); add a paste-matches-review check to T-011.
+
+## Code review, T-012 and T-018 (25 December 2026)
+
+Reviewed: `src/appsscript.json`, `src/server/core/redact.js`, `tests/redact.test.js` against B1, B3,
+B4, P1-P3, M1, M3, M4, M6, D1, D4, L1, C1, C4, T3. Ran `node --test "tests/**/*.test.js"` (11 pass)
+and my own probes with invented text only.
+
+**T-012 manifest: PASS.** Byte-for-byte the approved M0 set above (checked by deep compare); one
+scope `userinfo.email`, `access: MYSELF`, `executeAs: USER_DEPLOYING` (B1), no Gmail, Drive,
+`script.external_request`, `urlFetchWhitelist` or `exceptionLogging` (P1-P3). No `doPost` in `src/`
+(B4). Parses as JSON.
+
+**T-018 `summariseMessage_`: PASS WITH NOTES.** Pure, no Google calls, no text in the return value
+or in any thrown error (L1, D4). Only name in the file ends with `_`, so the page cannot call it
+(B3). Message text picks nothing (M3). 1,000,000 characters of hostile whitespace finish in 82 ms,
+no backtracking (M6). No secret, address, id or real data in the three files (C1, C4).
+
+1. **M1, `src/server/core/redact.js` line 37 and 39 — medium, fix before M5.** The OTP check only
+   collapses tab, LF, CR, space and U+00A0, so `o\u200Btp`, `one\u202Ftime\u202Fpassword`, U+2007,
+   U+3000, U+000B, U+000C, U+0085, U+2028, tatweel and fullwidth all give `hasOtpWord: false` (all
+   13 probes but one missed). A sender who can shape the message gets a one-time code past the server
+   filter, and its unkeyed fingerprint is then a brute-forcible copy of a short code (D1). Smallest
+   fix: derive `lower` through an extra pass that strips U+200B-U+200D, U+FEFF, U+0640 and collapses
+   the other separators; leave the fingerprint steps untouched so version 1 stays valid.
+2. **M4, same file line 46 — low now, decide before M5 (known).** Two genuine identical purchases
+   (same amount, shop, day, no time or reference) share one fingerprint, so the second is dropped as
+   a duplicate. Fix in M5's caller: include the message id or arrival time in the stored key.
+3. **D4, same file line 46 — note for M5 (as T-020).** Store an HMAC keyed from a Script Property,
+   not a bare SHA-256; short bank templates are guessable.
+4. **M1, caller note.** An empty string in `otpWords` flags every message; an OTP word list read from
+   a Script Property must drop empty entries.
+
+Not checked: nothing is deployed, so B1/B2 were read, not tested; `src/server/m0/` and
+`src/client/m0/` do not exist yet (T-013, T-014, T-015); no Gmail scope, sender check or Sheet exists
+(T-017, T-020); git history was not scanned beyond the files of these two tasks.
+
+## M0 code review, T-015 (25 December 2026)
+
+Reviewed: `src/appsscript.json`, `src/server/m0/probe.js`, `src/client/m0/probe.html` against B1, B2,
+B3, B4, B6, P1, V3, V4, V7, L1, L2, C1, C4, T2. `src/server/core/redact.js` is being fixed and is out
+of scope here. Nothing is deployed, so every rule below was read and reasoned, plus a Node harness
+with invented addresses for the Owner check (13 cases, all as expected).
+
+**Verdict: PASS WITH NOTES. The Owner may paste and deploy** (T2: his own yes, each time), once
+`OWNER_EMAIL` is set as described in note 2.
+
+### Callable surface (B3)
+
+Exactly two functions, both in `src/server/m0/probe.js`: **`doGet`** (line 5, the page) and
+**`m0Ping`** (line 19, the only `google.script.run` target). Everything else ends with `_` and the
+page cannot reach it: `isOwner_` (32), `normaliseAddress_` (42), `addMetaTags_` (47). `redact.js`
+adds no callable name (`summariseMessage_`, `cleanForOtpMatch_`). Nothing else in `src/server/`.
+
+### Rule by rule
+
+| Rule | Verdict | Proof |
+|---|---|---|
+| B1 | PASS | `appsscript.json` deep-compares byte-for-byte with the T-003 approved block: `access: MYSELF`, `executeAs: USER_DEPLOYING`, no `ANYONE*`. |
+| B2 | PASS | `doGet` (6) and `m0Ping` (20) both call `isOwner_()` first, before any other work. `isOwner_` (32-40) refuses unless both addresses are non-empty strings and equal, and its `catch` returns `false`, so an unidentifiable user is refused. Harness: different account, empty user, unset or blank `OWNER_EMAIL`, non-string values and a throwing `getEmail()` all refuse; only an exact match after trim and lowercase passes. |
+| B3 | PASS | See the surface above. |
+| B4 | PASS | No `doPost` anywhere in `src/`; `doGet` takes no event parameter, so there is no query-string surface. |
+| B6 | PASS | `setXFrameOptionsMode` is never called, so the default sandbox applies; `ALLOWALL` appears nowhere in `src/`. The page also reports `window.top !== window.self` for information only. |
+| P1 | PASS | One scope, `userinfo.email`, which is what `Session.getActiveUser().getEmail()` needs. `PropertiesService`, `HtmlService` and `console` need none. No Gmail, Drive, `script.external_request` or `urlFetchWhitelist`. |
+| V3 | PASS | Every value reaches the page through `cell.textContent = String(value)` (probe.html 84). No `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write` in `src/`. |
+| V4 | PASS | No `eval`, `new Function` or `<?!= ?>`; the page is served with `createHtmlOutputFromFile`, and the two refusal pages are fixed literal strings (probe.js 7, 15) with no data joined in. |
+| V7 | PASS | No `src=`, `href=`, `@import`, `url()`, `fetch` or `XMLHttpRequest` in probe.html; system font stack only; styles and script are inline in the one file. |
+| L1 | PASS | The only log line is `console.error('M0 probe error 103')` (probe.js 14) — a number and no exception, address, id or value. `m0Ping` throws `'Not available (error 102)'` with nothing attached. The returned `who: 'owner'` is a constant, not the address, and the page never shows it. |
+| L2 | PASS | Refusals are "Not available (error 101/102/103)" server side and errors 1, 2, 3 in the page (probe.html 150-157, 170, 179), each a plain sentence with a number. |
+| C1 | PASS | No address, Sheet id, script id, token or real datum in the three files; `OWNER_EMAIL` is read from Script Properties, never written in code (C2). |
+| C4 | PASS | The probe opens no Sheet and holds no Sheet id. Condition: paste into a **new standalone** script, not one bound to any Sheet. |
+| T2 | PASS | Nothing has been uploaded, deployed or installed by any agent. The paste, the deploy and the home-screen install are the Owner's own actions. |
+
+**`isOwner_` comparison (asked):** correct. `normaliseAddress_` (42-44) trims and lowercases both
+sides and maps any non-string, including `null` from an unset property, to `''`, which then fails the
+non-empty test. It fails closed in every path. It is deliberately strict: a Gmail dot-variant or
+`+alias` form of the same mailbox is refused, which is the safe direction for M0.
+
+**"Copy results" (asked):** safe to paste. The text is built from the row labels and their
+`textContent` (probe.html 183-187). Every row is a browser measurement (standalone, safe-area insets,
+viewport sizes, pixel ratio, colour scheme, iframe, scale, tap count) plus `access ok`, the ISO
+timestamp from `m0Ping`, and the two `meta` booleans. No address, amount, name, message or token can
+enter it, and no server value other than the timestamp and the booleans.
+
+### Notes (none blocks the deploy)
+
+1. **P1, deploy check.** Apps Script derives the consent screen itself. At the first run the Owner
+   should confirm it asks only to "see your primary Google Account email address". Anything wider
+   means the pasted code differs from this review — stop and report it (add to T-016 check 4).
+2. **B2, before the first open.** Set `OWNER_EMAIL` in Script Properties first. If it is missing the
+   app correctly shows error 101 for everyone; the fix is the property, never a literal in the code
+   (C1, C2).
+3. **L2, `src/server/m0/probe.js` line 14 — low, no fix needed for a throwaway.** The exception is
+   dropped, so error 103 leaves no private detail to debug with. Safer than leaking; if it ever
+   matters, log `e && e.name` only, never `e.message`.
+4. **B3, paste integrity.** `doGet` expects the page file to be named `client_m0_probe`; a different
+   name shows error 103. The T-011 paste-matches-review check should cover the file names too.
+
+Not checked: nothing is deployed, so B1, B2 and B6 were not tested against a live URL, a second
+Google account or a signed-out browser — that is T-016 check 4. iOS behaviour was not reproduced.
+`src/server/core/redact.js` and `tests/` were out of scope. Git history was not scanned.

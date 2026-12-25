@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0003 · T-012 · Add app permissions file with owner-only access
+
+- Done by: **Engy** on sonnet
+- Tested by: Tats
+- Reviewed by: Treka, Shield
+- Date: 25 Dec 2026, 10:57
+- Commit: latest
+- Created: `src/appsscript.json`
+- Updated: `docs/SECURITY-REVIEW.md`, `tasks/BOARD.md`
+- Deleted: none
+
 ## C-0002 · T-001 · Add reviewed plan for milestone 0
 
 - Done by: **Friday** on opus-5
 - Tested by: none
 - Reviewed by: Archy, Shield, Treka
 - Date: 25 Dec 2026, 10:45
-- Commit: latest
+- Commit: `be6ab5d`
 - Created: `tasks/PLAN.md`
 - Updated: `docs/SECURITY-REVIEW.md`, `tasks/BOARD.md`
 - Deleted: none
