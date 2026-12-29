@@ -20,6 +20,7 @@ function fakeBook() {
     s.insertColumnsAfter = () => {};
     s.setFrozenRows = () => {};
     s.deleteRow = (n) => { s.rows.splice(n - 1, 1); };
+    s.deleteRows = (n, count) => { s.rows.splice(n - 1, count); };
     s.getRange = (row, col, n = 1, width = 1) => ({
       getValues: () => Array.from({ length: n }, (_, i) =>
         Array.from({ length: width }, (_, j) => (s.rows[row - 1 + i] || [])[col - 1 + j] ?? '')),
@@ -40,16 +41,16 @@ function fakeBook() {
 
 function load() {
   const book = fakeBook();
-  const state = { locked: false };
+  const state = { locked: false, errors: [] };
   const s = {
-    console: { log: () => {} },
+    console: { log: () => {}, error: (m) => state.errors.push(m) },
     Session: { getActiveUser: () => ({ getEmail: () => 'owner@example.com' }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'owner@example.com' }) },
     LockService: { getScriptLock: () => ({ tryLock: () => !state.locked, releaseLock: () => {} }) },
     SpreadsheetApp: { getActiveSpreadsheet: () => book, flush: () => {} }
   };
   vm.createContext(s);
-  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'access.js', 'data/setup.js', 'data/store.js'];
+  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'access.js', 'data/setup.js', 'data/store.js', 'data/log.js'];
   vm.runInContext(files.map(read).join('\n'), s);
   s.setupSheet();
   const rows = (tab) => book.tabs.get(tab).rows.length - 1;
@@ -154,4 +155,43 @@ test('a setting is added once and then replaced; a plain record is removed', () 
   const rule = app.call((s) => s.createRecord_('PaydayExceptions', { cycle: '2027-01', date: '2026-12-24' }, request())).data;
   app.call((s) => s.removeRecord_('PaydayExceptions', rule.id, 1, request()));
   assert.strictEqual(app.rows('PaydayExceptions'), 0);
+});
+
+const logOf = (app) => app.book.tabs.get('Log').rows.slice(1);
+
+test('each change is logged once, with no amounts, names or notes', () => {
+  const app = withData();
+  const id = request();
+  const input = { ...app.input, amount_pt: 987654, note: 'private words' };
+  app.call((s) => s.updateRecord_('Transactions', app.tx.id, 1, input, id));
+  app.call((s) => s.updateRecord_('Transactions', app.tx.id, 1, input, id)); // retry
+  app.call((s) => s.removeRecord_('Transactions', app.tx.id, 2, request()));
+  app.call((s) => s.restoreRecord_('Transactions', app.tx.id, 3, request()));
+  app.call((s) => s.saveSetting_('expected_salary_pt', 555555));
+  assert.deepStrictEqual(logOf(app).map((r) => r[1]), ['add', 'add', 'add', 'edit', 'remove', 'restore', 'setting']);
+  assert.doesNotMatch(JSON.stringify(logOf(app)), /987654|555555|private|Wallet|Food/);
+});
+
+test('log rows older than 90 days are removed', () => {
+  const app = load();
+  const old = ['2020-01-01T00:00:00.000Z', 'add', 'People', 'pe_old', 'ok'];
+  app.book.tabs.get('Log').rows.push([...old], [...old]);
+  app.call((s) => s.createRecord_('People', { name: 'Friend' }, request()));
+  assert.strictEqual(logOf(app).length, 1);
+});
+
+test('a broken log does not undo or fail a save', () => {
+  const app = load();
+  app.book.tabs.delete('Log');
+  assert.strictEqual(app.call((s) => s.createRecord_('People', { name: 'Friend' }, request())).ok, true);
+  assert.strictEqual(app.rows('People'), 1);
+  assert.deepStrictEqual(app.state.errors, ['log not written']);
+});
+
+test('an unexpected error records where it happened, not what it said', () => {
+  const app = load();
+  app.call(() => { throw new Error('balance 4242\n    at secret 4242'); });
+  assert.strictEqual(app.state.errors.length, 1);
+  assert.match(app.state.errors[0], /^error 199 /);
+  assert.doesNotMatch(app.state.errors[0], /balance|secret|4242/);
 });

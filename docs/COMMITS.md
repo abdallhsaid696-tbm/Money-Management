@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0020 · T-030 · Add the activity log
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 16:11
+- Commit: latest
+- Created: `src/server/data/log.js`
+- Updated: `src/server/access.js`, `src/server/data/store.js`, `tasks/M1-PLAN.md`, `tests/store.test.js`
+- Deleted: none
+
 ## C-0019 · T-029 · Record step 4 result
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 16:06
-- Commit: latest
+- Commit: `38695cd`
 - Created: none
 - Updated: `tasks/M1-PLAN.md`
 - Deleted: none

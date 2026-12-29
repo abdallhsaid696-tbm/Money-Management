@@ -6,7 +6,7 @@
  * - The id is made from the request id, so a repeated request adds nothing (I2).
  * - A change must name the version it read (I1).
  * - Values are checked by validateRecord_ and only known columns are written (V1, V6).
- * - Nothing is logged here.
+ * - Every change is noted in the log without its values, see log.js.
  */
 function idPrefixes_() {
   return {
@@ -135,6 +135,7 @@ function createRecord_(tab, input, requestId) {
     });
     var sheet = openTab_(book, tab);
     writeRow_(sheet, columns, sheet.getLastRow() + 1, record);
+    writeLog_(book, 'add', tab, id);
     return record;
   });
 }
@@ -143,7 +144,7 @@ function createRecord_(tab, input, requestId) {
  * Finds the record, checks the version and writes what change(record, book) returns.
  * A repeat of the last request returns the saved record without writing.
  */
-function changeRecord_(tab, id, version, requestId, change) {
+function changeRecord_(action, tab, id, version, requestId, change) {
   checkRequest_(tab, requestId);
   return withLock_(function (book) {
     var record = readRecords_(book, tab).filter(function (r) { return r.id === id; })[0];
@@ -154,6 +155,7 @@ function changeRecord_(tab, id, version, requestId, change) {
     var next = Object.assign(publicRecord_(record), change(record, book),
       { request_id: requestId, version: record.version + 1, updated: new Date().toISOString() });
     writeRow_(openTab_(book, tab), tabColumns_()[tab], record.row_, next);
+    writeLog_(book, action, tab, id);
     return next;
   });
 }
@@ -164,7 +166,7 @@ function refuse_(field, code) {
 
 /** input holds every field a person may type, not only the changed ones. */
 function updateRecord_(tab, id, version, input, requestId) {
-  return changeRecord_(tab, id, version, requestId, function (record, book) {
+  return changeRecord_('edit', tab, id, version, requestId, function (record, book) {
     if (record.closed === true || record.deleted_at) refuse_('id', 'closed_record');
     var value = checked_(tab, input, allowOwnReferences_(readLinks_(book), record));
     (fixedFields_()[tab] || []).forEach(function (name) {
@@ -183,7 +185,7 @@ function removeRecord_(tab, id, version, requestId) {
   var columns = tabColumns_()[tab];
   var flag = columns.indexOf('deleted_at') >= 0 ? 'deleted_at' : columns.indexOf('closed') >= 0 ? 'closed' : '';
   if (flag) {
-    return changeRecord_(tab, id, version, requestId, function (record) {
+    return changeRecord_('remove', tab, id, version, requestId, function (record) {
       if (record.system === true) refuse_('id', 'system_record');
       var change = {};
       change[flag] = flag === 'closed' ? true : new Date().toISOString();
@@ -195,13 +197,14 @@ function removeRecord_(tab, id, version, requestId) {
     if (!record) return { id: id, removed: true }; // already gone: a repeated request
     if (record.version !== version) throw appError_(ERRORS_.OLD_COPY);
     openTab_(book, tab).deleteRow(record.row_);
+    writeLog_(book, 'remove', tab, id);
     return { id: id, removed: true };
   });
 }
 
 /** Undo for removeRecord_. */
 function restoreRecord_(tab, id, version, requestId) {
-  return changeRecord_(tab, id, version, requestId, function (record) {
+  return changeRecord_('restore', tab, id, version, requestId, function (record) {
     if (record.deleted_at) return { deleted_at: '' };
     if (record.closed === true) return { closed: false };
     return refuse_('id', 'not_removed');
@@ -216,6 +219,7 @@ function saveSetting_(key, raw) {
     var found = readRecords_(book, 'Settings').filter(function (r) { return r.key === key; })[0];
     writeRow_(sheet, tabColumns_().Settings, found ? found.row_ : sheet.getLastRow() + 1,
       { key: key, value: String(result.value.value) });
+    writeLog_(book, 'setting', 'Settings', key);
     return result.value;
   });
 }

@@ -17,6 +17,15 @@ function ownerCall_(work) {
   try {
     return { ok: true, data: work() };
   } catch (e) {
-    return failureReply_(e); // the error text is never sent or printed
+    var reply = failureReply_(e); // the error text is never sent or printed
+    if (reply.error === ERRORS_.UNEXPECTED) console.error('error ' + reply.error + ' ' + errorPlace_(e));
+    return reply;
   }
+}
+
+/* Where it happened: only lines that name a file and line number, never the message (L1, L2). */
+function errorPlace_(error) {
+  return String(error && error.stack).split('\n')
+    .filter(function (line) { return /^\s+at [\w.$<> ]*\(?[\w./-]+:\d+:\d+\)?$/.test(line); })
+    .slice(0, 3).join(' | ').replace(/\s+/g, ' ');
 }
