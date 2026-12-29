@@ -250,6 +250,25 @@ function buildSettings(ui) {
     return [categories];
   }
 
+  function startErase() { open('erase', null, { confirm: '', backups: 'delete' }); }
+
+  function eraseForm() {
+    var keep = view.values.backups === 'keep';
+    return [el('p', 'note', 'This erases every account, entry, bill, loan, holding, goal and setting in the app.'),
+      choice('Backups', 'backups', [['delete', 'Delete them too'], ['keep', 'Keep one last backup']]),
+      el('p', 'note small muted', keep ? 'A backup is made first, so the data can be brought back.'
+        : 'Nothing can be brought back from the app.'),
+      el('p', 'note small muted', 'Google still keeps old versions of the Sheet itself. To remove those, delete the Sheet in Google Drive.'),
+      field('Type DELETE to confirm', 'confirm', 'text'), errorNode('form'),
+      button('danger', view.saving ? 'Deleting\u2026' : 'Delete all my data', function () {
+        if ((view.values.confirm || '').trim() !== 'DELETE') return fail('confirm', 'Type DELETE in capital letters.');
+        send('apiDeleteAll', { confirm: 'DELETE', keepBackup: keep }, function () {
+          page = '';
+          finish('All data deleted');
+        });
+      })];
+  }
+
   var PAGES = { bills: ['Bills', billsPage], salary: ['Salary and payday', salaryPage],
     categories: ['Categories and budgets', categoriesPage] };
 
@@ -277,7 +296,9 @@ function buildSettings(ui) {
     }));
     var p = data().prices;
     other.appendChild(item('Gold and currency prices', p ? 'Typed on ' + p.date : 'Not set', editPrices));
-    return [monthly, other];
+    var yours = section('Your data');
+    yours.appendChild(item('Delete all my data', 'Erase the app and start again', startErase));
+    return [monthly, other, yours];
   }
 
   /* Saves the changed settings one after another; an emptied box clears the setting. */
@@ -427,9 +448,9 @@ function buildSettings(ui) {
   }
 
   var FORMS = { salary: payForm, category: categoryForm, exception: exceptionForm, bill: billDetail, billForm: billForm,
-    pay: payBill, zakat: zakatForm, prices: pricesForm };
+    pay: payBill, zakat: zakatForm, prices: pricesForm, erase: eraseForm };
   var TITLES = { salary: 'Payday and salary', category: 'Category', exception: 'Payday exception', bill: 'Bill',
-    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices' };
+    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices', erase: 'Delete all my data' };
 
   return {
     build: function () { return view ? FORMS[view.mode]() : page ? PAGES[page][1]() : menu(); },

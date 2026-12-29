@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0050 · T-060 · Add delete all my data
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 18:53
+- Commit: latest
+- Created: `src/server/erase-api.js`
+- Updated: `docs/SECURITY-REVIEW.md`, `src/client/settings.html`, `tasks/M5-PLAN.md`, `tests/backup.test.js`, `tests/fake-book.js`
+- Deleted: none
+
 ## C-0049 · T-059 · Add milestone 5 plan
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 18:50
-- Commit: latest
+- Commit: `6ec5eeb`
 - Created: `tasks/M5-PLAN.md`
 - Updated: none
 - Deleted: none

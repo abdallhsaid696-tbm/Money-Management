@@ -20,6 +20,7 @@ function fakeBook() {
         s.raw[row - 1 + i] = [...v];
         s.rows[row - 1 + i] = [...v].map((c) => (typeof c === 'string' && c.startsWith("'") ? c.slice(1) : c));
       }),
+      clearContent: () => { s.rows.splice(row - 1, n); }, // tests only clear to the end
       setNumberFormat: () => {}
     });
     return s;

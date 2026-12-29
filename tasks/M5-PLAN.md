@@ -21,3 +21,4 @@ Done in the main chat, one step at a time. Invented data only. Status: approved 
 
 ## Also to close in step 6
 The two known gaps in code-message detection (`todo` tests in `tests/redact.test.js`).
+- 29 Dec: step 1 built (Settings, Delete all my data; optional one backup kept for the restore). Waiting for the Owner's restore test.

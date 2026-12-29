@@ -38,7 +38,7 @@ function load(user = 'owner@example.com') {
   };
   vm.createContext(s);
   const sources = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/backup.js', 'access.js',
-    'data/setup.js', 'data/store.js', 'data/log.js', 'data/backup.js'];
+    'data/setup.js', 'data/store.js', 'data/log.js', 'data/backup.js', 'api.js', 'erase-api.js'];
   vm.runInContext(sources.map(read).join('\n'), s);
   s.setupSheet();
   const run = (fn) => JSON.parse(JSON.stringify(fn(s) ?? null));
@@ -108,4 +108,39 @@ test('the timer may run it, a stranger may not', () => {
   assert.strictEqual(app.files.size, 1);
   app.state.user = 'other@example.com';
   assert.deepStrictEqual(app.run((s) => s.restoreLatestBackup()), { ok: false, error: 101 });
+});
+
+test('delete all needs the typed word, then clears every tab and every backup', () => {
+  const app = load();
+  addPerson(app, 'Friend');
+  app.s.monthlyBackup();
+  app.files.set('mine', { name: 'holiday.json', text: '' });
+  for (const input of [{}, { confirm: 'delete' }, { confirm: 'DELETE', extra: 1 }]) {
+    assert.strictEqual(app.run((s) => s.apiDeleteAll(input)).ok, false);
+  }
+  assert.strictEqual(rows(app, 'People').length, 1);
+  const reply = app.run((s) => s.apiDeleteAll({ confirm: 'DELETE' }));
+  assert.deepStrictEqual(reply.data, { erased: true, backupsRemoved: 1, backupKept: false });
+  assert.deepStrictEqual([...app.files.keys()], ['mine']);
+  assert.strictEqual(rows(app, 'People').length, 0);
+  assert.deepStrictEqual(rows(app, 'Settings').map((r) => r[0]), ['schema_version']);
+  assert.deepStrictEqual(rows(app, 'Log').map((r) => r[1]), ['erase']);
+});
+
+test('delete all can keep one backup, and it restores everything', () => {
+  const app = load();
+  addPerson(app, 'Friend');
+  const before = JSON.stringify(rows(app, 'People'));
+  assert.strictEqual(app.run((s) => s.apiDeleteAll({ confirm: 'DELETE', keepBackup: true })).data.backupKept, true);
+  assert.strictEqual(rows(app, 'People').length, 0);
+  assert.strictEqual(app.run((s) => s.restoreLatestBackup()).ok, true);
+  assert.strictEqual(JSON.stringify(rows(app, 'People')), before);
+});
+
+test('only the Owner can delete all', () => {
+  const app = load();
+  addPerson(app, 'Friend');
+  app.state.user = 'someone@example.com';
+  assert.strictEqual(app.run((s) => s.apiDeleteAll({ confirm: 'DELETE' })).ok, false);
+  assert.strictEqual(rows(app, 'People').length, 1);
 });
