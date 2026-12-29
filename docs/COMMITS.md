@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0014 · T-024 · Add the data model
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 15:34
+- Commit: latest
+- Created: `docs/DATA-MODEL.md`
+- Updated: none
+- Deleted: none
+
 ## C-0013 · T-023 · Add the milestone 1 plan
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 15:29
-- Commit: latest
+- Commit: `153d3d5`
 - Created: `tasks/M1-PLAN.md`
 - Updated: none
 - Deleted: none
