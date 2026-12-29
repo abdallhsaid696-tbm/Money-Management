@@ -44,7 +44,9 @@
     return svg;
   }
 
+  /* A figure the server did not send is shown as a dash, never as "NaN". */
   function money(piastres) {
+    if (!Number.isFinite(Number(piastres))) return '\u2014';
     var whole = piastres % 100 === 0;
     return mask((piastres / 100).toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }));
   }

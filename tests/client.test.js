@@ -81,3 +81,10 @@ test('hide amounts: digits are masked, and hidden again after 5 minutes away onc
   assert.strictEqual(s.mask('1,000'), '\u2022\u2022\u2022');
   assert.strictEqual(s.maskDigits('EGP 12.5 و ٣'), 'EGP \u2022\u2022.\u2022 و \u2022');
 });
+
+test('a value the server leaves out is never compared with === null, or printed as NaN', () => {
+  // google.script.run can drop an empty value, so these arrive as undefined.
+  const fields = /(net_worth_pt|savings_rate|current_pt|spending_change_pt|holding_values\[[^\]]+\])\s*[!=]== null/;
+  for (const file of client) assert.doesNotMatch(read('client/' + file), fields, file);
+  assert.match(read('client/app.html'), /if \(!Number\.isFinite\(Number\(piastres\)\)\) return/);
+});

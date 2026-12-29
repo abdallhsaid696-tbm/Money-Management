@@ -31,7 +31,7 @@ function buildInsights(ui) {
     var found = ui.data().categories.filter(function (c) { return c.id === id; })[0];
     return found ? found.name : 'Other';
   }
-  function percent(rate) { return rate === null ? 'No income yet' : Math.round(rate * 100) + '%'; }
+  function percent(rate) { return rate == null ? 'No income yet' : Math.round(rate * 100) + '%'; }
   function shown() {
     var cycles = ui.data().insights.cycles;
     back = Math.min(back, cycles.length - 1);
@@ -55,7 +55,7 @@ function buildInsights(ui) {
     var i = ui.data().insights;
     var now = i.cycles[i.cycles.length - 1];
     var change = i.spending_change_pt;
-    var words = change === null ? 'You have spent ' + egp(now.spending_pt) + ' this cycle. There is no earlier cycle to compare yet.'
+    var words = change == null ? 'You have spent ' + egp(now.spending_pt) + ' this cycle. There is no earlier cycle to compare yet.'
       : 'By day ' + i.day_of_cycle + ' you have spent ' + egp(now.spending_pt) + ', ' +
         (change === 0 ? 'the same as' : egp(Math.abs(change)) + (change > 0 ? ' more than' : ' less than')) +
         ' at this point last cycle.';
@@ -160,7 +160,7 @@ function buildInsights(ui) {
     var highest = points.reduce(function (max, p) { return Math.max(max, Math.abs(p.net_worth_pt || 0)); }, 1);
     var box = card('Net worth at the end of each cycle');
     points.forEach(function (p, index) {
-      var known = p.net_worth_pt !== null;
+      var known = p.net_worth_pt != null;
       var row = el('div', 'budget');
       var top = el('div', 'hero-line');
       top.appendChild(el('span', '', month(p.cycle) + (index === points.length - 1 ? ', today' : '')));
@@ -176,7 +176,7 @@ function buildInsights(ui) {
       }
       box.appendChild(row);
     });
-    if (points.some(function (p) { return p.net_worth_pt === null; })) {
+    if (points.some(function (p) { return p.net_worth_pt == null; })) {
       box.appendChild(el('p', 'note small muted', 'Not known: before you started, or no price was typed by then.'));
     }
     return box;
@@ -197,7 +197,7 @@ function buildInsights(ui) {
     var d = ui.data(), f = d.figures, points = d.insights.net_worth;
     var now = f.net_worth_pt;
     var before = points.length > 1 ? points[points.length - 2].net_worth_pt : null;
-    var words = 'Your net worth is ' + signed(now) + (before === null
+    var words = 'Your net worth is ' + signed(now) + (before == null
       ? '. There is no earlier figure to compare yet.'
       : now === before ? ', the same as at the end of last cycle.'
       : ', ' + egp(Math.abs(now - before)) + (now > before ? ' higher' : ' lower') + ' than at the end of last cycle.');

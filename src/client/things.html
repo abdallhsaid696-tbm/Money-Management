@@ -91,8 +91,8 @@ function buildThings(ui) {
       });
       var text = el('span', 'text');
       text.appendChild(el('span', 'strong block', g.name));
-      var percent = g.current_pt === null ? 0 : Math.round(100 * g.current_pt / g.target_pt);
-      text.appendChild(el('span', 'small muted block', g.current_pt === null
+      var percent = g.current_pt == null ? 0 : Math.round(100 * g.current_pt / g.target_pt);
+      text.appendChild(el('span', 'small muted block', g.current_pt == null
         ? 'Linked money is closed or has no price'
         : ui.money(g.current_pt) + ' of ' + ui.money(g.target_pt) + ' (' + percent + '%)'));
       var bar = el('span', 'bar block');

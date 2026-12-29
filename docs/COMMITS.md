@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0072 · T-082 · Show unknown figures as not known instead of NaN
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 23:06
+- Commit: latest
+- Created: none
+- Updated: `src/client/app.html`, `src/client/holdings.html`, `src/client/insights.html`, `src/client/things.html`, `tests/client.test.js`
+- Deleted: none
+
 ## C-0071 · T-081 · Add fixed-income funds and the earlier budget import
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 22:48
-- Commit: latest
+- Commit: `ce64911`
 - Created: `src/server/core/funds.js`, `src/server/core/holidays.js`, `src/server/core/import.js`, `src/server/import-api.js`, `tests/funds.test.js`
 - Updated: `docs/DATA-MODEL.md`, `docs/PRD.md`, `docs/SECURITY-REVIEW.md`, `src/appsscript.json`, `src/client/holdings.html`, `src/client/settings.html`, `src/client/wealth.html`, `src/server/api.js`, `src/server/core/backup.js`, `src/server/core/balances.js`, `src/server/core/figures.js`, `src/server/core/schema.js`, `src/server/core/validate.js`, `src/server/data/store.js`, `src/server/rates-api.js`, `tasks/M6-PLAN.md`, `tests/api.test.js`, `tests/backup.test.js`, `tests/export.test.js`, `tests/fake-book.js` and 8 more
 - Deleted: none

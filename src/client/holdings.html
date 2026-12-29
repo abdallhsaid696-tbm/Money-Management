@@ -165,7 +165,7 @@ function buildHoldings(ui) {
     var stocks = h.type === 'stocks';
     var now = value(h);
     var nodes = [el('p', 'note', (stocks ? '' : quantity(h.qty_e4) + ' ' + unit(h.type) + ' \u00B7 ') +
-      (now === null ? 'no price yet' : 'worth ' + ui.money(now) + ' EGP')),
+      (now == null ? 'no price yet' : 'worth ' + ui.money(now) + ' EGP')),
       el('p', 'note muted', 'Cost ' + ui.money(h.cost_pt) + (stocks && h.manual_value_pt === '' ? '. No value typed yet, so it counts at cost.' : ''))];
     nodes.push(button('primary', stocks ? 'Add money' : 'Buy more', function () { trade('buy', h); }),
       button('secondary', stocks ? 'Withdraw' : 'Sell', function () { trade('sell', h); }));
