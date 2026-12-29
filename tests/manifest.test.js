@@ -2,7 +2,8 @@
 
 // Locks src/appsscript.json to the approved permissions (SECURITY B1, B4, P1).
 // The Owner approved spreadsheets.currentonly on 29 Dec (M1 step 4). Any change
-// needs his yes and a review first, then this test.
+// He approved drive.file and script.scriptapp the same day (step 7).
+// Any change needs his yes and a review first, then this test.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -17,7 +18,12 @@ test('manifest is exactly the approved permission set', () => {
     webapp: { executeAs: 'USER_DEPLOYING', access: 'MYSELF' },
     oauthScopes: [
       'https://www.googleapis.com/auth/userinfo.email',
-      'https://www.googleapis.com/auth/spreadsheets.currentonly'
-    ]
+      'https://www.googleapis.com/auth/spreadsheets.currentonly',
+      'https://www.googleapis.com/auth/drive.file',
+      'https://www.googleapis.com/auth/script.scriptapp'
+    ],
+    dependencies: {
+      enabledAdvancedServices: [{ userSymbol: 'Drive', serviceId: 'drive', version: 'v3' }]
+    }
   });
 });

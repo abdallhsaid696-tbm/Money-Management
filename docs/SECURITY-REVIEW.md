@@ -220,5 +220,9 @@ not tested; `docs/M0-SHORTCUT.md` and the Gmail probe are out of scope.
 | doGet | The web page | ownerCall_ |
 | setupSheet | The Owner, from the editor | ownerCall_ |
 | checkTextSafety | The Owner, from the editor | ownerCall_ |
+| setupMonthlyBackup, checkBackup, restoreLatestBackup | The Owner, from the editor | ownerCall_ |
+| monthlyBackup | Google's monthly timer | The trigger id, otherwise ownerCall_ |
 
 Permission added with the Owner's yes: `spreadsheets.currentonly` (only the Sheet the script is attached to).
+
+Also added with the Owner's yes on 29 Dec: `drive.file` (only files this app creates), `script.scriptapp` (the monthly timer) and the advanced Drive service they are used through.
