@@ -37,7 +37,7 @@ function load(user = 'owner@example.com') {
     }
   };
   vm.createContext(s);
-  const sources = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/backup.js', 'access.js',
+  const sources = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/backup.js', 'access.js',
     'data/setup.js', 'data/store.js', 'data/log.js', 'data/backup.js'];
   vm.runInContext(sources.map(read).join('\n'), s);
   s.setupSheet();

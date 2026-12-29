@@ -1,0 +1,118 @@
+/**
+ * Every balance comes from the opening value plus the transactions (PRD 5, I3),
+ * and the limits of PRD 4 are checked here. Each rule exists only in this file.
+ * Pure functions only, see redact.js.
+ *
+ * data = { Accounts, Loans, Holdings, Transactions }: arrays of records.
+ * A card balance is what is owed.
+ *
+ * Stocks have no quantity. Their figures here are cost only; value is M4.
+ */
+function live_(records) {
+  return records.filter(function (r) { return !r.deleted_at; });
+}
+
+function ledger_(data) {
+  var result = { accounts: Object.create(null), loans: Object.create(null), holdings: Object.create(null) };
+  var kind = Object.create(null);
+  data.Accounts.forEach(function (a) { kind[a.id] = a.kind; result.accounts[a.id] = a.opening_pt || 0; });
+  data.Loans.forEach(function (l) { result.loans[l.id] = l.opening_pt || 0; });
+  data.Holdings.forEach(function (h) {
+    result.holdings[h.id] = { type: h.type, qty: h.opening_qty_e4 || 0, cost: h.opening_cost_pt || 0 };
+  });
+
+  function move(id, amount) { // amount > 0 puts money in
+    if (id && id in result.accounts) result.accounts[id] += kind[id] === 'credit' ? -amount : amount;
+  }
+
+  // In date order, because the cost of what is sold depends on what was held then.
+  live_(data.Transactions).slice().sort(function (a, b) {
+    var x = a.date + ' ' + a.created, y = b.date + ' ' + b.created;
+    return x < y ? -1 : x > y ? 1 : 0;
+  }).forEach(function (t) {
+    move(t.from_account_id, -t.amount_pt);
+    move(t.to_account_id, t.amount_pt);
+    if (t.loan_id && t.loan_id in result.loans) {
+      result.loans[t.loan_id] += t.type === 'lend' || t.type === 'borrow' ? t.amount_pt : -t.amount_pt;
+    }
+    var h = t.holding_id && result.holdings[t.holding_id];
+    if (!h) return;
+    var stocks = h.type === 'stocks';
+    if (t.type === 'buy') {
+      h.cost += t.amount_pt;
+      if (!stocks) h.qty += t.qty_e4;
+    } else if (stocks) {
+      h.cost = Math.max(0, h.cost - t.amount_pt);
+    } else {
+      // Cost goes down in proportion to the quantity sold.
+      h.cost -= h.qty > 0 ? Math.round(h.cost * Math.min(t.qty_e4, h.qty) / h.qty) : 0;
+      h.qty -= t.qty_e4;
+    }
+  });
+  return result;
+}
+
+/**
+ * What a change would break. A limit is refused only when the change makes it
+ * worse, so a wrong state can always be put right.
+ *   tab, before, after: the record being changed (before is null when added,
+ *   after is null when removed from the Sheet).
+ */
+function moneyProblems_(data, tab, before, after) {
+  var changed = {};
+  changed[tab] = (data[tab] || []).filter(function (r) { return !before || r.id !== before.id; })
+    .concat(after ? [after] : []);
+  var next = Object.assign({}, data, changed);
+  var was = ledger_(data), now = ledger_(next);
+  var problems = [];
+  function add(field, code) {
+    if (!problems.some(function (p) { return p.code === code; })) problems.push({ field: field, code: code });
+  }
+
+  next.Accounts.forEach(function (a) {
+    var b = now.accounts[a.id];
+    var p = a.id in was.accounts ? was.accounts[a.id] : 0;
+    if (a.closed === true) {
+      if (b !== 0 && (b !== p || !closedBefore_(data.Accounts, a.id))) add('amount_pt', 'not_empty');
+    } else if (a.kind === 'credit') {
+      if (b > a.limit_pt && b > p) add('amount_pt', 'over_limit');
+      // Paying a card more than is owed. A refund may leave the card in credit.
+      if (b < 0 && b < p && tab === 'Transactions' && after && !after.deleted_at &&
+          after.type === 'transfer' && after.to_account_id === a.id) add('amount_pt', 'more_than_owed');
+    } else if (b < 0 && b < p) {
+      add('amount_pt', 'not_enough');
+    }
+  });
+
+  next.Loans.forEach(function (l) {
+    var b = now.loans[l.id];
+    var p = l.id in was.loans ? was.loans[l.id] : 0;
+    if (l.closed === true) {
+      if (b !== 0 && (b !== p || !closedBefore_(data.Loans, l.id))) add('amount_pt', 'not_empty');
+    } else if (b < 0 && b < p) {
+      add('amount_pt', 'more_than_owed');
+    }
+  });
+
+  next.Holdings.forEach(function (h) {
+    var b = now.holdings[h.id].qty;
+    var p = h.id in was.holdings ? was.holdings[h.id].qty : 0;
+    if (h.closed === true) {
+      if (b !== 0 && (b !== p || !closedBefore_(data.Holdings, h.id))) add('qty_e4', 'not_empty');
+    } else if (b < 0 && b < p) {
+      add('qty_e4', 'more_than_held');
+    }
+  });
+
+  if (tab === 'People' && after && after.closed === true &&
+      data.Loans.some(function (l) { return l.person_id === after.id && l.closed !== true && was.loans[l.id] !== 0; })) {
+    add('id', 'in_use');
+  }
+  return problems;
+}
+
+function closedBefore_(records, id) {
+  return records.some(function (r) { return r.id === id && r.closed === true; });
+}
+
+if (typeof module !== 'undefined') { module.exports = { ledger_, moneyProblems_ }; }

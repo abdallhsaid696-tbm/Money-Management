@@ -19,7 +19,7 @@ function load() {
     SpreadsheetApp: { getActiveSpreadsheet: () => book, flush: () => {} }
   };
   vm.createContext(s);
-  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'access.js', 'data/setup.js', 'data/store.js', 'data/log.js'];
+  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'access.js', 'data/setup.js', 'data/store.js', 'data/log.js'];
   vm.runInContext(files.map(read).join('\n'), s);
   s.setupSheet();
   const rows = (tab) => book.tabs.get(tab).rows.length - 1;
@@ -33,7 +33,7 @@ const account = { name: 'Wallet', kind: 'cash', opening_pt: 0, opening_date: '20
 
 function withData() {
   const app = load();
-  const wallet = app.call((s) => s.createRecord_('Accounts', account, request())).data;
+  const wallet = app.call((s) => s.createRecord_('Accounts', { ...account, opening_pt: 100000 }, request())).data;
   const food = app.call((s) => s.createRecord_('Categories', { name: 'Food' }, request())).data;
   const input = { date: '2026-12-29', type: 'expense', amount_pt: 1500, from_account_id: wallet.id, category_id: food.id };
   const tx = app.call((s) => s.createRecord_('Transactions', input, request())).data;
@@ -94,7 +94,9 @@ test('a deleted transaction stays in the Sheet and can be restored', () => {
 
 test('a closed account takes nothing new, but old entries can still be edited', () => {
   const app = withData();
-  app.call((s) => s.removeRecord_('Accounts', app.wallet.id, 1, request()));
+  const empty = { date: '2026-12-29', type: 'correction', amount_pt: 98500, from_account_id: app.wallet.id };
+  app.call((s) => s.createRecord_('Transactions', empty, request()));
+  assert.strictEqual(app.call((s) => s.removeRecord_('Accounts', app.wallet.id, 1, request())).ok, true);
   const fresh = app.call((s) => s.createRecord_('Transactions', app.input, request()));
   assert.deepStrictEqual(fresh.fields, [{ field: 'from_account_id', code: 'closed_record' }]);
   const edit = app.call((s) => s.updateRecord_('Transactions', app.tx.id, 1, { ...app.input, title: 'Lunch' }, request()));
@@ -131,14 +133,14 @@ const logOf = (app) => app.book.tabs.get('Log').rows.slice(1);
 test('each change is logged once, with no amounts, names or notes', () => {
   const app = withData();
   const id = request();
-  const input = { ...app.input, amount_pt: 987654, note: 'private words' };
+  const input = { ...app.input, amount_pt: 98765, note: 'private words' };
   app.call((s) => s.updateRecord_('Transactions', app.tx.id, 1, input, id));
   app.call((s) => s.updateRecord_('Transactions', app.tx.id, 1, input, id)); // retry
   app.call((s) => s.removeRecord_('Transactions', app.tx.id, 2, request()));
   app.call((s) => s.restoreRecord_('Transactions', app.tx.id, 3, request()));
   app.call((s) => s.saveSetting_('expected_salary_pt', 555555));
   assert.deepStrictEqual(logOf(app).map((r) => r[1]), ['add', 'add', 'add', 'edit', 'remove', 'restore', 'setting']);
-  assert.doesNotMatch(JSON.stringify(logOf(app)), /987654|555555|private|Wallet|Food/);
+  assert.doesNotMatch(JSON.stringify(logOf(app)), /98765|555555|private|Wallet|Food/);
 });
 
 test('log rows older than 90 days are removed', () => {
@@ -163,4 +165,16 @@ test('an unexpected error records where it happened, not what it said', () => {
   assert.strictEqual(app.state.errors.length, 1);
   assert.match(app.state.errors[0], /^error 199 /);
   assert.doesNotMatch(app.state.errors[0], /balance|secret|4242/);
+});
+
+test('money limits are enforced on save, edit, delete and close', () => {
+  const app = withData(); // wallet 1,000.00 with one expense of 15.00
+  const codes = (r) => (r.ok ? [] : r.fields.map((f) => f.code));
+  const spend = (amount_pt) => app.call((s) => s.createRecord_('Transactions', { ...app.input, amount_pt }, request()));
+  assert.deepStrictEqual(codes(spend(98501)), ['not_enough']);
+  assert.strictEqual(app.rows('Transactions'), 1);
+  assert.strictEqual(spend(98500).ok, true);
+  assert.deepStrictEqual(codes(app.call((s) => s.updateRecord_('Transactions', app.tx.id, 1, { ...app.input, amount_pt: 1501 }, request()))), ['not_enough']);
+  assert.strictEqual(app.call((s) => s.removeRecord_('Accounts', app.wallet.id, 1, request())).ok, true); // balance is 0
+  assert.deepStrictEqual(codes(app.call((s) => s.removeRecord_('Transactions', app.tx.id, 1, request()))), ['not_empty']);
 });

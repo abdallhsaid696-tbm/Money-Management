@@ -6,6 +6,7 @@
  * - The id is made from the request id, so a repeated request adds nothing (I2).
  * - A change must name the version it read (I1).
  * - Values are checked by validateRecord_ and only known columns are written (V1, V6).
+ * - A change that would break a money limit is refused, see core/balances.js.
  * - Every change is noted in the log without its values, see log.js.
  */
 function idPrefixes_() {
@@ -78,6 +79,15 @@ function publicRecord_(record) {
   return copy;
 }
 
+/* Refuses a change that would break a limit of PRD 4. */
+function checkMoney_(book, tab, before, after) {
+  if (['Transactions', 'Accounts', 'Loans', 'Holdings', 'People'].indexOf(tab) < 0) return;
+  var data = {};
+  ['Accounts', 'Loans', 'Holdings', 'Transactions'].forEach(function (name) { data[name] = readRecords_(book, name); });
+  var problems = moneyProblems_(data, tab, before, after);
+  if (problems.length) throw appError_(ERRORS_.REFUSED, problems);
+}
+
 function readLinks_(book) {
   var sources = {
     accounts: 'Accounts', categories: 'Categories', bills: 'Bills', installments: 'Installments',
@@ -133,6 +143,7 @@ function createRecord_(tab, input, requestId) {
     ['closed', 'system', 'automatic'].forEach(function (name) {
       if (columns.indexOf(name) >= 0) record[name] = false;
     });
+    checkMoney_(book, tab, null, record);
     var sheet = openTab_(book, tab);
     writeRow_(sheet, columns, sheet.getLastRow() + 1, record);
     writeLog_(book, 'add', tab, id);
@@ -154,6 +165,7 @@ function changeRecord_(action, tab, id, version, requestId, change) {
 
     var next = Object.assign(publicRecord_(record), change(record, book),
       { request_id: requestId, version: record.version + 1, updated: new Date().toISOString() });
+    checkMoney_(book, tab, record, next);
     writeRow_(openTab_(book, tab), tabColumns_()[tab], record.row_, next);
     writeLog_(book, action, tab, id);
     return next;
