@@ -1,0 +1,14 @@
+<script>
+/*
+ * Turns what a person types into whole piastres, without decimals in between.
+ * Returns null when it is not an amount. Arabic digits are accepted.
+ */
+function parseAmount(text) {
+  var western = String(text).replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (c) {
+    return String(c.charCodeAt(0) & 15);
+  }).replace(/\u066B/g, '.').replace(/[,\u066C\s]/g, '');
+  var parts = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(western);
+  if (!parts) return null;
+  return Number(parts[1]) * 100 + Number(((parts[2] || '') + '00').slice(0, 2));
+}
+</script>

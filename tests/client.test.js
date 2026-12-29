@@ -20,6 +20,15 @@ test('the page script parses', () => {
   new vm.Script(read('client/app.html').replace(/^<script>/, '').replace(/<\/script>\s*$/, ''));
 });
 
+test('typed amounts become whole piastres', () => {
+  const s = {};
+  vm.createContext(s);
+  vm.runInContext(read('client/amount.html').replace(/<\/?script>/g, ''), s);
+  const cases = { '0': 0, '12': 1200, '1,850.5': 185050, '0.07': 7, ' 19.99 ': 1999, '\u0661\u0662\u066B\u0665': 1250 };
+  for (const [typed, piastres] of Object.entries(cases)) assert.strictEqual(s.parseAmount(typed), piastres, typed);
+  for (const typed of ['', '-1', '1e9', 'NaN', '1.234', '.5', '12a']) assert.strictEqual(s.parseAmount(typed), null, typed);
+});
+
 test('only the Owner is sent the screens', () => {
   const made = [];
   const output = () => ({ setTitle() { return this; }, addMetaTag() { return this; } });

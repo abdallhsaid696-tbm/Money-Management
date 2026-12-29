@@ -47,15 +47,15 @@
     return (piastres / 100).toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
   }
 
-  /* One server call. Rejects with the server's error number, or 0 for no connection. */
+  /* One server call. Rejects with { number, fields }; number 0 means no connection. */
   function call(name, argument) {
     return new Promise(function (resolve, reject) {
       var runner = google.script.run
         .withSuccessHandler(function (reply) {
           if (reply && reply.ok) resolve(reply.data);
-          else reject((reply && reply.error) || 199);
+          else reject({ number: (reply && reply.error) || 199, fields: reply && reply.fields });
         })
-        .withFailureHandler(function () { reject(0); });
+        .withFailureHandler(function () { reject({ number: 0 }); });
       if (argument === undefined) runner[name]();
       else runner[name](argument);
     });
@@ -106,9 +106,16 @@
     return box;
   }
 
+  /* 24 random letters and digits, so a retried save is recognised. */
+  function requestId() {
+    var bytes = new Uint8Array(12);
+    window.crypto.getRandomValues(bytes);
+    return Array.prototype.map.call(bytes, function (b) { return (b + 256).toString(16).slice(1); }).join('');
+  }
+
   function moneyScreen(data) {
     var open = data.accounts.filter(function (a) { return a.closed !== true; });
-    if (!open.length) return [empty('No accounts yet', 'Setup, the next step, adds your accounts.')];
+    if (!open.length) return [empty('No open accounts', 'Adding accounts arrives in step 7.')];
     return GROUPS.map(function (group) {
       var kind = group[0];
       var rows = open.filter(function (a) { return a.kind === kind; }).map(function (a) {
@@ -140,8 +147,20 @@
     history: { title: 'History', build: historyScreen }
   };
 
+  var setup = null;
+
   function render() {
-    var screen = SCREENS[state.screen];
+    // Setup runs until the first account exists.
+    var settingUp = !state.loading && state.error === null && state.data && !state.data.accounts.length;
+    if (settingUp && !setup) {
+      setup = buildSetup({
+        el: el, call: call, toast: toast, redraw: render, requestId: requestId,
+        done: function () { setup = null; state.screen = 'money'; load(); }
+      });
+    }
+    byId('nav').hidden = !!settingUp;
+    byId('history').hidden = !!settingUp;
+    var screen = settingUp ? { title: 'Welcome', build: setup } : SCREENS[state.screen];
     byId('title').textContent = screen.title;
     byId('subtitle').textContent = state.data && state.screen === 'home' ? state.data.today : '';
 
@@ -152,8 +171,14 @@
         state.error === 0 ? 'Check your connection.' : 'Error ' + state.error + '.', 'Try again', load)];
     } else content = screen.build(state.data);
     var main = byId('screen');
+    var sameStep = main.getAttribute('data-title') === screen.title + (content[0] ? content[0].textContent : '');
+    var scroll = main.scrollTop;
+    main.setAttribute('data-title', screen.title + (content[0] ? content[0].textContent : ''));
     main.textContent = '';
     content.forEach(function (node) { main.appendChild(node); });
+    main.scrollTop = sameStep ? scroll : 0;
+    var wrong = main.querySelector('[aria-invalid="true"]');
+    if (wrong) wrong.scrollIntoView({ block: 'center' });
 
     Array.prototype.forEach.call(document.querySelectorAll('[data-screen]'), function (button) {
       if (button.getAttribute('data-screen') === state.screen) button.setAttribute('aria-current', 'page');
@@ -178,9 +203,9 @@
         document.documentElement.setAttribute('data-theme', data.settings.theme);
       }
       render();
-    }, function (number) {
+    }, function (failure) {
       state.loading = false;
-      state.error = number;
+      state.error = failure.number;
       render();
     });
   }
@@ -193,7 +218,9 @@
     root.setAttribute('data-theme', next);
     call('apiSaveSetting', { key: 'theme', value: next }).then(
       function () { toast('Saved'); },
-      function (number) { toast('Not saved' + (number ? ' (error ' + number + ')' : '. Check your connection.')); });
+      function (failure) {
+        toast('Not saved' + (failure.number ? ' (error ' + failure.number + ')' : '. Check your connection.'));
+      });
   }
 
   TABS.forEach(function (tab) {

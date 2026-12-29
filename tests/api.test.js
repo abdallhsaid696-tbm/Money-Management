@@ -21,7 +21,7 @@ function load() {
   };
   vm.createContext(s);
   const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'access.js',
-    'data/setup.js', 'data/store.js', 'data/log.js', 'api.js'];
+    'data/setup.js', 'data/store.js', 'data/log.js', 'api.js', 'setup-api.js'];
   vm.runInContext(files.map(read).join('\n'), s);
   s.setupSheet();
   // As google.script.run does, only plain data goes in and out.
@@ -90,4 +90,38 @@ test('a setting is saved and loaded', () => {
   const app = load();
   app.call('apiSaveSetting', { key: 'salary_day', value: 25 });
   assert.strictEqual(app.call('apiLoad').data.settings.salary_day, '25');
+});
+
+const first = () => ({
+  requestId: 'setup-000000000001',
+  cash: { name: 'Wallet', opening_pt: 5000 },
+  card: { name: 'Card', opening_pt: 100, limit_pt: 9000, due_day: 8, statement_pt: 100, statement_date: '2026-12-10' },
+  salary_day: 25, caps: { Food: 4000 }
+});
+
+test('setup writes accounts, statement, categories and payday, once', () => {
+  const app = load();
+  assert.strictEqual(app.call('apiSetup', first()).ok, true);
+  assert.strictEqual(app.call('apiSetup', first()).ok, true); // a retry
+  const data = app.call('apiLoad').data;
+  assert.deepStrictEqual(data.accounts.map((a) => a.balance_pt), [5000, 100]);
+  assert.strictEqual(data.categories.length, 11);
+  assert.deepStrictEqual(data.categories.filter((c) => c.system === true).map((c) => c.name), ['Bills']);
+  assert.strictEqual(data.categories[0].cap_pt, 4000);
+  assert.strictEqual(data.settings.salary_day, '25');
+  assert.strictEqual(app.book.tabs.get('CardStatements').rows.length, 2);
+  const again = app.call('apiSetup', { ...first(), requestId: 'setup-000000000002' });
+  assert.deepStrictEqual(again.fields, [{ field: 'setup', code: 'already_done' }]);
+});
+
+test('setup writes nothing when any value is wrong', () => {
+  const app = load();
+  const bad = first();
+  bad.card.opening_pt = 9001;
+  bad.salary_day = 40;
+  delete bad.card.statement_date;
+  const reply = app.call('apiSetup', bad);
+  assert.deepStrictEqual(reply.fields.map((f) => f.field), ['card.opening_pt', 'card.statement_date', 'salary_day']);
+  assert.strictEqual(app.call('apiLoad').data.categories.length, 0);
+  assert.strictEqual(app.call('apiSetup', { requestId: 'setup-000000000003', salary_day: 25 }).error, 102);
 });

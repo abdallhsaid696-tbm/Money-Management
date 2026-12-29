@@ -1,0 +1,151 @@
+<script>
+'use strict';
+/* First-time setup: three steps, nothing filled in that the person did not type. */
+function buildSetup(ui) {
+  var CATEGORIES = ['Food', 'Uber', 'Transport', 'Outing', 'Gifts', 'Clothes', 'Health', 'Devices', 'Bills',
+    'Sadakah', 'Others'];
+  var el = ui.el;
+  var step = 0;
+  var values = { 'cash.name': 'Wallet', 'salary_day': '25' };
+  var errors = {};
+  var saving = false;
+  var requestId = ui.requestId();
+
+  var STEPS = [
+    { title: 'Where is your money?', note: 'Add what you have today. Leave empty what you do not have.', fields: [
+      ['Cash wallet'], ['cash.name', 'Name'], ['cash.opening_pt', 'Cash in your wallet (EGP)', 'money'],
+      ['Debit account'], ['debit.name', 'Name'], ['debit.opening_pt', 'Balance (EGP)', 'money'],
+      ['debit.last4', 'Last 4 digits of the card (optional)', 'digits'],
+      ['Savings account'], ['savings.name', 'Name'], ['savings.opening_pt', 'Balance (EGP)', 'money'],
+      ['Credit card'], ['card.name', 'Name'], ['card.opening_pt', 'Owed now, without installments not yet billed (EGP)', 'money'],
+      ['card.limit_pt', 'Limit (EGP)', 'money'], ['card.due_day', 'Due day of the month', 'number'],
+      ['card.last4', 'Last 4 digits (optional)', 'digits'],
+      ['card.statement_pt', 'Last statement amount (optional)', 'money'],
+      ['card.statement_date', 'Last statement date', 'date']
+    ] },
+    { title: 'When are you paid?', note: 'If that day is a Friday or Saturday, we use the Thursday before. Your budget runs payday to payday.', fields: [
+      ['salary_day', 'Salary day of the month', 'number'],
+      ['expected_salary_pt', 'Usual salary (optional)', 'money'],
+      ['savings_amount_pt', 'Usual amount you move to savings (optional)', 'money']
+    ] },
+    { title: 'Set your budgets', note: 'A limit for each cycle. Leave any of them empty. You can change them later.',
+      fields: CATEGORIES.map(function (c) { return ['caps.' + c, c + ' (EGP)', 'money']; }) }
+  ];
+
+  var MESSAGES = {
+    required: 'Fill this in.', range: 'This number is out of range.', type: 'Type a number here.',
+    last4: 'Type exactly 4 digits.', date: 'Pick a date.', over_limit: 'This is more than the limit.',
+    too_long: 'Too long.', card_number: 'Do not type a full card number.', characters: 'Remove unusual characters.'
+  };
+
+  function text(key) { return (values[key] || '').trim(); }
+
+  function number(key, request, target, name, isMoney) {
+    var raw = text(key);
+    if (!raw) return;
+    var parsed = isMoney ? parseAmount(raw) : (/^\d{1,3}$/.test(raw) ? Number(raw) : null);
+    if (parsed === null) errors[key] = MESSAGES.type;
+    else target[name] = parsed;
+  }
+
+  /* Builds what is sent. An account is included only when a balance or limit was typed. */
+  function collect() {
+    errors = {};
+    var request = { requestId: requestId, caps: {} };
+    ['cash', 'debit', 'savings', 'card'].forEach(function (key) {
+      var account = {};
+      number(key + '.opening_pt', request, account, 'opening_pt', true);
+      number(key + '.limit_pt', request, account, 'limit_pt', true);
+      var typed = text(key + '.opening_pt') || text(key + '.limit_pt') || text(key + '.statement_pt');
+      if (!typed) return;
+      if (text(key + '.name')) account.name = text(key + '.name');
+      if (text(key + '.last4')) account.last4 = text(key + '.last4');
+      number(key + '.due_day', request, account, 'due_day', false);
+      number(key + '.statement_pt', request, account, 'statement_pt', true);
+      if (text(key + '.statement_date')) account.statement_date = text(key + '.statement_date');
+      request[key] = account;
+    });
+    number('salary_day', request, request, 'salary_day', false);
+    number('expected_salary_pt', request, request, 'expected_salary_pt', true);
+    number('savings_amount_pt', request, request, 'savings_amount_pt', true);
+    CATEGORIES.forEach(function (c) { number('caps.' + c, request, request.caps, c, true); });
+    return request;
+  }
+
+  function stepOf(key) {
+    for (var i = 0; i < STEPS.length; i++) {
+      if (STEPS[i].fields.some(function (f) { return f[0] === key; })) return i;
+    }
+    return 0;
+  }
+
+  function showErrors() {
+    var first = Object.keys(errors)[0];
+    if (first) step = stepOf(first);
+    ui.redraw();
+  }
+
+  function next() {
+    var request = collect();
+    var here = Object.keys(errors).filter(function (k) { return stepOf(k) === step; });
+    if (here.length) return ui.redraw();
+    if (step === 0 && !request.cash && !request.debit && !request.savings && !request.card) {
+      errors['cash.opening_pt'] = 'Type at least one balance. It can be 0.';
+      return ui.redraw();
+    }
+    if (step < 2) { step++; return ui.redraw(); }
+    if (Object.keys(errors).length) return showErrors();
+    saving = true;
+    ui.redraw();
+    ui.call('apiSetup', request).then(function () { ui.done(); }, function (failure) {
+      saving = false;
+      (failure.fields || []).forEach(function (f) { errors[f.field] = MESSAGES[f.code] || 'Check this value.'; });
+      if (!failure.fields) ui.toast('Not saved' + (failure.number ? ' (error ' + failure.number + ')' : '. Check your connection.'));
+      showErrors();
+    });
+  }
+
+  function field(key, label, kind) {
+    var wrap = el('label', 'field');
+    wrap.appendChild(el('span', 'small muted', label));
+    var input = el('input');
+    input.type = kind === 'date' ? 'date' : 'text';
+    if (kind === 'money') input.inputMode = 'decimal';
+    if (kind === 'number' || kind === 'digits') input.inputMode = 'numeric';
+    if (kind === 'digits') input.maxLength = 4;
+    input.autocomplete = 'off';
+    input.value = values[key] || '';
+    input.addEventListener('input', function () { values[key] = input.value; });
+    wrap.appendChild(input);
+    if (errors[key]) {
+      input.setAttribute('aria-invalid', 'true');
+      wrap.appendChild(el('span', 'small error', errors[key]));
+    }
+    return wrap;
+  }
+
+  return function () {
+    var current = STEPS[step];
+    var nodes = [el('div', 'small muted', 'Step ' + (step + 1) + ' of 3'), el('h2', 'big', current.title),
+      el('p', 'muted note', current.note)];
+    current.fields.forEach(function (f) {
+      nodes.push(f.length === 1 ? el('h2', 'group', f[0]) : field(f[0], f[1], f[2]));
+    });
+    var buttons = el('div', 'buttons');
+    if (step > 0) {
+      var back = el('button', 'secondary', 'Back');
+      back.type = 'button';
+      back.disabled = saving;
+      back.addEventListener('click', function () { step--; ui.redraw(); });
+      buttons.appendChild(back);
+    }
+    var forward = el('button', 'primary', saving ? 'Saving…' : step < 2 ? 'Next' : 'Start using Money Manager');
+    forward.type = 'button';
+    forward.disabled = saving;
+    forward.addEventListener('click', next);
+    buttons.appendChild(forward);
+    nodes.push(buttons);
+    return nodes;
+  };
+}
+</script>

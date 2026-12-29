@@ -134,7 +134,7 @@ function createRecord_(tab, input, requestId) {
 }
 
 /* The work of createRecord_, for callers that already hold the lock. */
-function createInBook_(book, tab, input, requestId) {
+function createInBook_(book, tab, input, requestId, serverFields) {
   var id = idPrefixes_()[tab] + '_' + requestId;
   var records = readRecords_(book, tab);
   var existing = records.filter(function (r) { return r.id === id; })[0];
@@ -147,6 +147,7 @@ function createInBook_(book, tab, input, requestId) {
   ['closed', 'system', 'automatic'].forEach(function (name) {
     if (columns.indexOf(name) >= 0) record[name] = false;
   });
+  Object.assign(record, serverFields);
   checkMoney_(book, tab, null, record);
   var sheet = openTab_(book, tab);
   writeRow_(sheet, columns, sheet.getLastRow() + 1, record);
@@ -230,11 +231,16 @@ function saveSetting_(key, raw) {
   var result = validateSetting_(key, raw);
   if (!result.ok) throw appError_(ERRORS_.REFUSED, result.errors);
   return withLock_(function (book) {
-    var sheet = openTab_(book, 'Settings');
-    var found = readRecords_(book, 'Settings').filter(function (r) { return r.key === key; })[0];
-    writeRow_(sheet, tabColumns_().Settings, found ? found.row_ : sheet.getLastRow() + 1,
-      { key: key, value: String(result.value.value) });
-    writeLog_(book, 'setting', 'Settings', key);
+    saveSettingInBook_(book, key, result.value.value);
     return result.value;
   });
+}
+
+/* For a value already checked, by a caller that holds the lock. */
+function saveSettingInBook_(book, key, value) {
+  var sheet = openTab_(book, 'Settings');
+  var found = readRecords_(book, 'Settings').filter(function (r) { return r.key === key; })[0];
+  writeRow_(sheet, tabColumns_().Settings, found ? found.row_ : sheet.getLastRow() + 1,
+    { key: key, value: String(value) });
+  writeLog_(book, 'setting', 'Settings', key);
 }
