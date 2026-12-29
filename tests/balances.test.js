@@ -93,3 +93,23 @@ test('balances equal transactions over many random entries, and no limit is ever
   assert.ok(accepted > 300);
   assert.deepStrictEqual({ ...ledger_(d).accounts }, expected);
 });
+
+test('stocks: cost until a value is typed, then money added and withdrawn moves it', () => {
+  const data = (holding, moves) => ({ Accounts: [{ id: 'a', kind: 'debit', opening_pt: 100000 }], Loans: [],
+    Holdings: [Object.assign({ id: 'h', type: 'stocks', opening_qty_e4: 0, opening_cost_pt: 0 }, holding)],
+    Transactions: moves.map(([type, amount_pt, created], i) => Object.assign(
+      { id: 't' + i, date: '2026-12-01', created, type, amount_pt, holding_id: 'h' },
+      type === 'buy' ? { from_account_id: 'a' } : { to_account_id: 'a' })) });
+  const at = (d) => ledger_(d).holdings.h;
+  assert.deepStrictEqual([at(data({ manual_value_pt: '' }, [['buy', 5000, '2']])).value,
+    at(data({ manual_value_pt: '' }, [['buy', 5000, '2']])).cost], [null, 5000]);
+  const typed = { manual_value_pt: 20000, opening_cost_pt: 10000, updated: '5' };
+  assert.strictEqual(at(data(typed, [['buy', 5000, '2']])).value, 20000); // already inside the typed value
+  const later = at(data(typed, [['buy', 5000, '6'], ['sell', 12500, '7']]));
+  assert.deepStrictEqual([later.value, later.cost], [12500, 7500]);
+  const sale = (holding, amount) => moneyProblems_(data(holding, []), 'Transactions', null,
+    { id: 'n', date: '2026-12-02', created: '9', type: 'sell', amount_pt: amount, holding_id: 'h', to_account_id: 'a' });
+  assert.deepStrictEqual(sale(typed, 20000).map((p) => p.code), []);
+  assert.deepStrictEqual(sale(typed, 20001).map((p) => p.code), ['more_than_held']);
+  assert.deepStrictEqual(sale({ manual_value_pt: '', opening_cost_pt: 300 }, 301).map((p) => p.code), ['more_than_held']);
+});

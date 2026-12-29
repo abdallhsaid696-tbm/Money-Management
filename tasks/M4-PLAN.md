@@ -23,3 +23,5 @@ The main chat does the work; the Owner reviews each step before it is pushed. Sc
 - 29 Dec: the Owner approved the plan. Step 1 built. A new tab replaced the planned new column, so no existing tab changes.
 - Step 1 pushed; the Owner backed up, ran setupSheet and checked both buttons.
 - Step 2 built: the Wealth screen. Prices older than 7 days are flagged.
+- Step 2 pushed; the Owner checked it on his iPhone.
+- Step 3 built: add what you own, buy, sell, withdraw and stock values. Stocks count at cost until a value is typed, then money added or withdrawn afterwards moves that value.

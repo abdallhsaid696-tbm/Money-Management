@@ -1,0 +1,221 @@
+<script>
+'use strict';
+/* Gold, currency and stocks: what was owned before the app, buying, selling and stock values. */
+function buildHoldings(ui) {
+  var el = ui.el;
+  var NAMES = { gold24: '24K gold', gold21: '21K gold', gold18: '18K gold', usd: 'US dollars', eur: 'Euros', stocks: 'Stocks' };
+  var MESSAGES = {
+    more_than_held: 'This is more than you hold.', not_enough: 'Not enough money in this account.',
+    range: 'This number is out of range.', date: 'Pick a date.', required: 'Fill this in.'
+  };
+  var view = null; // { mode, id, values, errors, saving, requestId }
+
+  function data() { return ui.data(); }
+  function find(id) { return data().holdings.filter(function (h) { return h.id === id; })[0]; }
+  function show(mode, id, values) {
+    view = { mode: mode, id: id, values: values || {}, errors: {}, saving: false, requestId: ui.requestId() };
+    ui.redraw();
+  }
+  function change(key, value) {
+    view.values[key] = value;
+    view.requestId = ui.requestId();
+    view.errors = {};
+  }
+  function fail(key, message) { view.saving = false; view.errors = {}; view.errors[key] = message; ui.redraw(); }
+
+  function send(request, done) {
+    view.saving = true;
+    ui.redraw();
+    ui.call('apiSave', request).then(done, function (failure) {
+      var code = failure.fields && failure.fields[0].code;
+      if (failure.number === 104) return fail('form', 'This changed meanwhile. Go back and open it again.');
+      fail('form', MESSAGES[code] || (failure.number ? 'Not saved (error ' + failure.number + ').' : 'No connection. Try again.'));
+    });
+  }
+
+  function button(className, label, onClick) {
+    var b = el('button', className, label);
+    b.type = 'button';
+    b.disabled = !!(view && view.saving);
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function errorNode(key) {
+    var box = el('div', 'small error', view.errors[key] || '');
+    box.setAttribute('role', 'alert');
+    box.hidden = !view.errors[key];
+    if (view.errors[key]) box.setAttribute('aria-invalid', 'true');
+    return box;
+  }
+
+  function field(label, key, type, mode) {
+    var wrap = el('label', 'field');
+    wrap.appendChild(el('span', 'small muted', label));
+    var input = el('input');
+    input.type = type;
+    if (mode) input.inputMode = mode;
+    input.autocomplete = 'off';
+    input.value = view.values[key] || '';
+    input.addEventListener('input', function () { change(key, input.value); });
+    wrap.appendChild(input);
+    wrap.appendChild(errorNode(key));
+    return wrap;
+  }
+
+  function chips(label, key, options) {
+    var box = el('div');
+    box.appendChild(el('div', 'small muted', label));
+    var row = el('div', 'chips');
+    options.forEach(function (o) {
+      var on = view.values[key] === o[0];
+      var chip = button('chip' + (on ? ' on' : ''), (on ? '\u2713 ' : '') + o[1], function () { change(key, o[0]); ui.redraw(); });
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+      row.appendChild(chip);
+    });
+    box.appendChild(row);
+    return box;
+  }
+
+  function quantity(e4) { return (e4 / 10000).toLocaleString('en-US', { maximumFractionDigits: 4 }); }
+  function unit(type) { return type === 'usd' ? 'USD' : type === 'eur' ? 'EUR' : 'grams'; }
+  function typed(pt) { return pt || pt === 0 ? String(pt / 100) : ''; }
+  function value(h) { return data().figures.holding_values[h.id]; }
+
+  function accounts() { return data().accounts.filter(function (a) { return a.closed !== true && a.kind !== 'credit'; }); }
+
+  function trade(mode, h) {
+    var first = accounts().filter(function (a) { return a.kind === (mode === 'sell' ? 'debit' : 'savings'); })[0] || accounts()[0];
+    show(mode, h.id, { account: first ? first.id : '', date: data().today, quantity: '', amount: '' });
+  }
+
+  function correct(h) {
+    show('correct', h.id, h.type === 'stocks'
+      ? { value: typed(value(h)), cost: typed(h.opening_cost_pt) }
+      : { quantity: String(h.opening_qty_e4 / 10000), cost: typed(h.opening_cost_pt) });
+  }
+
+  function detail(h) {
+    var stocks = h.type === 'stocks';
+    var now = value(h);
+    var nodes = [el('p', 'note', (stocks ? '' : quantity(h.qty_e4) + ' ' + unit(h.type) + ' \u00B7 ') +
+      (now === null ? 'no price yet' : 'worth ' + ui.money(now) + ' EGP')),
+      el('p', 'note muted', 'Cost ' + ui.money(h.cost_pt) + (stocks && h.manual_value_pt === '' ? '. No value typed yet, so it counts at cost.' : ''))];
+    nodes.push(button('primary', stocks ? 'Add money' : 'Buy more', function () { trade('buy', h); }),
+      button('secondary', stocks ? 'Withdraw' : 'Sell', function () { trade('sell', h); }));
+    if (stocks) nodes.push(button('secondary', 'Update value', function () { correct(h); }));
+    else nodes.push(button('secondary', 'Correct what you owned before the app', function () { correct(h); }));
+    return nodes;
+  }
+
+  function tradeForm(h) {
+    var sell = view.mode === 'sell', stocks = h.type === 'stocks';
+    var nodes = [];
+    if (!stocks) nodes.push(field('How many ' + unit(h.type) + '?', 'quantity', 'text', 'decimal'));
+    nodes.push(field(sell ? 'Money you received (EGP)' : 'Money you paid (EGP)', 'amount', 'text', 'decimal'),
+      chips(sell ? 'Into' : 'Paid from', 'account', accounts().map(function (a) { return [a.id, a.name]; })),
+      field('Date', 'date', 'date'), errorNode('form'),
+      button('primary', view.saving ? 'Saving\u2026' : (stocks ? (sell ? 'Withdraw' : 'Add money') : (sell ? 'Sell' : 'Buy')), function () {
+        var v = view.values;
+        var bought = stocks ? 10000 : parseQuantity(v.quantity || '');
+        var amount = parseAmount(v.amount || '');
+        if (!bought) return fail('quantity', 'Type how much.');
+        if (sell && !stocks && bought > h.qty_e4) return fail('quantity', 'You hold ' + quantity(h.qty_e4) + '.');
+        if (!amount) return fail('amount', 'Type an amount above zero.');
+        var input = { date: v.date, type: view.mode, amount_pt: amount, holding_id: h.id, qty_e4: bought };
+        input[sell ? 'to_account_id' : 'from_account_id'] = v.account;
+        send({ tab: 'Transactions', input: input, requestId: view.requestId }, function (saved) {
+          view = null;
+          ui.toast('Saved', 'Undo', function () {
+            ui.call('apiRemove', { tab: 'Transactions', id: saved.id, version: saved.version, requestId: ui.requestId() })
+              .then(function () { ui.toast('Removed'); ui.reload(); },
+                function (failure) { ui.toast('Not removed (error ' + failure.number + ')'); });
+          });
+          ui.reload();
+        });
+      }));
+    return nodes;
+  }
+
+  function saveHolding(record, type, input) {
+    var full = { type: type, name: NAMES[type], opening_qty_e4: input.qty, opening_cost_pt: input.cost };
+    if (type === 'stocks') full.manual_value_pt = input.value;
+    var request = { tab: 'Holdings', input: full, requestId: view.requestId };
+    if (record) { request.id = record.id; request.version = record.version; }
+    send(request, function () { view = null; ui.toast('Saved'); ui.reload(); });
+  }
+
+  /* The quantity and cost boxes, read into numbers; null after showing why not. */
+  function figures(type) {
+    var v = view.values;
+    var cost = parseAmount((v.cost || '').trim() || '0');
+    if (cost === null) { fail('cost', 'Type a number.'); return null; }
+    if (type === 'stocks') {
+      var worth = parseAmount(v.value || '');
+      if (worth === null) { fail('value', 'Type what they are worth. It can be 0.'); return null; }
+      return { qty: 0, cost: cost, value: worth };
+    }
+    var held = (v.quantity || '').trim() === '0' ? 0 : parseQuantity(v.quantity || '');
+    if (held === null) { fail('quantity', 'Type how much. It can be 0.'); return null; }
+    return { qty: held, cost: cost };
+  }
+
+  function correctForm(h) {
+    var stocks = h.type === 'stocks';
+    var nodes = stocks
+      ? [field('What are your stocks worth today? (EGP)', 'value', 'text', 'decimal'),
+        field('Paid before you started using the app (EGP)', 'cost', 'text', 'decimal')]
+      : [el('p', 'note muted', 'Only what you owned before the app. Purchases recorded here are in History.'),
+        field('Quantity (' + unit(h.type) + ')', 'quantity', 'text', 'decimal'),
+        field('What it cost you (EGP)', 'cost', 'text', 'decimal')];
+    nodes.push(errorNode('form'), button('primary', view.saving ? 'Saving\u2026' : 'Save', function () {
+      var input = figures(h.type);
+      if (input) saveHolding(h, h.type, input);
+    }));
+    return nodes;
+  }
+
+  function ownForm() {
+    var type = view.values.type;
+    var nodes = [el('p', 'note muted', 'For what you already have. No money leaves an account.'),
+      chips('What', 'type', Object.keys(NAMES).map(function (k) { return [k, NAMES[k]]; }))];
+    if (type === 'stocks') nodes.push(field('Worth today (EGP)', 'value', 'text', 'decimal'));
+    else nodes.push(field('Quantity (' + unit(type) + ')', 'quantity', 'text', 'decimal'));
+    nodes.push(field('What it cost you (EGP, optional)', 'cost', 'text', 'decimal'), errorNode('form'),
+      button('primary', view.saving ? 'Saving\u2026' : 'Save', function () {
+        var record = data().holdings.filter(function (h) { return h.closed !== true && h.type === type; })[0];
+        if (record && (record.opening_qty_e4 || record.opening_cost_pt || record.manual_value_pt !== '' || record.cost_pt)) {
+          return fail('form', 'You already have ' + NAMES[type] + '. Open it in the list to change it.');
+        }
+        var input = figures(type);
+        if (input) saveHolding(record, type, input);
+      }));
+    return nodes;
+  }
+
+  return {
+    build: function () {
+      if (view.mode === 'own') return ownForm();
+      var h = find(view.id);
+      if (!h) return [el('p', 'muted', 'This is gone.')];
+      return view.mode === 'holding' ? detail(h) : view.mode === 'correct' ? correctForm(h) : tradeForm(h);
+    },
+    title: function () {
+      if (view.mode === 'own') return 'Add what you own';
+      var h = find(view.id);
+      return h ? NAMES[h.type] : 'Investment';
+    },
+    editing: function () {
+      if (view && view.mode !== 'own' && !find(view.id)) view = null;
+      return !!view;
+    },
+    back: function () {
+      if (view.mode !== 'own' && view.mode !== 'holding') show('holding', view.id);
+      else { view = null; ui.redraw(); }
+    },
+    close: function () { view = null; },
+    open: function (id) { show('holding', id); },
+    own: function () { show('own', '', { type: 'gold21' }); }
+  };
+}
+</script>

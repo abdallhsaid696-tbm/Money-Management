@@ -103,13 +103,11 @@ function budget_(categories, spent) {
 
 /*
  * Today's value of one holding, or null when there is no price for it.
- * Stocks use the value the Owner typed.
+ * held is the holding's line from ledger_.
  */
-function holdingValue_(holding, qty, price) {
-  if (holding.type === 'stocks') {
-    if (holding.manual_value_pt > 0 || holding.manual_value_pt === 0) return holding.manual_value_pt;
-    return null;
-  }
+function holdingValue_(holding, held, price) {
+  if (holding.type === 'stocks') return Math.max(0, held.value === null ? held.cost : held.value);
+  var qty = held.qty;
   if (qty <= 0) return 0;
   var gold = { gold24: 'g24_pt', gold21: 'g21_pt', gold18: 'g18_pt' }[holding.type];
   if (gold) return price && price[gold] > 0 ? Math.round(qty * price[gold] / 10000) : null;
@@ -156,7 +154,7 @@ function moneyFigures_(data, today) {
   var values = Object.create(null);
   var investmentsCost = 0; // only what also has a value, so the two can be compared
   var investments = sum_(open_(data.Holdings), function (h) {
-    var value = holdingValue_(h, ledger.holdings[h.id].qty, price);
+    var value = holdingValue_(h, ledger.holdings[h.id], price);
     values[h.id] = value;
     if (value === null) unpriced.push(h.id);
     else if (value) investmentsCost += ledger.holdings[h.id].cost;

@@ -6,7 +6,8 @@
  * data = { Accounts, Loans, Holdings, Transactions }: arrays of records.
  * A card balance is what is owed.
  *
- * Stocks have no quantity. Their figures here are cost only; value is M4.
+ * Stocks have no quantity. Their value is what the Owner last typed, plus money
+ * added and minus money withdrawn since then; until one is typed, it is the cost.
  */
 function live_(records) {
   return records.filter(function (r) { return !r.deleted_at; });
@@ -18,7 +19,12 @@ function ledger_(data) {
   data.Accounts.forEach(function (a) { kind[a.id] = a.kind; result.accounts[a.id] = a.opening_pt || 0; });
   data.Loans.forEach(function (l) { result.loans[l.id] = l.opening_pt || 0; });
   data.Holdings.forEach(function (h) {
-    result.holdings[h.id] = { type: h.type, qty: h.opening_qty_e4 || 0, cost: h.opening_cost_pt || 0 };
+    var typed = h.type === 'stocks' && typeof h.manual_value_pt === 'number';
+    var line = result.holdings[h.id] = { type: h.type, qty: h.opening_qty_e4 || 0, cost: h.opening_cost_pt || 0 };
+    // over: money withdrawn beyond the cost of stocks that have no typed value.
+    if (h.type === 'stocks') {
+      Object.assign(line, { value: typed ? h.manual_value_pt : null, since: typed ? h.updated : null, over: 0 });
+    }
   });
 
   function move(id, amount) { // amount > 0 puts money in
@@ -38,11 +44,20 @@ function ledger_(data) {
     var h = t.holding_id && result.holdings[t.holding_id];
     if (!h) return;
     var stocks = h.type === 'stocks';
+    var afterValue = stocks && h.value !== null && t.created > h.since;
     if (t.type === 'buy') {
       h.cost += t.amount_pt;
       if (!stocks) h.qty += t.qty_e4;
+      if (afterValue) h.value += t.amount_pt;
     } else if (stocks) {
-      h.cost = Math.max(0, h.cost - t.amount_pt);
+      if (afterValue) {
+        // Cost goes down in proportion to the part of the value withdrawn.
+        h.cost -= h.value > 0 ? Math.round(h.cost * Math.min(t.amount_pt, h.value) / h.value) : 0;
+        h.value -= t.amount_pt;
+      } else {
+        if (h.value === null) h.over += Math.max(0, t.amount_pt - h.cost);
+        h.cost = Math.max(0, h.cost - t.amount_pt);
+      }
     } else {
       // Cost goes down in proportion to the quantity sold.
       h.cost -= h.qty > 0 ? Math.round(h.cost * Math.min(t.qty_e4, h.qty) / h.qty) : 0;
@@ -125,8 +140,10 @@ function moneyProblems_(data, tab, before, after) {
   });
 
   next.Holdings.forEach(function (h) {
-    var b = now.holdings[h.id].qty;
-    var p = h.id in was.holdings ? was.holdings[h.id].qty : 0;
+    // Stocks are held in money: their typed value, or their cost when none is typed.
+    function held(x) { return !x ? 0 : h.type !== 'stocks' ? x.qty : x.value === null ? x.cost - x.over : x.value; }
+    var b = held(now.holdings[h.id]);
+    var p = held(was.holdings[h.id]);
     if (h.closed === true) {
       if (b !== 0 && (b !== p || !closedBefore_(data.Holdings, h.id))) add('qty_e4', 'not_empty');
     } else if (b < 0 && b < p) {

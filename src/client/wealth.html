@@ -131,9 +131,10 @@ function buildWealth(ui) {
     var units = h.type === 'usd' ? ' USD' : h.type === 'eur' ? ' EUR' : ' g';
     var sub = (h.type === 'stocks' ? '' : (h.qty_e4 / 10000).toLocaleString('en-US', { maximumFractionDigits: 4 }) + units +
       ' \u00B7 ') + 'cost ' + ui.money(h.cost_pt);
+    function openIt() { ui.holdings.open(h.id); }
     return value === null || value === undefined
-      ? line(h.name, sub, 'No value', h.type === 'stocks' ? '' : 'needs a price')
-      : line(h.name, sub, ui.money(value), change(value, h.cost_pt));
+      ? line(h.name, sub, 'No value', 'needs a price', openIt)
+      : line(h.name, sub, ui.money(value), change(value, h.cost_pt), openIt);
   }
 
   function lists(d) {
@@ -177,7 +178,8 @@ function buildWealth(ui) {
 
   return function (d) {
     var buttons = el('div', 'buttons');
-    buttons.appendChild(button('primary', 'Buy gold, currency or stocks', ui.buy));
+    buttons.appendChild(button('primary', 'Buy', ui.buy));
+    buttons.appendChild(button('secondary', 'Add what you own', ui.holdings.own));
     return [carousel(d), warning(d), buttons].concat(lists(d)).filter(Boolean);
   };
 }

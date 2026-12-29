@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0044 · T-054 · Add buying, selling and stock values
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 18:39
+- Commit: latest
+- Created: `src/client/holdings.html`
+- Updated: `src/client/app.html`, `src/client/index.html`, `src/client/wealth.html`, `src/server/core/balances.js`, `src/server/core/figures.js`, `tasks/M4-PLAN.md`, `tests/balances.test.js`
+- Deleted: none
+
 ## C-0043 · T-053 · Add the Wealth screen
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 18:32
-- Commit: latest
+- Commit: `7c48428`
 - Created: `src/client/wealth.html`
 - Updated: `src/client/app.html`, `src/client/index.html`, `src/client/money.html`, `src/client/settings.html`, `src/client/styles.html`, `src/server/api.js`, `src/server/core/figures.js`, `tasks/M4-PLAN.md`, `tests/figures.test.js`
 - Deleted: none
