@@ -1,0 +1,184 @@
+<script>
+'use strict';
+/* Insights: Overview and Spending. Each view opens with one plain sentence (PRD 6.7). */
+function buildInsights(ui) {
+  var el = ui.el;
+  var tab = 'overview';
+  var back = 0;       // how many cycles before the current one Spending shows
+  var category = '';  // the category whose entries are open
+
+  function egp(piastres) { return 'EGP ' + ui.money(piastres); }
+  function day(date) {
+    return new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  }
+  function month(cycle) {
+    return new Date(cycle + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+  function button(className, label, onClick) {
+    var b = el('button', className, label);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  function card(title) {
+    var box = el('section', 'card');
+    var head = el('div', 'card-title');
+    head.appendChild(el('h2', '', title));
+    box.appendChild(head);
+    return box;
+  }
+  function nameOf(id) {
+    var found = ui.data().categories.filter(function (c) { return c.id === id; })[0];
+    return found ? found.name : 'Other';
+  }
+  function percent(rate) { return rate === null ? 'No income yet' : Math.round(rate * 100) + '%'; }
+  function shown() {
+    var cycles = ui.data().insights.cycles;
+    back = Math.min(back, cycles.length - 1);
+    return cycles[cycles.length - 1 - back];
+  }
+
+  function tabs() {
+    var row = el('div', 'chips');
+    [['overview', 'Overview'], ['spending', 'Spending']].forEach(function (t) {
+      var on = tab === t[0];
+      var chip = button('chip' + (on ? ' on' : ''), (on ? '\u2713 ' : '') + t[1], function () { tab = t[0]; ui.redraw(); });
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+      row.appendChild(chip);
+    });
+    return row;
+  }
+
+  function sentence(text) { return el('p', 'note sentence', text); }
+
+  function overview() {
+    var i = ui.data().insights;
+    var now = i.cycles[i.cycles.length - 1];
+    var change = i.spending_change_pt;
+    var words = change === null ? 'You have spent ' + egp(now.spending_pt) + ' this cycle. There is no earlier cycle to compare yet.'
+      : 'By day ' + i.day_of_cycle + ' you have spent ' + egp(now.spending_pt) + ', ' +
+        (change === 0 ? 'the same as' : egp(Math.abs(change)) + (change > 0 ? ' more than' : ' less than')) +
+        ' at this point last cycle.';
+    var box = card(month(now.cycle) + ', day ' + i.day_of_cycle);
+    [['Income', egp(now.income_pt), i.before && egp(i.before.income_pt)],
+      ['Spending', egp(now.spending_pt), i.before && egp(i.before.spending_pt)],
+      ['Savings rate', percent(now.savings_rate), i.before && percent(i.before.savings_rate)]].forEach(function (line) {
+      var row = el('div', 'row');
+      var text = el('span', 'text');
+      text.appendChild(el('span', 'strong block', line[0]));
+      if (i.before) text.appendChild(el('span', 'small muted block', 'Last cycle by then: ' + line[2]));
+      row.appendChild(text);
+      row.appendChild(el('span', 'amount', line[1]));
+      box.appendChild(row);
+    });
+    return [sentence(words), box];
+  }
+
+  function navigator(c) {
+    var row = el('div', 'navigator');
+    var cycles = ui.data().insights.cycles;
+    var older = button('pill-button', '\u2039', function () { back += 1; ui.redraw(); });
+    older.setAttribute('aria-label', 'Earlier cycle');
+    older.disabled = back >= cycles.length - 1;
+    var newer = button('pill-button', '\u203A', function () { back -= 1; ui.redraw(); });
+    newer.setAttribute('aria-label', 'Later cycle');
+    newer.disabled = back === 0;
+    var text = el('div', 'center');
+    text.appendChild(el('div', 'strong', month(c.cycle)));
+    text.appendChild(el('div', 'small muted', day(c.start) + ' to ' + day(c.end) + (back ? '' : ', in progress')));
+    row.appendChild(older);
+    row.appendChild(text);
+    row.appendChild(newer);
+    return row;
+  }
+
+  /* Caps are today's caps, also for an earlier cycle. */
+  function byCategory(c) {
+    var box = card('By category');
+    var categories = ui.data().categories.filter(function (x) {
+      return c.by_category[x.id] || (x.closed !== true && x.cap_pt > 0);
+    }).sort(function (a, b) { return (c.by_category[b.id] || 0) - (c.by_category[a.id] || 0); });
+    categories.forEach(function (x) {
+      var spent = c.by_category[x.id] || 0;
+      var over = x.cap_pt > 0 && spent > x.cap_pt;
+      var row = button('row entry', '', function () { category = x.id; ui.redraw(); });
+      var text = el('span', 'text');
+      text.appendChild(el('span', 'strong block', x.name));
+      text.appendChild(el('span', 'small block' + (over ? ' error' : ' muted'), !(x.cap_pt > 0) ? 'No limit'
+        : over ? 'Over budget by ' + ui.money(spent - x.cap_pt)
+        : Math.round(100 * spent / x.cap_pt) + '% of ' + ui.money(x.cap_pt)));
+      if (x.cap_pt > 0) {
+        var bar = el('span', 'bar block' + (over ? ' over' : ''));
+        bar.setAttribute('aria-hidden', 'true');
+        var fill = el('span');
+        fill.style.width = Math.max(0, Math.min(100, 100 * spent / x.cap_pt)) + '%';
+        bar.appendChild(fill);
+        text.appendChild(bar);
+      }
+      row.appendChild(text);
+      row.appendChild(el('span', 'amount', ui.money(spent)));
+      box.appendChild(row);
+    });
+    if (!categories.length) box.appendChild(el('p', 'note muted', 'Nothing spent in this cycle.'));
+    return box;
+  }
+
+  /* Bars with their figures written out, so the chart is not the only way to read it. */
+  function trend() {
+    var cycles = ui.data().insights.cycles;
+    var highest = cycles.reduce(function (max, c) { return Math.max(max, c.spending_pt); }, 1);
+    var box = card('Spending by cycle');
+    cycles.forEach(function (c, index) {
+      var row = el('div', 'budget');
+      var top = el('div', 'hero-line');
+      top.appendChild(el('span', '', month(c.cycle) + (index === cycles.length - 1 ? ' so far' : '')));
+      top.appendChild(el('span', 'strong', ui.money(c.spending_pt)));
+      var bar = el('div', 'bar');
+      bar.setAttribute('aria-hidden', 'true');
+      var fill = el('span');
+      fill.style.width = Math.max(0, 100 * c.spending_pt / highest) + '%';
+      bar.appendChild(fill);
+      row.appendChild(top);
+      row.appendChild(bar);
+      box.appendChild(row);
+    });
+    return box;
+  }
+
+  function spending() {
+    var c = shown();
+    var words = c.top_category_id
+      ? nameOf(c.top_category_id) + ' is your biggest cost: ' + egp(c.by_category[c.top_category_id]) +
+        ' of ' + egp(c.spending_pt) + '.'
+      : 'Nothing spent in this cycle yet.';
+    return [navigator(c), sentence(words), byCategory(c), trend()];
+  }
+
+  function entries() {
+    var c = shown();
+    var box = card(month(c.cycle) + ': ' + egp(c.by_category[category] || 0));
+    ui.data().transactions.filter(function (t) {
+      return (t.type === 'expense' || t.type === 'refund') && t.category_id === category &&
+        t.date >= c.start && t.date <= c.end;
+    }).sort(function (a, b) { return b.date.localeCompare(a.date); }).forEach(function (t) {
+      var row = el('div', 'row');
+      var text = el('span', 'text');
+      text.appendChild(el('span', 'strong block', t.title || nameOf(category)));
+      text.appendChild(el('span', 'small muted block', [day(t.date), t.type === 'refund' ? 'Refund' : '', t.note]
+        .filter(Boolean).join(' \u00B7 ')));
+      row.appendChild(text);
+      row.appendChild(el('span', 'amount', (t.type === 'refund' ? '\u2212' : '') + ui.money(t.amount_pt)));
+      box.appendChild(row);
+    });
+    return [box, el('p', 'note small muted', 'To change an entry, open History.')];
+  }
+
+  return {
+    build: function () { return category ? entries() : [tabs()].concat(tab === 'overview' ? overview() : spending()); },
+    title: function () { return category ? nameOf(category) : 'Insights'; },
+    editing: function () { return !!category; },
+    back: function () { category = ''; ui.redraw(); },
+    close: function () { category = ''; back = 0; }
+  };
+}
+</script>

@@ -183,9 +183,7 @@ function moneyFigures_(data, today) {
 
   var spent = spendingByCategory_(transactions, cycle);
   var spending = sum_(Object.keys(spent), function (id) { return spent[id]; });
-  var income = sum_(transactions.filter(function (t) {
-    return t.type === 'income' && t.date >= cycle.start && t.date <= cycle.end;
-  }), function (t) { return t.amount_pt; });
+  var income = incomeIn_(transactions, cycle);
 
   return {
     cycle: cycle,

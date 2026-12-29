@@ -113,6 +113,7 @@ function loadAll_(book) {
   figures.card_dues.forEach(function (c) { cardDue[c.id] = c.due_pt; });
   var prices = data.Prices.slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).pop();
   return {
+    insights: insights_(Object.assign({}, data, { Settings: settings }), today),
     figures: figures,
     prices: prices ? forPage_(prices) : null,
     today: today,

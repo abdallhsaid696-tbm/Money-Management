@@ -108,7 +108,7 @@
     money: { title: 'Money', build: function () { return moneyView.build(); } },
     add: { title: 'Add', build: function (data) { return addScreen(data); } },
     wealth: { title: 'Wealth', build: function (data) { return wealthForm() ? wealthForm().build() : wealthScreen(data); } },
-    insights: { title: 'Insights', build: function () { return [empty('Insights', 'Arrives in milestone 4.')]; } },
+    insights: { title: 'Insights', build: function () { return insightsView.build(); } },
     history: { title: 'History', build: function () { return historyView.build(); } },
     settings: { title: 'Settings', build: function () { return settingsView.build(); } }
   };
@@ -129,6 +129,9 @@
     el: el, call: call, money: money, requestId: requestId, toast: toast,
     redraw: function () { render(); }, reload: reloadFrom,
     data: function () { return state.data; }
+  });
+  var insightsView = buildInsights({
+    el: el, money: money, redraw: function () { render(); }, data: function () { return state.data; }
   });
   var thingsView = buildThings({
     el: el, call: call, money: money, requestId: requestId, toast: toast,
@@ -207,14 +210,16 @@
     var inSettings = !settingUp && state.screen === 'settings';
     var editingSetting = inSettings && settingsView.editing();
     var inHolding = !settingUp && state.screen === 'wealth' && !state.loading && state.error === null && !!wealthForm();
-    var inForm = !!settingUp || adding || editingEntry || inAccount || editingSetting || inHolding;
+    var inCategory = !settingUp && state.screen === 'insights' && !state.loading && state.error === null && insightsView.editing();
+    var inForm = !!settingUp || adding || editingEntry || inAccount || editingSetting || inHolding || inCategory;
     byId('nav').hidden = inForm;
     byId('history').hidden = inForm;
     byId('settings').hidden = inForm;
-    byId('back').hidden = !(adding || inAccount || inSettings || inHolding || state.screen === 'history' && !settingUp);
+    byId('back').hidden = !(adding || inAccount || inSettings || inHolding || inCategory || state.screen === 'history' && !settingUp);
     byId('screen').className = adding ? 'adding' : '';
     var screen = settingUp ? { title: 'Welcome', build: setup } : SCREENS[state.screen];
-    var title = editingEntry ? 'Edit entry' : inAccount ? moneyView.title() : inSettings ? settingsView.title() : inHolding ? wealthForm().title() : screen.title;
+    var title = editingEntry ? 'Edit entry' : inAccount ? moneyView.title() : inSettings ? settingsView.title() : inHolding ? wealthForm().title()
+      : inCategory ? insightsView.title() : screen.title;
     byId('title').textContent = title;
     byId('subtitle').textContent = state.data && state.screen === 'home' && !settingUp
       ? new Date(state.data.today + 'T00:00:00Z').toLocaleDateString('en-GB',
@@ -254,6 +259,7 @@
     settingsView.close();
     holdingsView.close();
     thingsView.close();
+    insightsView.close();
     state.returnTo = '';
     if (screen === 'add') byId('toast').hidden = true; // it would cover the number pad
     historyView.close();
@@ -312,6 +318,7 @@
     else if (state.screen === 'history' && historyView.editing()) { historyView.close(); render(); }
     else if (state.screen === 'money') moneyView.back();
     else if (state.screen === 'wealth' && wealthForm()) wealthForm().back();
+    else if (state.screen === 'insights') insightsView.back();
     else if (state.screen === 'settings' && settingsView.editing()) settingsView.back();
     else go(state.last);
   });

@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0046 · T-056 · Add Insights overview and spending
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 18:44
+- Commit: latest
+- Created: `src/client/insights.html`, `src/server/core/insights.js`, `tests/insights.test.js`
+- Updated: `src/client/app.html`, `src/client/index.html`, `src/client/styles.html`, `src/server/api.js`, `src/server/core/figures.js`, `tasks/M4-PLAN.md`, `tests/api.test.js`, `tests/figures.test.js`
+- Deleted: none
+
 ## C-0045 · T-055 · Add assets and goals
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 18:41
-- Commit: latest
+- Commit: `b745af7`
 - Created: `src/client/things.html`
 - Updated: `src/client/app.html`, `src/client/index.html`, `src/client/styles.html`, `src/client/wealth.html`, `src/server/api.js`, `src/server/core/figures.js`, `tasks/M4-PLAN.md`, `tests/api.test.js`
 - Deleted: none
