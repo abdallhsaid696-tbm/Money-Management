@@ -272,7 +272,7 @@ function buildHoldings(ui) {
     return [el('p', 'note', 'Delete ' + (h.type === 'fixed' ? h.name : NAMES[h.type]) + ' for good?'),
       el('p', 'note muted', 'Use this only for something added by mistake. It cannot be undone.'),
       errorNode('form'),
-      button('primary', view.saving ? 'Deleting\u2026' : 'Yes, delete it', function () {
+      button('danger', view.saving ? 'Deleting\u2026' : 'Yes, delete it', function () {
         view.saving = true;
         ui.redraw();
         ui.call('apiDeleteHolding', { id: h.id, version: h.version }).then(function () {

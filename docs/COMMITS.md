@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0076 · T-086 · Fix the blank Delete button and make the confirmation red
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 23:36
+- Commit: latest
+- Created: none
+- Updated: `src/client/holdings.html`, `src/client/styles.html`
+- Deleted: none
+
 ## C-0075 · T-085 · Show Delete in red
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 23:32
-- Commit: latest
+- Commit: `0099f61`
 - Created: none
 - Updated: `src/client/holdings.html`, `src/client/styles.html`
 - Deleted: none
