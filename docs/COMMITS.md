@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0071 · T-081 · Add fixed-income funds and the earlier budget import
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 22:48
+- Commit: latest
+- Created: `src/server/core/funds.js`, `src/server/core/holidays.js`, `src/server/core/import.js`, `src/server/import-api.js`, `tests/funds.test.js`
+- Updated: `docs/DATA-MODEL.md`, `docs/PRD.md`, `docs/SECURITY-REVIEW.md`, `src/appsscript.json`, `src/client/holdings.html`, `src/client/settings.html`, `src/client/wealth.html`, `src/server/api.js`, `src/server/core/backup.js`, `src/server/core/balances.js`, `src/server/core/figures.js`, `src/server/core/schema.js`, `src/server/core/validate.js`, `src/server/data/store.js`, `src/server/rates-api.js`, `tasks/M6-PLAN.md`, `tests/api.test.js`, `tests/backup.test.js`, `tests/export.test.js`, `tests/fake-book.js` and 8 more
+- Deleted: none
+
 ## C-0070 · T-080 · Wait 2 minutes after 5 wrong PINs
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 22:23
-- Commit: latest
+- Commit: `5b3493d`
 - Created: none
 - Updated: `docs/SECURITY-REVIEW.md`, `src/client/lock.html`, `src/client/settings.html`, `src/server/lock-api.js`
 - Deleted: none

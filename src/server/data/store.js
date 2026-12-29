@@ -13,7 +13,7 @@ function idPrefixes_() {
   return {
     Transactions: 'tx', Accounts: 'ac', CardStatements: 'cs', Categories: 'ct', Bills: 'bl',
     Installments: 'in', People: 'pe', Loans: 'ln', Holdings: 'ho', Assets: 'as', Goals: 'gl',
-    Rules: 'ru', PaydayExceptions: 'px', BillSkips: 'bs'
+    Rules: 'ru', PaydayExceptions: 'px', BillSkips: 'bs', FundRates: 'fr', Holidays: 'hd'
   };
 }
 
@@ -84,6 +84,7 @@ function checkMoney_(book, tab, before, after) {
   if (['Transactions', 'Accounts', 'Loans', 'Holdings', 'People', 'Installments'].indexOf(tab) < 0) return;
   var data = {};
   ['Accounts', 'Loans', 'Holdings', 'Transactions', 'Installments'].forEach(function (name) { data[name] = readRecords_(book, name); });
+  ['FundRates', 'Holidays'].forEach(function (name) { data[name] = book.getSheetByName(name) ? readRecords_(book, name) : []; });
   var problems = moneyProblems_(data, tab, before, after);
   if (problems.length) throw appError_(ERRORS_.REFUSED, problems);
 }

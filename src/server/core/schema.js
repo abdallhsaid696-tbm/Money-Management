@@ -30,6 +30,8 @@ function tabColumns_() {
       'guess_account_id', 'guess_category_id', 'transaction_id']),
     PaydayExceptions: row(['cycle', 'date']),
     BillSkips: row(['bill_id', 'cycle']),
+    FundRates: row(['holding_id', 'date', 'rate_e4', 'value_pt']),
+    Holidays: row(['date', 'name', 'off']),
     Prices: ['date', 'g24_pt', 'g21_pt', 'g18_pt', 'usd_e4', 'eur_e4', 'source'],
     Settings: ['key', 'value'],
     Log: ['time', 'action', 'record_type', 'record_id', 'result']
@@ -40,7 +42,7 @@ function tabColumns_() {
 function isTextColumn_(name) {
   if (/_(pt|e4)$/.test(name)) return false;
   return ['version', 'due_day', 'months', 'paid_before', 'fingerprint_version',
-    'is_salary', 'automatic', 'system', 'closed'].indexOf(name) < 0;
+    'is_salary', 'automatic', 'system', 'closed', 'off'].indexOf(name) < 0;
 }
 
 /**

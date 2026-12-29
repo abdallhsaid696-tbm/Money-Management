@@ -26,3 +26,5 @@ Done in the main chat, one step at a time. Status: approved by the Owner on 29 D
 - Step 4 started 29 December: one week with invented data.
 - Asked for during the week: PIN lock with Face ID, and a launch animation (option 1, light edge). PIN lock and animation built; Face ID waits for the test on the iPhone (Settings, Face ID test, temporary). Not yet checked by the Owner.
 - Face ID test on the iPhone: blocked (NotAllowedError), so no Face ID in the app; the test is removed. Launch made faster at the Owner's request.
+- Asked for during the week: fixed-income funds with daily interest on working days. Built; needs `setupSheet` once. Not yet checked by the Owner. The holiday calendar could not be reached from the build machine, so its reading is untested against the real file.
+- Importer for the Owner's earlier budget built (dated; savings and borrowed left out). Not yet run by the Owner; to be run after the clean start.

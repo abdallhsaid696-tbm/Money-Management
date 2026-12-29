@@ -114,7 +114,7 @@ var DAY_ = int_(1, 31);
 var ACCOUNT_ = ref_('accounts');
 var TYPES_ = ['expense', 'income', 'refund', 'transfer', 'buy', 'sell', 'lend', 'borrow',
   'repay_in', 'repay_out', 'correction'];
-var HOLDING_TYPES_ = ['gold24', 'gold21', 'gold18', 'usd', 'eur', 'stocks'];
+var HOLDING_TYPES_ = ['gold24', 'gold21', 'gold18', 'usd', 'eur', 'stocks', 'fixed'];
 
 /* [field, check, required] */
 function schema_() {
@@ -148,6 +148,9 @@ function schema_() {
     Rules: [['shop_text', text_(100), req], ['category_id', ref_('categories'), req]],
     PaydayExceptions: [['cycle', cycle_, req], ['date', date_, req]],
     BillSkips: [['bill_id', ref_('bills'), req], ['cycle', cycle_, req]],
+    FundRates: [['holding_id', ref_('holdings'), req], ['date', date_, req], ['rate_e4', int_(0, 10000), req],
+      ['value_pt', AMOUNT_OR_ZERO_]],
+    Holidays: [['date', date_, req], ['name', NAME_, req], ['off', bool_, req]],
     Prices: [['date', date_, req], ['g24_pt', AMOUNT_], ['g21_pt', AMOUNT_], ['g18_pt', AMOUNT_],
       ['usd_e4', QTY_, req], ['eur_e4', QTY_, req], ['source', text_(60)]]
   };

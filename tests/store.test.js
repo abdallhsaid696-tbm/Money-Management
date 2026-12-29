@@ -19,7 +19,7 @@ function load() {
     SpreadsheetApp: { getActiveSpreadsheet: () => book, flush: () => {} }
   };
   vm.createContext(s);
-  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'access.js', 'data/setup.js', 'data/store.js', 'data/log.js'];
+  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/funds.js', 'core/holidays.js', 'access.js', 'data/setup.js', 'data/store.js', 'data/log.js'];
   vm.runInContext(files.map(read).join('\n'), s);
   s.setupSheet();
   const rows = (tab) => book.tabs.get(tab).rows.length - 1;

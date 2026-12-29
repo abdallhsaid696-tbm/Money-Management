@@ -3,7 +3,7 @@
  * Pure functions only, see redact.js.
  */
 var BACKUPS_KEPT_ = 12;
-var ADDED_TABS_ = ['BillSkips']; // added later: an older backup may not have them
+var ADDED_TABS_ = ['BillSkips', 'FundRates', 'Holidays']; // added later: an older backup may not have them
 var BACKUP_NAME_ = /^money-manager-backup-\d{4}-\d{2}-\d{2}T\d{6}Z\.json$/;
 
 function backupName_(isoTime) {

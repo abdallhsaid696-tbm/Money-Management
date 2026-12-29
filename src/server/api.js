@@ -98,15 +98,16 @@ function forPage_(record) {
 function readData_(book) {
   var data = {};
   // A tab added by an update is empty until setupSheet has been run once.
-  ['Accounts', 'CardStatements', 'Categories', 'PaydayExceptions', 'Bills', 'Installments', 'BillSkips', 'People', 'Loans', 'Holdings', 'Assets', 'Goals', 'Prices', 'Transactions'].forEach(function (tab) {
-    data[tab] = tab === 'BillSkips' && !book.getSheetByName(tab) ? [] : readRecords_(book, tab);
+  var later = ['BillSkips', 'FundRates', 'Holidays'];
+  ['Accounts', 'CardStatements', 'Categories', 'PaydayExceptions', 'Bills', 'Installments', 'BillSkips', 'People', 'Loans', 'Holdings', 'Assets', 'Goals', 'Prices', 'Transactions', 'FundRates', 'Holidays'].forEach(function (tab) {
+    data[tab] = later.indexOf(tab) >= 0 && !book.getSheetByName(tab) ? [] : readRecords_(book, tab);
   });
   return data;
 }
 
 function loadAll_(book) {
   var data = readData_(book);
-  var ledger = ledger_(data);
+  var ledger = ledger_(Object.assign({}, data, { Today: today_() }));
   var settings = {};
   readRecords_(book, 'Settings').forEach(function (s) { settings[s.key] = s.value; });
   function list(tab, add) {
@@ -152,6 +153,8 @@ function loadAll_(book) {
     statements: list('CardStatements'),
     categories: list('Categories'),
     exceptions: list('PaydayExceptions'),
+    holidays: list('Holidays').filter(function (h) { return h.date >= today; })
+      .sort(function (a, b) { return a.date.localeCompare(b.date); }),
     people: list('People'),
     loans: list('Loans', function (l) { return { remaining_pt: ledger.loans[l.id] }; }),
     assets: list('Assets'),
@@ -160,7 +163,8 @@ function loadAll_(book) {
       return { current_pt: line ? line.current_pt : null };
     }),
     holdings: list('Holdings', function (h) {
-      return { qty_e4: ledger.holdings[h.id].qty, cost_pt: ledger.holdings[h.id].cost };
+      var held = ledger.holdings[h.id];
+      return { qty_e4: held.qty, cost_pt: held.cost, rate_e4: held.rate_e4, earned_pt: held.earned };
     }),
     transactions: list('Transactions').filter(function (t) { return !t.deleted_at; })
   };

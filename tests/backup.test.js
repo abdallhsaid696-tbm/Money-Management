@@ -40,10 +40,10 @@ function load(user = 'owner@example.com') {
     }
   };
   vm.createContext(s);
-  const sources = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/backup.js', 'access.js', 'lock-api.js',
+  const sources = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/funds.js', 'core/holidays.js', 'core/backup.js', 'access.js', 'lock-api.js',
     'data/setup.js', 'data/store.js', 'data/log.js', 'data/backup.js', 'data/sharing.js', 'api.js', 'erase-api.js',
     'core/rates.js', 'prices-api.js', 'rates-api.js',
-    'core/export.js', 'export-api.js', 'core/cycle.js', 'core/figures.js', 'core/insights.js', 'core/reminders.js', 'reminders-api.js'];
+    'core/export.js', 'export-api.js', 'core/import.js', 'import-api.js', 'core/cycle.js', 'core/figures.js', 'core/insights.js', 'core/reminders.js', 'reminders-api.js'];
   vm.runInContext(sources.map(read).join('\n'), s);
   s.setupSheet();
   const run = (fn) => JSON.parse(JSON.stringify(fn(s) ?? null));
@@ -280,4 +280,37 @@ test('export makes two files that the sharing check and delete all also cover', 
   assert.strictEqual(app.files.size, 0);
   app.state.user = 'someone@example.com';
   assert.strictEqual(app.run((s) => s.apiExport()).ok, false);
+});
+
+test('the old budget is imported once, dated, into a closed account that ends at zero, and can be removed', () => {
+  const app = load();
+  app.s.Utilities.formatDate = () => '2026-12-29';
+  const tab = (name, title, header, rows) => app.book.insertSheet(name).getRange(1, 1, rows.length + 2, header.length + 1)
+    .setValues([['', title], ['', ...header], ...rows.map((r) => ['', ...r])]);
+  tab('Expenses', 'Expenses', ['Date', 'Month', 'Food', '=Odd', '', 'Total'], [['2026-02-26', 'Feb', 10.5, 0, '', 999]]);
+  tab('Income', 'Income', ['Month', 'Job', 'Total'], [['Jan', 100, 100]]);
+  tab('Bills1', 'Bills', ['Month', 'Internet', 'Total'], [['Mar', 4, 4]]);
+  tab('Debt', 'Debt', ['Month', 'Credit Card', 'Borrowed', 'Total'], [['Apr', 5, 7, 12]]);
+  app.book.insertSheet('Sadakah'); // not loaded yet
+  assert.strictEqual(app.run((s) => s.importOldBudget()).data.added, 0);
+  app.book.tabs.delete('Sadakah');
+  tab('Sadakah', 'Sadakah', ['Month', 'Sadaka', 'Total'], [['Dec', 2, 2]]);
+
+  assert.deepStrictEqual(app.run((s) => s.previewOldBudget()).data.entries,
+    { Expenses: 1, Income: 1, Bills: 1, Sadakah: 1, Debt: 1 });
+  assert.strictEqual(app.run((s) => s.importOldBudget()).data.added, 5);
+  assert.strictEqual(app.run((s) => s.importOldBudget()).data.added, 0);
+
+  const read = (tab) => app.run((s) => s.readRecords_(app.book, tab));
+  const accounts = read('Accounts'), transactions = read('Transactions');
+  const ledger = app.run((s) => s.ledger_({ Accounts: accounts, Loans: [], Holdings: [], Transactions: transactions }));
+  const old = accounts.filter((a) => a.name === 'Old budget')[0];
+  assert.deepStrictEqual([old.closed, ledger.accounts[old.id]], [true, 0]);
+  assert.deepStrictEqual(transactions.filter((t) => t.type !== 'correction').map((t) => t.date + ' ' + t.amount_pt).sort(),
+    ['2025-12-25 10000', '2026-02-25 400', '2026-02-26 1050', '2026-03-25 500', '2026-11-25 200']);
+  const names = read('Categories').map((c) => c.name);
+  assert.ok(names.includes('Sadakah') && names.includes('Food') && !names.includes('=Odd')); // no entry, no category
+
+  assert.strictEqual(app.run((s) => s.removeOldBudget()).data.removed, 6);
+  assert.strictEqual(app.book.tabs.get('Transactions').rows.length, 1);
 });

@@ -1,11 +1,14 @@
 /**
  * Today's prices, once a day. Dollar and euro come from GOOGLEFINANCE inside the
  * Owner's own Sheet; gold from api.gramaty.app (data CC BY 4.0, so the app
- * credits it). The request carries nothing about the Owner (SECURITY P3, P4).
+ * credits it). Egypt's holidays, for the interest of fixed-income funds, come
+ * from Google's public calendar. Neither request carries anything about the
+ * Owner (SECURITY P3, P4).
  *
  * Run setupDailyPrices once from the editor to start the daily run.
  */
 var RATES_SHEET_ = 'Rates';
+var HOLIDAYS_URL_ = 'https://calendar.google.com/calendar/ical/en.eg%23holiday%40group.v.calendar.google.com/public/basic.ics';
 var GOLD_URL_ = 'https://api.gramaty.app/v1/latest.json';
 var RATE_PAIRS_ = [['usd_e4', 'CURRENCY:USDEGP'], ['eur_e4', 'CURRENCY:EUREGP']];
 
@@ -55,10 +58,39 @@ function readRates_() {
   return values;
 }
 
-/* The reply as text, or null when the source cannot be reached. */
-function readGold_() {
+/*
+ * Adds holidays not listed yet, from a month back to a year ahead. A day the
+ * Owner switched off stays off. Returns how many were added, or -1 when the
+ * calendar could not be read; prices do not depend on it.
+ */
+function updateHolidays_() {
   try {
-    var reply = UrlFetchApp.fetch(GOLD_URL_, { muteHttpExceptions: true, followRedirects: false });
+    var text = readText_(HOLIDAYS_URL_);
+    if (text === null) return -1;
+    var now = dayNumber_(today_());
+    var list = parseHolidays_(text, dayText_(now - 31), dayText_(now + 370));
+    return withLock_(function (book) {
+      var known = Object.create(null);
+      readRecords_(book, 'Holidays').forEach(function (h) { known[h.date] = true; });
+      var sheet = openTab_(book, 'Holidays'), added = 0;
+      list.filter(function (h) { return !known[h.date]; }).slice(0, 100).forEach(function (h) {
+        var stamp = new Date().toISOString();
+        writeRow_(sheet, tabColumns_().Holidays, sheet.getLastRow() + 1,
+          { id: 'hd_google-' + h.date, date: h.date, name: h.name, off: true, request_id: '', version: 1, created: stamp, updated: stamp });
+        added++;
+      });
+      if (added) writeLog_(book, 'add', 'Holidays', today_());
+      return added;
+    });
+  } catch (e) {
+    return -1;
+  }
+}
+
+/* The reply as text, or null when the source cannot be reached. */
+function readText_(url) {
+  try {
+    var reply = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: false });
     return reply.getResponseCode() === 200 ? reply.getContentText() : null;
   } catch (e) {
     return null;
@@ -66,8 +98,9 @@ function readGold_() {
 }
 
 function updatePrices_(askedNow) {
+  var holidays = updateHolidays_();
   var values = readRates_(); // both before the lock: they can take seconds
-  var gold = readGold_();
+  var gold = readText_(GOLD_URL_);
   return withLock_(function (book) {
     var today = today_();
     var rows = readRecords_(book, 'Prices').sort(function (a, b) { return a.date.localeCompare(b.date); });
@@ -109,6 +142,6 @@ function updatePrices_(askedNow) {
       writeLog_(book, 'setting', 'Prices', today);
     }
     writeServerSettings_(book, settings);
-    return { updated: updated, kept: false, refused: refused };
+    return { updated: updated, kept: false, refused: refused, holidays: holidays };
   });
 }

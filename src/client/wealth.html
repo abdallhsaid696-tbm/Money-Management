@@ -39,7 +39,7 @@ function buildWealth(ui) {
         'Cash and debit ' + ui.money(f.cash_debit_pt) + ' \u00B7 savings ' + ui.money(f.savings_pt)],
       ['Investments', f.investments_pt, f.investments_cost_pt
         ? 'Cost ' + ui.money(f.investments_cost_pt) + ' \u00B7 ' + change(f.investments_pt, f.investments_cost_pt)
-        : 'Gold, currency and stocks'],
+        : 'Gold, currency, stocks and funds'],
       ['Assets', f.assets_pt, items + (items === 1 ? ' item' : ' items')],
       ['Owed to you', f.owed_to_me_pt, people('owed_to_me')],
       ['What you owe', f.total_owed_pt, 'Cards ' + ui.money(f.cards_pt) + ' \u00B7 installments ' +
@@ -150,7 +150,7 @@ function buildWealth(ui) {
   function holdingLine(d, h) {
     var value = d.figures.holding_values[h.id];
     var units = h.type === 'usd' ? ' USD' : h.type === 'eur' ? ' EUR' : ' g';
-    var sub = (h.type === 'stocks' ? '' : mask((h.qty_e4 / 10000).toLocaleString('en-US', { maximumFractionDigits: 4 })) + units +
+    var sub = (h.type === 'fixed' ? (h.rate_e4 || 0) / 100 + '% a year \u00B7 ' : h.type === 'stocks' ? '' : mask((h.qty_e4 / 10000).toLocaleString('en-US', { maximumFractionDigits: 4 })) + units +
       ' \u00B7 ') + 'cost ' + ui.money(h.cost_pt);
     function openIt() { ui.holdings.open(h.id); }
     return value === null || value === undefined
@@ -160,7 +160,8 @@ function buildWealth(ui) {
 
   function lists(d) {
     var held = open(d.holdings).filter(function (h) {
-      return h.type === 'stocks' ? h.cost_pt > 0 || h.manual_value_pt > 0 : h.qty_e4 > 0;
+      return h.type === 'fixed' ? h.cost_pt > 0 || d.figures.holding_values[h.id] > 0
+        : h.type === 'stocks' ? h.cost_pt > 0 || h.manual_value_pt > 0 : h.qty_e4 > 0;
     });
     function currency(h) { return h.type === 'usd' || h.type === 'eur'; }
 
@@ -174,7 +175,7 @@ function buildWealth(ui) {
 
     var investments = card('Investments');
     held.filter(function (h) { return !currency(h); }).forEach(function (h) { investments.appendChild(holdingLine(d, h)); });
-    if (!held.some(function (h) { return !currency(h); })) investments.appendChild(el('p', 'note muted', 'No gold or stocks yet.'));
+    if (!held.some(function (h) { return !currency(h); })) investments.appendChild(el('p', 'note muted', 'No gold, stocks or funds yet.'));
 
     var result = [savings, investments];
     result = result.concat(ui.things.cards());

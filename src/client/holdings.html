@@ -1,9 +1,9 @@
 <script>
 'use strict';
-/* Gold, currency and stocks: what was owned before the app, buying, selling and stock values. */
+/* Gold, currency, stocks and fixed-income funds: what was owned before the app, buying, selling and values. */
 function buildHoldings(ui) {
   var el = ui.el;
-  var NAMES = { gold24: '24K gold', gold21: '21K gold', gold18: '18K gold', usd: 'US dollars', eur: 'Euros', stocks: 'Stocks' };
+  var NAMES = { gold24: '24K gold', gold21: '21K gold', gold18: '18K gold', usd: 'US dollars', eur: 'Euros', stocks: 'Stocks', fixed: 'Fixed income' };
   var MESSAGES = {
     more_than_held: 'This is more than you hold.', not_enough: 'Not enough money in this account.',
     range: 'This number is out of range.', date: 'Pick a date.', required: 'Fill this in.'
@@ -82,6 +82,71 @@ function buildHoldings(ui) {
   function typed(pt) { return pt || pt === 0 ? String(pt / 100) : ''; }
   function value(h) { return data().figures.holding_values[h.id]; }
 
+  /* Stocks and funds are held as money, not as a quantity. */
+  function inMoney(type) { return type === 'stocks' || type === 'fixed'; }
+  function percent(e4) { return (e4 / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '%'; }
+  /* 20.5 typed means 0.205, kept as 2050 ten-thousandths; null when it is not a rate. */
+  function rate(text) {
+    var typedRate = parseQuantity(String(text || '').replace('%', ''));
+    var e4 = typedRate === null ? null : Math.round(typedRate / 100);
+    return e4 === null || e4 < 1 || e4 > 10000 ? null : e4;
+  }
+
+  function fundRow(h, input, message, done) {
+    var request = { tab: 'FundRates', input: Object.assign({ holding_id: h.id }, input), requestId: view.requestId };
+    send(request, done || function () { view = null; ui.toast(message); ui.reload(); });
+  }
+
+  function fundDetail(h) {
+    return [el('p', 'note', 'Worth ' + ui.money(value(h) || 0) + ' EGP \u00B7 ' + percent(h.rate_e4 || 0) + ' a year'),
+      el('p', 'note muted', 'Interest earned here ' + ui.money(h.earned_pt || 0) + ' EGP. It is added each working day; Thursday also pays Friday and Saturday.'),
+      button('primary', 'Add money', function () { trade('buy', h); }),
+      button('secondary', 'Withdraw', function () { trade('sell', h); }),
+      button('secondary', 'Correct balance', function () { show('balance', h.id, { value: typed(value(h)) }); }),
+      button('secondary', 'Change rate', function () { show('rate', h.id, { rate: String((h.rate_e4 || 0) / 100), date: data().today }); })];
+  }
+
+  function balanceForm(h) {
+    return [el('p', 'note muted', 'Type what the fund shows now, with today\u2019s interest in it.'),
+      field('In the fund today (EGP)', 'value', 'text', 'decimal'), errorNode('form'),
+      button('primary', view.saving ? 'Saving\u2026' : 'Save', function () {
+        var worth = parseAmount(view.values.value || '');
+        if (worth === null) return fail('value', 'Type an amount. It can be 0.');
+        fundRow(h, { date: data().today, rate_e4: h.rate_e4 || 0, value_pt: worth }, 'Saved');
+      })];
+  }
+
+  function rateForm(h) {
+    return [el('p', 'note muted', 'Interest before that date stays as it was.'),
+      field('New rate a year, % (after fees and tax)', 'rate', 'text', 'decimal'), field('From', 'date', 'date'),
+      errorNode('form'), button('primary', view.saving ? 'Saving\u2026' : 'Save', function () {
+        var e4 = rate(view.values.rate);
+        if (e4 === null) return fail('rate', 'Type a rate such as 20 or 20.5.');
+        fundRow(h, { date: view.values.date, rate_e4: e4 }, 'Rate saved');
+      })];
+  }
+
+  /* A new fund is two rows: the holding, then what it holds today and its rate. */
+  function saveFund() {
+    var v = view.values;
+    var name = (v.name || '').trim();
+    var worth = parseAmount(v.value || '');
+    var e4 = rate(v.rate);
+    var cost = (v.cost || '').trim() ? parseAmount(v.cost) : worth;
+    if (!name) return fail('name', 'Give it a name.');
+    if (worth === null) return fail('value', 'Type what is in it. It can be 0.');
+    if (e4 === null) return fail('rate', 'Type a rate such as 20 or 20.5.');
+    if (cost === null) return fail('cost', 'Type a number.');
+    var holdingId = 'ho_' + view.requestId;
+    var rateRequest = view.requestId + '-r';
+    send({ tab: 'Holdings', requestId: view.requestId,
+      input: { type: 'fixed', name: name, opening_qty_e4: 0, opening_cost_pt: cost } }, function () {
+      send({ tab: 'FundRates', requestId: rateRequest,
+        input: { holding_id: holdingId, date: data().today, rate_e4: e4, value_pt: worth } },
+      function () { view = null; ui.toast('Saved'); ui.reload(); });
+    });
+  }
+
   function accounts() { return data().accounts.filter(function (a) { return a.closed !== true && a.kind !== 'credit'; }); }
 
   function trade(mode, h) {
@@ -96,6 +161,7 @@ function buildHoldings(ui) {
   }
 
   function detail(h) {
+    if (h.type === 'fixed') return fundDetail(h);
     var stocks = h.type === 'stocks';
     var now = value(h);
     var nodes = [el('p', 'note', (stocks ? '' : quantity(h.qty_e4) + ' ' + unit(h.type) + ' \u00B7 ') +
@@ -109,7 +175,7 @@ function buildHoldings(ui) {
   }
 
   function tradeForm(h) {
-    var sell = view.mode === 'sell', stocks = h.type === 'stocks';
+    var sell = view.mode === 'sell', stocks = inMoney(h.type);
     var nodes = [];
     if (!stocks) nodes.push(field('How many ' + unit(h.type) + '?', 'quantity', 'text', 'decimal'));
     nodes.push(field(sell ? 'Money you received (EGP)' : 'Money you paid (EGP)', 'amount', 'text', 'decimal'),
@@ -179,6 +245,12 @@ function buildHoldings(ui) {
     var type = view.values.type;
     var nodes = [el('p', 'note muted', 'For what you already have. No money leaves an account.'),
       chips('What', 'type', Object.keys(NAMES).map(function (k) { return [k, NAMES[k]]; }))];
+    if (type === 'fixed') {
+      return nodes.concat([field('Name', 'name', 'text'), field('In it today (EGP)', 'value', 'text', 'decimal'),
+        field('Rate a year, % (after fees and tax)', 'rate', 'text', 'decimal'),
+        field('What you put in (EGP, optional)', 'cost', 'text', 'decimal'), errorNode('form'),
+        button('primary', view.saving ? 'Saving\u2026' : 'Save', saveFund)]);
+    }
     if (type === 'stocks') nodes.push(field('Worth today (EGP)', 'value', 'text', 'decimal'));
     else nodes.push(field('Quantity (' + unit(type) + ')', 'quantity', 'text', 'decimal'));
     nodes.push(field('What it cost you (EGP, optional)', 'cost', 'text', 'decimal'), errorNode('form'),
@@ -198,12 +270,13 @@ function buildHoldings(ui) {
       if (view.mode === 'own') return ownForm();
       var h = find(view.id);
       if (!h) return [el('p', 'muted', 'This is gone.')];
-      return view.mode === 'holding' ? detail(h) : view.mode === 'correct' ? correctForm(h) : tradeForm(h);
+      return view.mode === 'holding' ? detail(h) : view.mode === 'correct' ? correctForm(h)
+        : view.mode === 'balance' ? balanceForm(h) : view.mode === 'rate' ? rateForm(h) : tradeForm(h);
     },
     title: function () {
       if (view.mode === 'own') return 'Add what you own';
       var h = find(view.id);
-      return h ? NAMES[h.type] : 'Investment';
+      return h ? (h.type === 'fixed' ? h.name : NAMES[h.type]) : 'Investment';
     },
     editing: function () {
       if (view && view.mode !== 'own' && !find(view.id)) view = null;

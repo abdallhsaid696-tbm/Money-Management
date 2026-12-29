@@ -301,6 +301,41 @@ function buildSettings(ui) {
     return [el('p', 'note', 'Forget ' + r.shop_text + '? Its next purchase will wait for you to check.'), buttons];
   }
 
+  /* Egypt's days off, for the interest of fixed-income funds. */
+  function holidaysPage() {
+    var card = section('Coming days off');
+    data().holidays.forEach(function (h) {
+      card.appendChild(line(h.name, shortDate(h.date) + (h.off ? '' : ' \u00B7 counted as a working day'), h.off ? 'Remove' : 'Add back', function () {
+        open('holiday', h, {});
+      }));
+    });
+    if (!data().holidays.length) card.appendChild(el('p', 'note muted', 'None listed yet. They arrive with the daily prices.'));
+    var add = button('secondary', 'Add a day off', function () { open('newHoliday', null, { date: data().today, name: '' }); });
+    return [el('p', 'note muted', 'Friday and Saturday are always off. Egypt sometimes moves a holiday, so check before one.'), add, card];
+  }
+
+  function holidayForm() {
+    var h = view.record;
+    var buttons = el('div', 'buttons');
+    buttons.appendChild(button('secondary', 'Keep as it is', function () { view = null; ui.redraw(); }));
+    buttons.appendChild(button(h.off ? 'danger' : 'primary', h.off ? 'Remove' : 'Add back', function () {
+      send('apiSave', { tab: 'Holidays', id: h.id, version: h.version, input: { date: h.date, name: h.name, off: !h.off },
+        requestId: view.requestId }, function () { finish('Saved'); });
+    }));
+    return [el('p', 'note', h.off ? 'Count ' + shortDate(h.date) + ' (' + h.name + ') as a working day?'
+      : 'Count ' + shortDate(h.date) + ' (' + h.name + ') as a day off again?'), errorNode('form'), buttons];
+  }
+
+  function newHolidayForm() {
+    return [field('Date', 'date', 'date'), field('Name', 'name', 'text'), errorNode('form'),
+      button('primary', view.saving ? 'Saving\u2026' : 'Save', function () {
+        var name = (view.values.name || '').trim();
+        if (!name) return fail('name', 'Give it a name.');
+        send('apiSave', { tab: 'Holidays', input: { date: view.values.date, name: name, off: true }, requestId: view.requestId },
+          function () { finish('Saved'); });
+      })];
+  }
+
   function limitForm() {
     return [field('Check purchases above (EGP, empty for no limit)', 'review_limit_pt', 'text', 'decimal'), errorNode('form'),
       button('primary', view.saving ? 'Saving\u2026' : 'Save', function () {
@@ -363,7 +398,7 @@ function buildSettings(ui) {
       })];
   }
 
-  var PAGES = { shops: ['Shops', shopsPage], bills: ['Bills', billsPage], salary: ['Salary and payday', salaryPage],
+  var PAGES = { holidays: ['Holidays', holidaysPage], shops: ['Shops', shopsPage], bills: ['Bills', billsPage], salary: ['Salary and payday', salaryPage],
     categories: ['Categories and budgets', categoriesPage] };
 
   /* The menu: one short line for each section, with what matters now. */
@@ -384,6 +419,7 @@ function buildSettings(ui) {
     monthly.appendChild(item('Salary and payday', 'Day ' + (s.salary_day || '25') +
       (exceptions().length ? ', ' + exceptions().length + (exceptions().length === 1 ? ' exception' : ' exceptions') : ''), go('salary')));
 
+    monthly.appendChild(item('Holidays', 'For fixed-income interest', go('holidays')));
     monthly.appendChild(item('Shops', data().rules.length ? data().rules.length + ' remembered' : 'None yet', go('shops')));
 
     var other = section('Other');
@@ -561,9 +597,9 @@ function buildSettings(ui) {
   }
 
   var FORMS = { salary: payForm, category: categoryForm, exception: exceptionForm, bill: billDetail, billForm: billForm,
-    pay: payBill, zakat: zakatForm, prices: pricesForm, erase: eraseForm, export: exportForm, limit: limitForm, forget: forgetForm, pin: pinForm };
+    pay: payBill, zakat: zakatForm, prices: pricesForm, erase: eraseForm, export: exportForm, limit: limitForm, forget: forgetForm, pin: pinForm, holiday: holidayForm, newHoliday: newHolidayForm };
   var TITLES = { salary: 'Payday and salary', category: 'Category', exception: 'Payday exception', bill: 'Bill',
-    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices', erase: 'Delete all my data', export: 'Export', limit: 'Large purchases', forget: 'Forget shop', pin: 'App lock' };
+    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices', erase: 'Delete all my data', export: 'Export', limit: 'Large purchases', forget: 'Forget shop', pin: 'App lock', holiday: 'Day off', newHoliday: 'Add a day off' };
 
   return {
     build: function () { return view ? FORMS[view.mode]() : page ? PAGES[page][1]() : menu(); },

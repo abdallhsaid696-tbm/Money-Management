@@ -20,7 +20,7 @@ test('manifest is exactly the approved permission set', () => {
     timeZone: 'Africa/Cairo',
     runtimeVersion: 'V8',
     webapp: { executeAs: 'USER_DEPLOYING', access: 'MYSELF' },
-    urlFetchWhitelist: ['https://api.gramaty.app/v1/'],
+    urlFetchWhitelist: ['https://api.gramaty.app/v1/', 'https://calendar.google.com/calendar/ical/'],
     oauthScopes: [
       'https://www.googleapis.com/auth/userinfo.email',
       'https://www.googleapis.com/auth/spreadsheets.currentonly',

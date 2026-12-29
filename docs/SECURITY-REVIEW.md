@@ -275,3 +275,7 @@ Limits: it locks the app, not the Sheet or Drive in the Google account. The edit
 
 
 Changed the same day for speed: `apiUnlock` returns the figures together with the session, only when the PIN is right. The phone remembers that a PIN is set (a yes or no, not the PIN) to show the pad at once; the server still decides.
+
+Fixed-income funds, 29 December: one more outside address, `https://calendar.google.com/calendar/ical/`, added with the Owner's yes, for Egypt's holidays. The request holds nothing about the Owner; only dates and short names are read from the reply (P5). No new permission. New tabs `FundRates` and `Holidays`.
+
+One-off import of the Owner's earlier budget, 29 December: public editor functions `previewOldBudget`, `importOldBudget`, `removeOldBudget` (Owner check). They read extra tabs the Owner adds to this Sheet; replies and logs hold counts and dates only. No permission added.

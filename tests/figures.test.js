@@ -8,7 +8,7 @@ const vm = require('vm');
 const at = (...p) => path.join(__dirname, '..', ...p);
 const core = {};
 vm.createContext(core);
-for (const f of ['balances.js', 'cycle.js', 'figures.js', 'insights.js']) vm.runInContext(fs.readFileSync(at('src/server/core', f), 'utf8'), core);
+for (const f of ['balances.js', 'funds.js', 'cycle.js', 'figures.js', 'insights.js']) vm.runInContext(fs.readFileSync(at('src/server/core', f), 'utf8'), core);
 
 /* The design's own invented sample data, turned into this app's records. */
 function sample() {

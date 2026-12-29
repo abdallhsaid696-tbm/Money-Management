@@ -279,3 +279,7 @@ The prototype is a demo. These would give wrong results in the real app:
 | Q3 | Import the 2026 spreadsheet history? | No; start fresh with opening balances |
 | Q4 | Which gold price: buy or sell? | Buy-back price, what a shop would pay |
 | Q5 | Sample bank messages, with numbers and names changed | Needed before M5 |
+
+## Added 29 December: fixed-income funds (Owner's decisions)
+
+An investment that earns interest, such as a savings "cloud". Interest is the yearly rate (after fees and tax) / 365, added each Egyptian working day on the whole amount; a working day also pays for the days off after it. Friday, Saturday and holidays are off. Money added earns from the next working day; money taken out stops the same day. A rate has a start date; the balance can be corrected. Interest raises the investment and net worth, not income. Holidays come from Google's public calendar and can be removed or added in Settings.

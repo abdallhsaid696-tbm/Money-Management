@@ -20,7 +20,7 @@ function load() {
     Utilities: { formatDate: () => '2026-12-29' }
   };
   vm.createContext(s);
-  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/cycle.js', 'core/figures.js', 'core/insights.js', 'core/bank.js', 'review-api.js', 'access.js', 'lock-api.js',
+  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/funds.js', 'core/holidays.js', 'core/cycle.js', 'core/figures.js', 'core/insights.js', 'core/bank.js', 'review-api.js', 'access.js', 'lock-api.js',
     'data/setup.js', 'data/store.js', 'data/log.js', 'api.js', 'setup-api.js', 'entry-api.js', 'bills-api.js', 'loans-api.js', 'prices-api.js'];
   vm.runInContext(files.map(read).join('\n'), s);
   s.setupSheet();

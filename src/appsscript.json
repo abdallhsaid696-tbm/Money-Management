@@ -5,7 +5,7 @@
     "executeAs": "USER_DEPLOYING",
     "access": "MYSELF"
   },
-  "urlFetchWhitelist": ["https://api.gramaty.app/v1/"],
+  "urlFetchWhitelist": ["https://api.gramaty.app/v1/", "https://calendar.google.com/calendar/ical/"],
   "oauthScopes": [
     "https://www.googleapis.com/auth/userinfo.email",
     "https://www.googleapis.com/auth/spreadsheets.currentonly",

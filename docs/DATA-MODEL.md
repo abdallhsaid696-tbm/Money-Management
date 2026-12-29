@@ -32,13 +32,15 @@ Common columns are not repeated below.
 | Installments | item, card_account_id, monthly_pt, months, paid_before, due_day, start_cycle, closed |
 | People | name (a nickname is fine, D5), closed |
 | Loans | person_id, direction (owed_to_me, i_owe), due_date, opening_pt, closed |
-| Holdings | type (gold24, gold21, gold18, usd, eur, stocks), name, opening_qty_e4, opening_cost_pt, manual_value_pt, closed |
+| Holdings | type (gold24, gold21, gold18, usd, eur, stocks, fixed), name, opening_qty_e4, opening_cost_pt, manual_value_pt, closed |
 | Assets | name, value_pt, closed |
 | Goals | name, target_pt, link_type (account, holding), link_id, closed |
 | Rules | shop_text, category_id |
 | Review | message_id, fingerprint, fingerprint_version, message_text, received, reason, status (pending, automatic, confirmed, ignored), decided_at, guess_amount_pt, guess_shop, guess_date, guess_last4, guess_account_id, guess_category_id, transaction_id |
 | PaydayExceptions | cycle, date |
 | BillSkips | bill_id, cycle |
+| FundRates | holding_id, date, rate_e4, value_pt |
+| Holidays | date, name, off |
 | Prices | date, g24_pt, g21_pt, g18_pt, usd_e4, eur_e4, source |
 | Settings | key, value |
 | Log | time, action, record_type, record_id, result |

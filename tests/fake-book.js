@@ -28,6 +28,9 @@ function fakeBook() {
   return {
     tabs,
     getId: () => 'sheet',
+    getSpreadsheetTimeZone: () => 'Africa/Cairo',
+    getSheets: () => [...tabs].map(([name, s]) => Object.assign(s, { getName: () => name,
+      getDataRange: () => s.getRange(1, 1, s.rows.length, Math.max(1, ...s.rows.map((r) => r.length))) })),
     getSheetByName: (name) => tabs.get(name) || null,
     insertSheet: (name) => { tabs.set(name, sheet()); return tabs.get(name); },
     deleteSheet: (s) => { for (const [name, t] of tabs) if (t === s) tabs.delete(name); }

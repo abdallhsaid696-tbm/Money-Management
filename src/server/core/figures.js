@@ -106,6 +106,7 @@ function budget_(categories, spent) {
  * held is the holding's line from ledger_.
  */
 function holdingValue_(holding, held, price) {
+  if (holding.type === 'fixed') return Math.max(0, held.value);
   if (holding.type === 'stocks') return Math.max(0, held.value === null ? held.cost : held.value);
   var qty = held.qty;
   if (qty <= 0) return 0;
@@ -139,7 +140,7 @@ function savingsRate_(income, spending) {
 
 function moneyFigures_(data, today) {
   var transactions = live_(data.Transactions);
-  var ledger = ledger_(data);
+  var ledger = ledger_(Object.assign({}, data, { Today: today }));
   var cycle = cycleAt_(today, Number(data.Settings.salary_day), data.PaydayExceptions);
   var accounts = data.Accounts;
   var cards = accounts.filter(function (a) { return a.kind === 'credit'; });

@@ -6,6 +6,9 @@
  * data = { Accounts, Loans, Holdings, Transactions }: arrays of records.
  * A card balance is what is owed.
  *
+ * Fixed-income funds grow by interest, worked out in funds.js up to data.Today,
+ * or to the last entry when no day is given.
+ *
  * Stocks have no quantity. Their value is what the Owner last typed, plus money
  * added and minus money withdrawn since then; until one is typed, it is the cost.
  */
@@ -19,6 +22,10 @@ function ledger_(data) {
   data.Accounts.forEach(function (a) { kind[a.id] = a.kind; result.accounts[a.id] = a.opening_pt || 0; });
   data.Loans.forEach(function (l) { result.loans[l.id] = l.opening_pt || 0; });
   data.Holdings.forEach(function (h) {
+    if (h.type === 'fixed') {
+      result.holdings[h.id] = fundLine_(h, live_(data.Transactions), data.FundRates, data.Holidays, data.Today);
+      return;
+    }
     var typed = h.type === 'stocks' && typeof h.manual_value_pt === 'number';
     var line = result.holdings[h.id] = { type: h.type, qty: h.opening_qty_e4 || 0, cost: h.opening_cost_pt || 0 };
     // over: money withdrawn beyond the cost of stocks that have no typed value.
@@ -42,7 +49,7 @@ function ledger_(data) {
       result.loans[t.loan_id] += t.type === 'lend' || t.type === 'borrow' ? t.amount_pt : -t.amount_pt;
     }
     var h = t.holding_id && result.holdings[t.holding_id];
-    if (!h) return;
+    if (!h || h.type === 'fixed') return;
     var stocks = h.type === 'stocks';
     var afterValue = stocks && h.value !== null && t.created > h.since;
     if (t.type === 'buy') {
@@ -141,7 +148,7 @@ function moneyProblems_(data, tab, before, after) {
 
   next.Holdings.forEach(function (h) {
     // Stocks are held in money: their typed value, or their cost when none is typed.
-    function held(x) { return !x ? 0 : h.type !== 'stocks' ? x.qty : x.value === null ? x.cost - x.over : x.value; }
+    function held(x) { return !x ? 0 : h.type === 'fixed' ? x.value : h.type !== 'stocks' ? x.qty : x.value === null ? x.cost - x.over : x.value; }
     var b = held(now.holdings[h.id]);
     var p = held(was.holdings[h.id]);
     if (h.closed === true) {

@@ -34,7 +34,7 @@ function load() {
     } } }
   };
   vm.createContext(s);
-  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/redact.js', 'core/bank.js',
+  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/funds.js', 'core/holidays.js', 'core/redact.js', 'core/bank.js',
     'access.js', 'lock-api.js', 'data/setup.js', 'data/store.js', 'data/log.js', 'data/backup.js', 'api.js', 'mail-api.js'];
   vm.runInContext(files.map((f) => fs.readFileSync(path.join(server, f), 'utf8')).join('\n'), s);
   s.setupSheet();

@@ -7,7 +7,7 @@ const vm = require('vm');
 
 const core = {};
 vm.createContext(core);
-for (const f of ['balances.js', 'cycle.js', 'figures.js', 'insights.js']) {
+for (const f of ['balances.js', 'funds.js', 'cycle.js', 'figures.js', 'insights.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src/server/core', f), 'utf8'), core);
 }
 
