@@ -25,7 +25,7 @@ function buildGate(ui) {
     leaving = setTimeout(function () {
       gate.hidden = true;
       logo.className = 'logo';
-    }, 520);
+    }, 770);
   }
 
   function removePanel() {
@@ -41,7 +41,7 @@ function buildGate(ui) {
     ready.then(function (locked) {
       if (locked) { api.setHasPin(true); return ask(); }
       // long enough to see the logo once, never longer
-      setTimeout(reveal, Math.max(0, 400 - (Date.now() - started)));
+      setTimeout(reveal, Math.max(0, 900 - (Date.now() - started)));
     });
   }
 
@@ -93,7 +93,7 @@ function buildGate(ui) {
     cover();
     clearTimeout(asking);
     if (panel) return;
-    var wait = 300 - (Date.now() - started); // the logo is seen alone first
+    var wait = 850 - (Date.now() - started); // the logo is seen alone first
     if (wait > 0) { asking = setTimeout(ask, wait); return; }
     pin = '';
     busy = false;

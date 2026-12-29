@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0069 · T-079 · Set the launch to a middle pace
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 22:20
+- Commit: latest
+- Created: none
+- Updated: `src/client/lock.html`, `src/client/styles.html`
+- Deleted: none
+
 ## C-0068 · T-078 · Make the launch faster and lighter and drop the Face ID test
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 22:15
-- Commit: latest
+- Commit: `b59edea`
 - Created: none
 - Updated: `docs/SECURITY-REVIEW.md`, `src/client/app.html`, `src/client/index.html`, `src/client/lock.html`, `src/client/settings.html`, `src/client/styles.html`, `src/server/lock-api.js`, `tasks/M6-PLAN.md`, `tests/lock.test.js`
 - Deleted: `src/client/faceid.html`
