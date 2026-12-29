@@ -8,7 +8,7 @@
  * properties. There is on purpose no function for that: the page could call it.
  */
 var PIN_TRIES_ = 5;
-var PIN_WAIT_MS_ = 15 * 60 * 1000;
+var PIN_WAIT_MS_ = 2 * 60 * 1000;
 var SESSION_SECONDS_ = 30 * 60; // renewed by each call
 var UNLOCKED_ = false; // for this one run only
 

@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0070 · T-080 · Wait 2 minutes after 5 wrong PINs
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 22:23
+- Commit: latest
+- Created: none
+- Updated: `docs/SECURITY-REVIEW.md`, `src/client/lock.html`, `src/client/settings.html`, `src/server/lock-api.js`
+- Deleted: none
+
 ## C-0069 · T-079 · Set the launch to a middle pace
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 22:20
-- Commit: latest
+- Commit: `12759bb`
 - Created: none
 - Updated: `src/client/lock.html`, `src/client/styles.html`
 - Deleted: none
