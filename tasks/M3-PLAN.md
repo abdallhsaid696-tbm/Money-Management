@@ -38,3 +38,5 @@ The main chat does the work; the Owner reviews each step before it is pushed. Sc
 - Step 6 built: loans on Money with repayments, due dates, overdue marks and old loans that move no money.
 - Step 6 pushed; the Owner checked it on his iPhone.
 - Step 7 built: Home, and typed gold and currency prices in Settings. The app opens on Home.
+- Step 7 pushed; the Owner checked it on his iPhone.
+- Step 8 built: payday checklist on Home.

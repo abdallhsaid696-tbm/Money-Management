@@ -34,6 +34,7 @@ function installmentState_(item, transactions, cycle) {
   return {
     id: item.id,
     left: left,
+    paid_now: paidNow,
     remaining_pt: left * item.monthly_pt,
     due_pt: left > 0 && !paidNow && item.start_cycle <= cycle ? item.monthly_pt : 0
   };
@@ -51,6 +52,28 @@ function cardDue_(card, statements, transactions, owed) {
     return t.type === 'transfer' && t.to_account_id === card.id && t.date >= last.statement_date;
   }), function (t) { return t.amount_pt; });
   return Math.max(0, Math.min(last.amount_pt - paid, owed));
+}
+
+/*
+ * The payday checklist (PRD 6.4). Each step ticks itself from the entries of
+ * this cycle. A step that does not apply (no savings account, no bills) is left out.
+ */
+function checklist_(data, transactions, cycle, unpaid, installments) {
+  function inCycle(t) { return t.date >= cycle.start && t.date <= cycle.end; }
+  var savings = open_(data.Accounts).filter(function (a) { return a.kind === 'savings'; })
+    .map(function (a) { return a.id; });
+  var steps = [{ id: 'salary', done: transactions.some(function (t) {
+    return t.type === 'income' && t.is_salary === true && inCycle(t);
+  }) }];
+  if (savings.length) {
+    steps.push({ id: 'savings', done: transactions.some(function (t) {
+      return t.type === 'transfer' && savings.indexOf(t.to_account_id) >= 0 && inCycle(t);
+    }) });
+  }
+  var waiting = unpaid.length + installments.filter(function (i) { return i.due_pt > 0; }).length;
+  var all = open_(data.Bills).length + installments.filter(function (i) { return i.due_pt > 0 || i.paid_now; }).length;
+  if (all) steps.push({ id: 'bills', done: waiting === 0, unpaid: waiting });
+  return steps;
 }
 
 function loansOpen_(loans, ledger, direction) {
@@ -148,6 +171,8 @@ function moneyFigures_(data, today) {
 
   return {
     cycle: cycle,
+    payday_reason: paydayReason_(cycle.cycle, Number(data.Settings.salary_day) || 25, data.PaydayExceptions),
+    checklist: checklist_(data, transactions, cycle, bills, installments),
     cash_debit_pt: cash,
     unpaid_bills_pt: billsDue,
     cards_due_pt: cardsDue,

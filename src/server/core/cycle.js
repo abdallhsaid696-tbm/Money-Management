@@ -26,6 +26,16 @@ function paydayOf_(cycle, salaryDay, exceptions) {
   return dayText_(day - (weekday === 5 ? 1 : weekday === 6 ? 2 : 0));
 }
 
+/* Why a cycle's payday is not the usual day: 'exception', 'friday', 'saturday' or ''. */
+function paydayReason_(cycle, salaryDay, exceptions) {
+  if ((exceptions || []).some(function (e) { return e.cycle === cycle; })) return 'exception';
+  var usual = paydayOf_(cycle, salaryDay, []);
+  var month = salaryDay > 15 ? addMonths_(cycle, -1) : cycle;
+  var length = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+  var moved = dayNumber_(month + '-' + (100 + Math.min(salaryDay, length)).toString().slice(1)) - dayNumber_(usual);
+  return moved === 1 ? 'friday' : moved === 2 ? 'saturday' : '';
+}
+
 /*
  * The cycle that holds today: {cycle, start, end, next_payday, days_left}.
  * It runs from its payday to the day before the next one; days_left is at least 1.
@@ -59,4 +69,4 @@ function dueDate_(day, start, end) {
   return end;
 }
 
-if (typeof module !== 'undefined') { module.exports = { paydayOf_: paydayOf_, dueDate_: dueDate_, cycleAt_: cycleAt_, addMonths_: addMonths_ }; }
+if (typeof module !== 'undefined') { module.exports = { paydayOf_: paydayOf_, dueDate_: dueDate_, paydayReason_: paydayReason_, cycleAt_: cycleAt_, addMonths_: addMonths_ }; }

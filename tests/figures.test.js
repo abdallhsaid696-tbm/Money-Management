@@ -111,3 +111,22 @@ test('card due: only payments since the statement count, also after a new cycle 
   assert.strictEqual(due('2026-12-23'), 0);
   assert.strictEqual(due('2026-12-27'), 0);
 });
+
+test('the payday checklist ticks itself and gives the real reason for the date', () => {
+  const data = sample();
+  data.Transactions = data.Transactions.filter((t) => t.date < '2026-12-24');
+  data.Accounts.forEach((a) => { if (a.id === 'save') a.closed = false; });
+  const steps = () => Array.from(core.moneyFigures_(data, '2026-12-27').checklist, (s) => [s.id, s.done]);
+  assert.strictEqual(core.moneyFigures_(data, '2026-12-27').payday_reason, 'friday');
+  assert.deepStrictEqual(steps(), [['salary', false], ['savings', false], ['bills', false]]);
+  const add = (extra) => data.Transactions.push(Object.assign(
+    { id: 'k' + data.Transactions.length, created: '9', date: '2026-12-24', amount_pt: 100, cycle: '2027-01' }, extra));
+  add({ type: 'income', is_salary: true, to_account_id: 'bank' });
+  add({ type: 'transfer', from_account_id: 'bank', to_account_id: 'save' });
+  data.Bills.forEach((b) => add({ type: 'expense', from_account_id: 'bank', category_id: 'Bills', bill_id: b.id }));
+  data.Installments.forEach((i) => add({ type: 'expense', from_account_id: 'visa', category_id: 'Bills', installment_id: i.id }));
+  assert.deepStrictEqual(steps(), [['salary', true], ['savings', true], ['bills', true]]);
+  data.Bills = []; data.Installments = []; data.Accounts = data.Accounts.filter((a) => a.id !== 'save');
+  assert.deepStrictEqual(steps().map((s) => s[0]), ['salary']);
+  assert.strictEqual(core.moneyFigures_(data, '2027-01-26').payday_reason, '');
+});

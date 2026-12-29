@@ -152,11 +152,50 @@ function buildHome(ui) {
     return box;
   }
 
+  var REASONS = { friday: ', because the usual day is a Friday', saturday: ', because the usual day is a Saturday',
+    exception: ', as you set in Settings' };
+
+  function checklist(d) {
+    var f = d.figures, s = d.settings;
+    var done = f.checklist.filter(function (step) { return step.done; }).length;
+    var month = new Date(f.cycle.cycle + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
+    var box = card('Payday checklist', done + ' of ' + f.checklist.length);
+    box.appendChild(el('p', 'note small muted', 'The ' + month + ' cycle started ' + day(f.cycle.start, true) +
+      (REASONS[f.payday_reason] || '') + '.'));
+    var savings = open(d.accounts).filter(function (a) { return a.kind === 'savings'; })[0];
+    var texts = {
+      salary: ['Record salary', s.expected_salary_pt, 'Record', function () {
+        ui.salary(s.expected_salary_pt);
+      }],
+      savings: ['Move money to savings', s.savings_amount_pt, 'Move', function () {
+        ui.save(savings.id, s.savings_amount_pt);
+      }],
+      bills: ['Pay bills and installments', '', '', null]
+    };
+    f.checklist.forEach(function (step) {
+      var text = texts[step.id];
+      var row = el('div', 'row');
+      var words = el('span', 'text');
+      words.appendChild(el('span', 'strong block', (step.done ? '\u2713 ' : '') + text[0]));
+      words.appendChild(el('span', 'small muted block', step.done ? 'Done'
+        : step.id === 'bills' ? step.unpaid + ' still to pay, listed below'
+        : text[1] ? 'Usually ' + egp(Number(text[1])) : 'Not done yet'));
+      row.appendChild(words);
+      if (!step.done && text[3]) {
+        var act = button('pill-button', text[2], text[3]);
+        act.setAttribute('aria-label', text[0]);
+        row.appendChild(act);
+      }
+      box.appendChild(row);
+    });
+    return box;
+  }
+
   return function (d) {
     var buttons = el('div', 'buttons');
     buttons.appendChild(button('primary', '\u2212 Add expense', function () { ui.add('expense'); }));
     buttons.appendChild(button('secondary', '+ Add income', function () { ui.add('income'); }));
-    return reminders(d).concat([hero(d), buttons, due(d), loans(d), budget(d)]).filter(Boolean);
+    return reminders(d).concat([hero(d), buttons, checklist(d), due(d), loans(d), budget(d)]).filter(Boolean);
   };
 }
 </script>

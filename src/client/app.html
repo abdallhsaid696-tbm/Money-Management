@@ -130,7 +130,15 @@
     installment: function (id) { fromHome('money', function () { moneyView.openInstallment(id); }); },
     loan: function (id) { fromHome('money', function () { loansView.open(id); }); },
     payCard: function (id, due) { addScreen.start('transfer', { to: id, amount: String(due / 100) }); go('add'); },
-    add: function (type) { addScreen.start(type); go('add'); }
+    add: function (type) { addScreen.start(type); go('add'); },
+    salary: function (usual) {
+      addScreen.start('income', { salary: true, amount: usual ? String(usual / 100) : '' });
+      go('add');
+    },
+    save: function (accountId, usual) {
+      addScreen.start('transfer', { to: accountId, amount: usual ? String(usual / 100) : '' });
+      go('add');
+    }
   });
   var loansView = buildLoans({
     el: el, call: call, money: money, requestId: requestId, toast: toast,

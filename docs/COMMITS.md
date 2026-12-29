@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0040 · T-050 · Add the payday checklist
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 18:16
+- Commit: latest
+- Created: none
+- Updated: `src/client/app.html`, `src/client/home.html`, `src/server/core/cycle.js`, `src/server/core/figures.js`, `tasks/M3-PLAN.md`, `tests/figures.test.js`
+- Deleted: none
+
 ## C-0039 · T-049 · Add the Home screen and typed prices
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 18:02
-- Commit: latest
+- Commit: `b723b14`
 - Created: `src/client/home.html`, `src/server/prices-api.js`
 - Updated: `docs/SECURITY-REVIEW.md`, `src/client/add.html`, `src/client/app.html`, `src/client/index.html`, `src/client/loans.html`, `src/client/money.html`, `src/client/settings.html`, `src/client/styles.html`, `src/server/api.js`, `src/server/core/figures.js`, `tasks/M3-PLAN.md`, `tests/api.test.js`
 - Deleted: none
