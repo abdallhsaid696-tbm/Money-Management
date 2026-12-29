@@ -18,3 +18,9 @@ Adding, editing and deleting on screen is M2.
 
 ## Owner decision, 29 Dec
 No import of the 2026 spreadsheet (PRD Q3): the app starts fresh with opening balances.
+
+## Progress, 29 Dec
+| Step | State |
+|---|---|
+| 1 to 3 | Done and pushed |
+| 4 | Done. Proven by the Owner in Google: `setupSheet` finished and the web page showed 17 of 17 tabs, so `spreadsheets.currentonly` works in the web app. A second run was not tried in Google (tested with a pretend Sheet only) |

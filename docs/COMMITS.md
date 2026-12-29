@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
-## C-0018 · T-028 · Add safe reading and writing of records
+## C-0019 · T-029 · Record step 4 result
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 16:06
 - Commit: latest
+- Created: none
+- Updated: `tasks/M1-PLAN.md`
+- Deleted: none
+
+## C-0018 · T-028 · Add safe reading and writing of records
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 16:06
+- Commit: `ddc2ee0`
 - Created: `src/server/data/check.js`, `src/server/data/store.js`, `tests/store.test.js`
 - Updated: `docs/SECURITY-REVIEW.md`
 - Deleted: none
