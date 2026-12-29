@@ -21,7 +21,7 @@ function load() {
   };
   vm.createContext(s);
   const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/cycle.js', 'core/figures.js', 'access.js',
-    'data/setup.js', 'data/store.js', 'data/log.js', 'api.js', 'setup-api.js', 'entry-api.js', 'bills-api.js'];
+    'data/setup.js', 'data/store.js', 'data/log.js', 'api.js', 'setup-api.js', 'entry-api.js', 'bills-api.js', 'loans-api.js'];
   vm.runInContext(files.map(read).join('\n'), s);
   s.setupSheet();
   // As google.script.run does, only plain data goes in and out.
@@ -268,4 +268,26 @@ test('an installment cannot be paid for more months than it has', () => {
     paid_before: 3, due_day: 5, start_cycle: data().cycle.cycle }).data;
   const pay = app.call('apiPayInstallment', { installmentId: done.id, requestId: requestId() });
   assert.strictEqual(pay.fields[0].code, 'all_paid');
+});
+
+test('an old loan moves no money, repayments reduce one loan only, never below zero', () => {
+  const { app, bank, data } = ready();
+  const loan = (extra, id = requestId()) => app.call('apiAddLoan',
+    Object.assign({ requestId: id, person_name: 'Friend', direction: 'owed_to_me', amount_pt: 3000 }, extra));
+  assert.strictEqual(loan({}, 'oldloan-000000001').ok, true);
+  loan({}, 'oldloan-000000001'); // a retry
+  loan({ amount_pt: 500, due_date: '2027-01-10' });
+  assert.strictEqual(loan({ person_name: ' ' }).ok, false);
+  assert.strictEqual(loan({ direction: 'other', person_name: 'Else' }).ok, false);
+  let d = data();
+  assert.deepStrictEqual([d.people.length, d.loans.length, d.transactions.length, d.accounts[0].balance_pt], [1, 2, 0, 100000]);
+
+  const first = d.loans[0];
+  const repay = (amount_pt) => app.call('apiSave', { tab: 'Transactions', requestId: requestId(),
+    input: { date: d.today, type: 'repay_in', amount_pt, loan_id: first.id, to_account_id: bank.id } });
+  assert.strictEqual(repay(3001).fields[0].code, 'more_than_owed');
+  assert.strictEqual(repay(1000).ok, true);
+  d = data();
+  assert.deepStrictEqual(d.loans.map((l) => l.remaining_pt), [2000, 500]);
+  assert.strictEqual(d.accounts[0].balance_pt, 101000);
 });

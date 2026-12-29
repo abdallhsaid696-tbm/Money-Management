@@ -98,6 +98,7 @@ function buildMoney(ui) {
     });
     if (!open.length) nodes.push(el('p', 'muted', 'No open accounts.'));
     if (cards().length) nodes.push(installmentList());
+    nodes.push(ui.loans.card());
     return nodes;
   }
 
@@ -378,6 +379,7 @@ function buildMoney(ui) {
 
   return {
     build: function () {
+      if (ui.loans.editing()) return ui.loans.build();
       if (view && view.mode === 'inst' && !installment(view.id)) view = null;
       if (view && view.mode !== 'new' && view.mode.indexOf('inst') !== 0 && !find(view.id)) view = null;
       if (!view) return list();
@@ -386,19 +388,21 @@ function buildMoney(ui) {
       if (view.mode === 'instForm') return installmentForm(installment(view.id));
       return SCREENS[view.mode](find(view.id));
     },
-    editing: function () { return !!view; },
+    editing: function () { return !!view || ui.loans.editing(); },
     title: function () {
+      if (ui.loans.editing()) return ui.loans.title();
       if (!view) return 'Money';
       if (view.mode === 'instForm') return view.id ? 'Edit installment' : 'Add installment';
       if (view.mode === 'inst') return (installment(view.id) || {}).item || 'Installment';
       return TITLES[view.mode] || (find(view.id) || {}).name || 'Account';
     },
     back: function () {
-      if (view && view.mode === 'instForm' && view.id) show('inst', view.id);
+      if (ui.loans.editing()) ui.loans.back();
+      else if (view && view.mode === 'instForm' && view.id) show('inst', view.id);
       else if (view && ['new', 'account', 'inst', 'instForm'].indexOf(view.mode) < 0) show('account', view.id);
       else { view = null; ui.redraw(); }
     },
-    close: function () { view = null; }
+    close: function () { view = null; ui.loans.close(); }
   };
 }
 </script>

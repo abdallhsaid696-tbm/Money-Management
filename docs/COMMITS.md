@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0038 · T-048 · Add loans and repayments
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 17:57
+- Commit: latest
+- Created: `src/client/loans.html`, `src/server/loans-api.js`
+- Updated: `docs/SECURITY-REVIEW.md`, `src/client/app.html`, `src/client/index.html`, `src/client/money.html`, `tasks/M3-PLAN.md`, `tests/api.test.js`
+- Deleted: none
+
 ## C-0037 · T-047 · Add card installments
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 17:53
-- Commit: latest
+- Commit: `5baec94`
 - Created: none
 - Updated: `docs/SECURITY-REVIEW.md`, `src/client/history.html`, `src/client/money.html`, `src/server/api.js`, `src/server/bills-api.js`, `src/server/core/balances.js`, `src/server/core/figures.js`, `src/server/data/store.js`, `tasks/M3-PLAN.md`, `tests/api.test.js`
 - Deleted: none

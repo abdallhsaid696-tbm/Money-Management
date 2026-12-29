@@ -114,7 +114,13 @@
   };
 
   var setup = null;
+  var loansView = buildLoans({
+    el: el, call: call, money: money, requestId: requestId, toast: toast,
+    redraw: function () { render(); }, reload: function () { load(true); },
+    data: function () { return state.data; }
+  });
   var moneyView = buildMoney({
+    loans: loansView,
     el: el, icon: icon, call: call, money: money, requestId: requestId, toast: toast,
     redraw: function () { render(); }, reload: function () { load(true); },
     data: function () { return state.data; },

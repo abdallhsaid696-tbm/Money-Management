@@ -1,0 +1,224 @@
+<script>
+'use strict';
+/* Who owes the Owner and whom the Owner owes: one line for each loan (G4). */
+function buildLoans(ui) {
+  var el = ui.el;
+  var MESSAGES = {
+    more_than_owed: 'This is more than is still owed.', not_enough: 'Not enough money in this account.',
+    range: 'This number is out of range.', date: 'Pick a date.', required: 'Fill this in.',
+    too_long: 'The name is too long.', card_number: 'Do not type a full card number.'
+  };
+  var view = null; // { mode, id, values, errors, saving, requestId }
+
+  function data() { return ui.data(); }
+  function find(id) { return data().loans.filter(function (l) { return l.id === id; })[0]; }
+  function nameOf(loan) {
+    var person = data().people.filter(function (p) { return p.id === loan.person_id; })[0];
+    return person ? person.name : 'Someone';
+  }
+  function show(mode, id, values) {
+    view = { mode: mode, id: id, values: values || {}, errors: {}, saving: false, requestId: ui.requestId() };
+    ui.redraw();
+  }
+  function change(key, value) {
+    view.values[key] = value;
+    view.requestId = ui.requestId();
+    view.errors = {};
+  }
+  function fail(key, message) { view.saving = false; view.errors = {}; view.errors[key] = message; ui.redraw(); }
+
+  function send(name, request, done) {
+    view.saving = true;
+    ui.redraw();
+    ui.call(name, request).then(done, function (failure) {
+      var code = failure.fields && failure.fields[0].code;
+      if (failure.number === 104) return fail('form', 'This loan changed meanwhile. Go back and open it again.');
+      fail('form', MESSAGES[code] || (failure.number ? 'Not saved (error ' + failure.number + ').' : 'No connection. Try again.'));
+    });
+  }
+
+  function button(className, label, onClick) {
+    var b = el('button', className, label);
+    b.type = 'button';
+    b.disabled = !!(view && view.saving);
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function errorNode(key) {
+    var box = el('div', 'small error', view.errors[key] || '');
+    box.setAttribute('role', 'alert');
+    box.hidden = !view.errors[key];
+    if (view.errors[key]) box.setAttribute('aria-invalid', 'true');
+    return box;
+  }
+
+  function field(label, key, type, mode) {
+    var wrap = el('label', 'field');
+    wrap.appendChild(el('span', 'small muted', label));
+    var input = el('input');
+    input.type = type;
+    if (mode) input.inputMode = mode;
+    input.autocomplete = 'off';
+    input.value = view.values[key] || '';
+    input.addEventListener('input', function () { change(key, input.value); });
+    wrap.appendChild(input);
+    wrap.appendChild(errorNode(key));
+    return wrap;
+  }
+
+  function chips(label, key, options) {
+    var box = el('div');
+    box.appendChild(el('div', 'small muted', label));
+    var row = el('div', 'chips');
+    options.forEach(function (o) {
+      var on = view.values[key] === o[0];
+      var chip = button('chip' + (on ? ' on' : ''), (on ? '✓ ' : '') + o[1], function () { change(key, o[0]); ui.redraw(); });
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+      row.appendChild(chip);
+    });
+    box.appendChild(row);
+    return box;
+  }
+
+  function day(date) {
+    return new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB',
+      { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  function status(loan) {
+    if (!loan.due_date) return 'No due date';
+    return (loan.due_date < data().today ? 'Overdue, due ' : 'Due ') + day(loan.due_date);
+  }
+
+  /* The card on the Money screen. Repaid loans are left out. */
+  function card() {
+    var box = el('section', 'card');
+    var head = el('div', 'card-title');
+    head.appendChild(el('h2', '', 'Loans'));
+    head.appendChild(button('link', '+ Add old loan', function () { show('new', '', { direction: 'owed_to_me' }); }));
+    box.appendChild(head);
+    var open = data().loans.filter(function (l) { return l.closed !== true && l.remaining_pt > 0; })
+      .sort(function (a, b) { return (a.due_date || '9999').localeCompare(b.due_date || '9999'); });
+    [['owed_to_me', 'Owes you'], ['i_owe', 'You owe']].forEach(function (side) {
+      var mine = open.filter(function (l) { return l.direction === side[0]; });
+      if (!mine.length) return;
+      box.appendChild(el('div', 'small muted', side[1]));
+      mine.forEach(function (l) {
+        var line = el('button', 'row entry');
+        line.type = 'button';
+        var text = el('span', 'text');
+        text.appendChild(el('span', 'strong block', nameOf(l)));
+        text.appendChild(el('span', 'small muted block', status(l)));
+        line.appendChild(text);
+        line.appendChild(el('span', 'amount', ui.money(l.remaining_pt)));
+        line.addEventListener('click', function () { show('loan', l.id); });
+        box.appendChild(line);
+      });
+    });
+    if (!open.length) box.appendChild(el('p', 'note muted', 'Lend or borrow with the Add button. Use "Add old loan" for one that started earlier.'));
+    return box;
+  }
+
+  function detail(l) {
+    var mine = l.direction === 'owed_to_me';
+    var nodes = [el('p', 'note', (mine ? nameOf(l) + ' owes you ' : 'You owe ' + nameOf(l) + ' ') + ui.money(l.remaining_pt) + ' EGP'),
+      el('p', 'note muted', status(l))];
+    if (l.remaining_pt > 0) {
+      nodes.push(button('primary', mine ? 'Record money received' : 'Record a repayment', function () {
+        var accounts = data().accounts.filter(function (a) { return a.closed !== true && a.kind !== 'credit'; });
+        var first = accounts.filter(function (a) { return a.kind === 'debit'; })[0] || accounts[0];
+        show('repay', l.id, { amount: String(l.remaining_pt / 100), account: first ? first.id : '', date: data().today });
+      }));
+    }
+    nodes.push(button('secondary', 'Edit', function () {
+      show('edit', l.id, { due: l.due_date, opening: String(l.opening_pt / 100) });
+    }));
+    return nodes;
+  }
+
+  function repay(l) {
+    var mine = l.direction === 'owed_to_me';
+    var accounts = data().accounts.filter(function (a) { return a.closed !== true && a.kind !== 'credit'; });
+    return [el('p', 'note muted', ui.money(l.remaining_pt) + ' is still owed. You can record part of it.'),
+      field('Amount (EGP)', 'amount', 'text', 'decimal'),
+      chips(mine ? 'Received into' : 'Paid from', 'account', accounts.map(function (a) { return [a.id, a.name]; })),
+      field('Date', 'date', 'date'), errorNode('form'),
+      button('primary', view.saving ? 'Saving…' : 'Save', function () {
+        var amount = parseAmount(view.values.amount || '');
+        if (!amount) return fail('amount', 'Type an amount above zero.');
+        if (amount > l.remaining_pt) return fail('amount', MESSAGES.more_than_owed);
+        var input = { date: view.values.date, type: mine ? 'repay_in' : 'repay_out', amount_pt: amount, loan_id: l.id };
+        input[mine ? 'to_account_id' : 'from_account_id'] = view.values.account;
+        send('apiSave', { tab: 'Transactions', input: input, requestId: view.requestId }, function (saved) {
+          view = null;
+          ui.toast('Saved', 'Undo', function () {
+            ui.call('apiRemove', { tab: 'Transactions', id: saved.id, version: saved.version, requestId: ui.requestId() })
+              .then(function () { ui.toast('Removed'); ui.reload(); },
+                function (failure) { ui.toast('Not removed (error ' + failure.number + ')'); });
+          });
+          ui.reload();
+        });
+      })];
+  }
+
+  /* Due date for any loan; the amount only for one that started before the app. */
+  function edit(l) {
+    var nodes = [field('Due date (optional)', 'due', 'date')];
+    if (l.opening_pt > 0) {
+      nodes.push(field('Amount owed when you added it (EGP)', 'opening', 'text', 'decimal'),
+        el('p', 'note small muted', 'If you added this loan by mistake, set it to 0.'));
+    } else {
+      nodes.push(el('p', 'note small muted', 'To change the amount, edit the lend or borrow entry in History.'));
+    }
+    nodes.push(errorNode('form'), button('primary', view.saving ? 'Saving…' : 'Save', function () {
+      var opening = l.opening_pt > 0 ? parseAmount(view.values.opening || '') : l.opening_pt;
+      if (opening === null) return fail('opening', 'Type a number.');
+      var input = { person_id: l.person_id, direction: l.direction, opening_pt: opening };
+      if (view.values.due) input.due_date = view.values.due;
+      send('apiSave', { tab: 'Loans', id: l.id, version: l.version, input: input, requestId: view.requestId },
+        function () { view = null; ui.toast('Saved'); ui.reload(); });
+    }));
+    return nodes;
+  }
+
+  function add() {
+    return [chips('Who owes?', 'direction', [['owed_to_me', 'They owe me'], ['i_owe', 'I owe them']]),
+      field('Name', 'name', 'text'), field('Amount still owed (EGP)', 'amount', 'text', 'decimal'),
+      field('Due date (optional)', 'due', 'date'),
+      el('p', 'note small muted', 'No money moves. For money you lend or borrow now, use the Add button.'),
+      errorNode('form'), button('primary', view.saving ? 'Saving…' : 'Save', function () {
+        var v = view.values;
+        var name = (v.name || '').trim();
+        var amount = parseAmount(v.amount || '');
+        if (!name) return fail('name', 'Type a name.');
+        if (!amount) return fail('amount', 'Type an amount above zero.');
+        var request = { requestId: view.requestId, person_name: name, direction: v.direction, amount_pt: amount };
+        if (v.due) request.due_date = v.due;
+        send('apiAddLoan', request, function () { view = null; ui.toast('Saved'); ui.reload(); });
+      })];
+  }
+
+  var SCREENS = { loan: detail, repay: repay, edit: edit };
+  var TITLES = { 'new': 'Add old loan', loan: 'Loan', repay: 'Repayment', edit: 'Edit loan' };
+
+  return {
+    card: card,
+    build: function () {
+      if (view.mode === 'new') return add();
+      var loan = find(view.id);
+      return loan ? SCREENS[view.mode](loan) : [el('p', 'muted', 'This loan is gone.')];
+    },
+    title: function () { return TITLES[view.mode]; },
+    editing: function () {
+      if (view && view.mode !== 'new' && !find(view.id)) view = null;
+      return !!view;
+    },
+    back: function () {
+      if (view.mode === 'repay' || view.mode === 'edit') show('loan', view.id);
+      else { view = null; ui.redraw(); }
+    },
+    close: function () { view = null; }
+  };
+}
+</script>
