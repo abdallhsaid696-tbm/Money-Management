@@ -22,3 +22,5 @@ Done in the main chat, one step at a time. Status: approved by the Owner on 29 D
 - Gaps I4 and I6 fixed after step 1. Waiting for the Owner's check.
 - Step 2 done: the Owner passed all five checks.
 - Step 3: steps written in `docs/M6-SHORTCUT.md`.
+- Step 3 done: the four invented messages passed, both banks could be chosen; the automation is off until step 6.
+- Step 4 started 29 December: one week with invented data.
