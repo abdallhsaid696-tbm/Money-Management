@@ -241,11 +241,11 @@ Run by Jarvis, who also wrote the code. **Not an independent review** (T5 is not
 
 | Line | Result | Proof |
 |---|---|---|
-| Another Google account and a signed-out browser refused | **Owner** (step 2) | |
+| Another Google account and a signed-out browser refused | Pass | Owner's check, 29 Dec |
 | Each server function refused to someone else | Pass | `tests/release.test.js`: every public function, nothing touched |
 | Permissions match the approved list | Pass | `tests/manifest.test.js` |
-| HTML in shop, note, person, message shows as text | Code: pass. Screen: **Owner** (step 2) | `tests/client.test.js`: no HTML is ever built |
-| `=1+1` stays text in Sheet and export | Tests: pass. Real files: **Owner** (step 2) | `tests/store.test.js`, `mail.test.js`, `export.test.js` |
+| HTML in shop, note, person, message shows as text | Pass | `tests/client.test.js`; Owner saw the text shown as typed, 29 Dec |
+| `=1+1` stays text in Sheet and export | Pass | `tests/store.test.js`, `mail.test.js`, `export.test.js`; Owner's check of History, Sheet and export, 29 Dec |
 | Fake email from another sender ignored | Pass | `tests/mail.test.js` |
 | Code message stored nowhere | Pass in the app. The phone filter is step 3 | `tests/mail.test.js`, `redact.test.js` |
 | Same message twice, one entry | Pass | `tests/mail.test.js` |

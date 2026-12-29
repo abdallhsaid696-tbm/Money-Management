@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0065 · T-075 · Record the release checks and add the Shortcut guide
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 21:37
+- Commit: latest
+- Created: `docs/M6-SHORTCUT.md`
+- Updated: `docs/SECURITY-REVIEW.md`, `tasks/M6-PLAN.md`
+- Deleted: none
+
 ## C-0064 · T-074 · Add undo for deletes and a warning when totals do not add up
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 21:36
-- Commit: latest
+- Commit: `a603a83`
 - Created: `tests/totals.test.js`
 - Updated: `docs/SECURITY-REVIEW.md`, `src/client/app.html`, `src/client/home.html`, `src/client/money.html`, `src/client/review.html`, `src/client/settings.html`, `src/server/core/figures.js`, `tasks/M6-PLAN.md`
 - Deleted: none

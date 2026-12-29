@@ -20,3 +20,5 @@ Done in the main chat, one step at a time. Status: approved by the Owner on 29 D
 - From the clean start, `clasp push` changes the real app: push only after tests pass, with a fresh backup.
 - Step 1 done: checklist in `docs/SECURITY-REVIEW.md`.
 - Gaps I4 and I6 fixed after step 1. Waiting for the Owner's check.
+- Step 2 done: the Owner passed all five checks.
+- Step 3: steps written in `docs/M6-SHORTCUT.md`.
