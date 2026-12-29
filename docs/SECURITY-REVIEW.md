@@ -218,12 +218,10 @@ not tested; `docs/M0-SHORTCUT.md` and the Gmail probe are out of scope.
 | Function | Who calls it | Owner check |
 |---|---|---|
 | doGet | The web page | ownerCall_ |
-| apiLoad, apiSave, apiRemove, apiRestore, apiSaveSetting, apiCorrectBalance, apiSetup, apiAddEntry, apiPayBill, apiPayInstallment, apiAddLoan, apiSavePrices, apiDeleteAll, apiCheckSharing, apiFetchPrices |
-| setupReminders, dailyReminder (and the other timer set-ups) | The editor or a timer | ownerCall_ or the trigger id | The web page | ownerCall_ |
-| setupSheet | The Owner, from the editor | ownerCall_ |
-| checkTextSafety | The Owner, from the editor | ownerCall_ |
-| setupMonthlyBackup, checkBackup, restoreLatestBackup | The Owner, from the editor | ownerCall_ |
-| monthlyBackup | Google's monthly timer | The trigger id, otherwise ownerCall_ |
+| apiLoad, apiSave, apiRemove, apiRestore, apiSaveSetting, apiCorrectBalance, apiSetup, apiAddEntry, apiPayBill, apiPayInstallment, apiAddLoan, apiSavePrices, apiDeleteAll, apiCheckSharing, apiFetchPrices, apiConfirmReview, apiIgnoreReview, apiExport | The web page | ownerCall_ |
+| setupSheet, checkTextSafety | The Owner, from the editor | ownerCall_ |
+| setupMonthlyBackup, checkBackup, restoreLatestBackup, setupDailyPrices, setupReminders, setupMailReader | The Owner, from the editor | ownerCall_ |
+| monthlyBackup, dailyPrices, dailyReminder, readBankMail | Google's timer | The trigger id, otherwise ownerCall_ |
 
 Permission added with the Owner's yes: `spreadsheets.currentonly` (only the Sheet the script is attached to).
 
@@ -236,3 +234,36 @@ Added with the Owner's yes in M5 step 4: `script.external_request`, limited by `
 Added with the Owner's yes in M5 step 5: `script.send_mail` (send, not read), for the reminder email to the Owner's own address. The email holds no amounts, balances or people's names.
 
 Added with the Owner's choice in M5 step 6: `gmail.readonly` and the advanced Gmail service. Google lets it read all mail of the account; the code asks only for the label `MM-bank`. It cannot change mail, so the Owner deletes the message emails and the sent copies himself each week (D4). Public functions added: `setupMailReader`, `readBankMail` (Owner or its timer), `apiConfirmReview`, `apiIgnoreReview`, `apiExport` (M5 step 10: CSV files in the Owner's Drive, no new permission).
+
+## M6 step 1: release checklist (SECURITY 13), 29 December
+
+Run by Jarvis, who also wrote the code. **Not an independent review** (T5 is not met, by the Owner's choice). 136 tests, 136 pass.
+
+| Line | Result | Proof |
+|---|---|---|
+| Another Google account and a signed-out browser refused | **Owner** (step 2) | |
+| Each server function refused to someone else | Pass | `tests/release.test.js`: every public function, nothing touched |
+| Permissions match the approved list | Pass | `tests/manifest.test.js` |
+| HTML in shop, note, person, message shows as text | Code: pass. Screen: **Owner** (step 2) | `tests/client.test.js`: no HTML is ever built |
+| `=1+1` stays text in Sheet and export | Tests: pass. Real files: **Owner** (step 2) | `tests/store.test.js`, `mail.test.js`, `export.test.js` |
+| Fake email from another sender ignored | Pass | `tests/mail.test.js` |
+| Code message stored nowhere | Pass in the app. The phone filter is step 3 | `tests/mail.test.js`, `redact.test.js` |
+| Same message twice, one entry | Pass | `tests/mail.test.js` |
+| Two saves at once, double tap | Pass with a pretend lock | `tests/store.test.js` |
+| Wrong price refused | Pass | `tests/backup.test.js` |
+| Logs without amounts, names, message text | Pass | `tests/store.test.js`, `mail.test.js`; server logs hold numbers, counts and ids |
+| A backup restored, totals match | Pass | Owner's full delete and restore, M5 step 1 |
+| Repository and history without secrets or real data | Pass | All commits searched: no keys, tokens, script or Sheet ids, no address in any file, none of the values from the Owner's bank screenshots. The repository is private. Two commits carry the Owner's Gmail address as author |
+| All MUST rules pass | **Not yet** | Below |
+
+### MUST rules not fully met
+| Rule | Gap |
+|---|---|
+| I6 | "Forget" a shop acts on one tap. It, a card statement and an ignored message have no Undo |
+| I4 | Totals are tested, but no warning appears if parts ever failed to add up |
+| M1 | The Shortcut will send by sender, so balances, salary and transfers are emailed too, not only purchases |
+| D4 | Message emails stay until the Owner deletes them |
+| T5 | No separate reviewer |
+
+SHOULD not followed: A2 (main account), K3 is the Owner's habit, B7 met.
+

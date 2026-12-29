@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0063 · T-073 · Run the release checklist
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 21:28
+- Commit: latest
+- Created: `tests/release.test.js`
+- Updated: `docs/SECURITY-REVIEW.md`, `tasks/M6-PLAN.md`
+- Deleted: none
+
 ## C-0062 · T-072 · Add milestone 6 plan
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 21:27
-- Commit: latest
+- Commit: `6929687`
 - Created: `tasks/M6-PLAN.md`
 - Updated: none
 - Deleted: none

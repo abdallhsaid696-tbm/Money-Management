@@ -18,3 +18,4 @@ Done in the main chat, one step at a time. Status: approved by the Owner on 29 D
 - **Real data never comes to this chat** from step 6 on: no screenshots with balances, names or digits. Report problems with invented numbers or with them hidden (the eye button).
 - **Test and real use.** SECURITY C4 asks for a separate Sheet and script for testing. At the clean start this Sheet becomes the real one, so later changes are tried on a second, test copy first. Decide before step 6.
 - From the clean start, `clasp push` changes the real app: push only after tests pass, with a fresh backup.
+- Step 1 done: checklist in `docs/SECURITY-REVIEW.md`.
