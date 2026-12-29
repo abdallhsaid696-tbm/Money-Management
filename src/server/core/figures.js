@@ -29,9 +29,8 @@ function unpaidBills_(bills, transactions, cycle) {
 
 /* Months still to pay on one installment, and whether this cycle's month is paid. */
 function installmentState_(item, transactions, cycle) {
-  var payments = transactions.filter(function (t) { return t.installment_id === item.id; });
-  var left = Math.max(0, item.months - item.paid_before - payments.length);
-  var paidNow = payments.some(function (t) { return t.cycle === cycle; });
+  var left = installmentLeft_(item, transactions);
+  var paidNow = transactions.some(function (t) { return t.installment_id === item.id && t.cycle === cycle; });
   return {
     id: item.id,
     left: left,

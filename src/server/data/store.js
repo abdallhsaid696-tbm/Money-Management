@@ -19,7 +19,7 @@ function idPrefixes_() {
 
 /* Fields that other records depend on, so they never change after creation. */
 function fixedFields_() {
-  return { Accounts: ['kind'], Holdings: ['type'], Loans: ['direction'] };
+  return { Accounts: ['kind'], Holdings: ['type'], Loans: ['direction'], Installments: ['card_account_id'] };
 }
 
 function withLock_(work) {
@@ -81,9 +81,9 @@ function publicRecord_(record) {
 
 /* Refuses a change that would break a limit of PRD 4. */
 function checkMoney_(book, tab, before, after) {
-  if (['Transactions', 'Accounts', 'Loans', 'Holdings', 'People'].indexOf(tab) < 0) return;
+  if (['Transactions', 'Accounts', 'Loans', 'Holdings', 'People', 'Installments'].indexOf(tab) < 0) return;
   var data = {};
-  ['Accounts', 'Loans', 'Holdings', 'Transactions'].forEach(function (name) { data[name] = readRecords_(book, name); });
+  ['Accounts', 'Loans', 'Holdings', 'Transactions', 'Installments'].forEach(function (name) { data[name] = readRecords_(book, name); });
   var problems = moneyProblems_(data, tab, before, after);
   if (problems.length) throw appError_(ERRORS_.REFUSED, problems);
 }

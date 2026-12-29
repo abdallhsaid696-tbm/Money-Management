@@ -52,6 +52,23 @@ function ledger_(data) {
   return result;
 }
 
+/* Months still to pay on one installment. One place for this rule. */
+function installmentLeft_(item, transactions) {
+  var paid = live_(transactions).filter(function (t) { return t.installment_id === item.id; }).length;
+  return Math.max(0, item.months - item.paid_before - paid);
+}
+
+/*
+ * What the bank has already taken from a card for installments that are not yet
+ * billed. It uses up the card limit but is not in the app's card balance.
+ */
+function unbilled_(data, cardId) {
+  return (data.Installments || []).reduce(function (total, i) {
+    if (i.card_account_id !== cardId || i.closed === true) return total;
+    return total + installmentLeft_(i, data.Transactions) * i.monthly_pt;
+  }, 0);
+}
+
 /**
  * What a change would break. A limit is refused only when the change makes it
  * worse, so a wrong state can always be put right.
@@ -83,9 +100,12 @@ function moneyProblems_(data, tab, before, after) {
     var b = now.accounts[a.id];
     var p = a.id in was.accounts ? was.accounts[a.id] : 0;
     if (a.closed === true) {
-      if (b !== 0 && (b !== p || !closedBefore_(data.Accounts, a.id))) add('amount_pt', 'not_empty');
+      if ((b !== 0 || unbilled_(next, a.id) > 0) && (b !== p || !closedBefore_(data.Accounts, a.id))) {
+        add('amount_pt', 'not_empty');
+      }
     } else if (a.kind === 'credit') {
-      if (b > a.limit_pt && b > p) add('amount_pt', 'over_limit');
+      var used = b + unbilled_(next, a.id);
+      if (used > a.limit_pt && used > p + unbilled_(data, a.id)) add('amount_pt', 'over_limit');
       // Paying a card more than is owed. A refund may leave the card in credit.
       if (b < 0 && b < p && tab === 'Transactions' && after && !after.deleted_at &&
           after.type === 'transfer' && after.to_account_id === a.id) add('amount_pt', 'more_than_owed');
@@ -112,6 +132,13 @@ function moneyProblems_(data, tab, before, after) {
     } else if (b < 0 && b < p) {
       add('qty_e4', 'more_than_held');
     }
+  });
+
+  (next.Installments || []).forEach(function (i) {
+    var recorded = live_(next.Transactions).filter(function (t) { return t.installment_id === i.id; }).length;
+    var before = live_(data.Transactions).filter(function (t) { return t.installment_id === i.id; }).length;
+    var changed = tab === 'Installments' && after && after.id === i.id;
+    if (i.paid_before + recorded > i.months && (recorded > before || changed)) add('months', 'all_paid');
   });
 
   if (tab === 'People' && after && after.closed === true &&

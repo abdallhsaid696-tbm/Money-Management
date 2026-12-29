@@ -32,3 +32,5 @@ The main chat does the work; the Owner reviews each step before it is pushed. Sc
 - 29 Dec, Owner: card amount due counts payments since the last statement date, not "this cycle". PRD 5 updated.
 - Step 4 built: bills in Settings, with Pay. A bill or installment can be paid once per cycle.
 - 29 Dec, Owner asked for clearer Settings: it is now a short menu that opens one section at a time.
+- Step 4 pushed; the Owner paid a bill on his iPhone.
+- Step 5 built: installments on Money, free limit allows for them, and a statement records the month's installments. "Correct balance" on a card now asks for the bank's figure (DATA-MODEL).

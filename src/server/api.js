@@ -13,7 +13,7 @@ function apiSave(request) {
   return ownerCall_(function () {
     var r = only_(request, ['tab', 'input', 'requestId', 'id', 'version']);
     var saved = r.id === undefined
-      ? createRecord_(r.tab, r.input, r.requestId)
+      ? (r.tab === 'CardStatements' ? addStatement_(r.input, r.requestId) : createRecord_(r.tab, r.input, r.requestId))
       : updateRecord_(r.tab, r.id, r.version, r.input, r.requestId);
     return forPage_(saved);
   });
@@ -55,10 +55,13 @@ function apiCorrectBalance(request) {
       var accounts = readRecords_(book, 'Accounts');
       var account = accounts.filter(function (a) { return a.id === r.accountId && a.closed !== true; })[0];
       if (!account) refuse_('accountId', 'missing_record');
-      var now = ledger_({
-        Accounts: accounts, Loans: [], Holdings: [], Transactions: readRecords_(book, 'Transactions')
-      }).accounts[account.id];
-      var difference = r.balance_pt - now;
+      var data = {
+        Accounts: accounts, Loans: [], Holdings: [], Transactions: readRecords_(book, 'Transactions'),
+        Installments: readRecords_(book, 'Installments')
+      };
+      var target = r.balance_pt - (account.kind === 'credit' ? unbilled_(data, account.id) : 0);
+      if (target < 0) refuse_('balance_pt', 'below_installments');
+      var difference = target - ledger_(data).accounts[account.id];
       if (difference === 0) return { changed: false };
       var adds = account.kind === 'credit' ? difference < 0 : difference > 0; // money goes in
       var input = { date: today_(), type: 'correction', amount_pt: Math.abs(difference) };
@@ -92,7 +95,7 @@ function forPage_(record) {
 
 function loadAll_(book) {
   var data = {};
-  ['Accounts', 'CardStatements', 'Categories', 'PaydayExceptions', 'Bills', 'People', 'Loans', 'Holdings', 'Transactions'].forEach(function (tab) {
+  ['Accounts', 'CardStatements', 'Categories', 'PaydayExceptions', 'Bills', 'Installments', 'People', 'Loans', 'Holdings', 'Transactions'].forEach(function (tab) {
     data[tab] = readRecords_(book, tab);
   });
   var ledger = ledger_(data);
@@ -113,7 +116,15 @@ function loadAll_(book) {
       return { paid: paid, due_date: dueDate_(b.due_day, cycle.start, cycle.end) };
     }),
     settings: settings,
-    accounts: list('Accounts', function (a) { return { balance_pt: ledger.accounts[a.id] }; }),
+    accounts: list('Accounts', function (a) {
+      return { balance_pt: ledger.accounts[a.id], unbilled_pt: unbilled_(data, a.id) };
+    }),
+    installments: list('Installments', function (i) {
+      var state = installmentState_(i, live_(data.Transactions), cycle.cycle);
+      var card = data.Accounts.filter(function (a) { return a.id === i.card_account_id; })[0];
+      return { left: state.left, remaining_pt: state.remaining_pt, due_pt: state.due_pt,
+        due_date: dueDate_(i.due_day, cycle.start, cycle.end), card_name: card ? card.name : '' };
+    }),
     statements: list('CardStatements'),
     categories: list('Categories'),
     exceptions: list('PaydayExceptions'),

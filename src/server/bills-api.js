@@ -24,3 +24,51 @@ function currentCycle_(book, today) {
   var day = readRecords_(book, 'Settings').filter(function (s) { return s.key === 'salary_day'; })[0];
   return cycleAt_(today, day ? Number(day.value) : 25, readRecords_(book, 'PaydayExceptions'));
 }
+
+/* This month's part of an installment: an expense from its card, under Bills. */
+function apiPayInstallment(request) {
+  return ownerCall_(function () {
+    var r = only_(request, ['installmentId', 'requestId']);
+    checkRequest_('Transactions', r.requestId);
+    return withLock_(function (book) {
+      var item = readRecords_(book, 'Installments')
+        .filter(function (i) { return i.id === r.installmentId && i.closed !== true; })[0];
+      if (!item) refuse_('installmentId', 'missing_record');
+      var today = today_();
+      var cycle = currentCycle_(book, today).cycle;
+      if (item.start_cycle > cycle) refuse_('installmentId', 'not_started');
+      return forPage_(recordInstallment_(book, item, today, cycle, r.requestId));
+    });
+  });
+}
+
+function recordInstallment_(book, item, date, cycle, requestId) {
+  var category = readRecords_(book, 'Categories').filter(function (c) { return c.system === true; })[0];
+  if (!category) refuse_('category_id', 'missing_record');
+  return createInBook_(book, 'Transactions', {
+    date: date, type: 'expense', amount_pt: item.monthly_pt, from_account_id: item.card_account_id,
+    category_id: category.id, title: item.item, installment_id: item.id, cycle: cycle
+  }, requestId);
+}
+
+/*
+ * A card statement already holds that month's installments, so entering it
+ * records them; the same amount is then never counted twice.
+ */
+function addStatement_(input, requestId) {
+  checkRequest_('CardStatements', requestId);
+  return withLock_(function (book) {
+    var statement = createInBook_(book, 'CardStatements', input, requestId);
+    var cycle = currentCycle_(book, statement.statement_date).cycle;
+    var number = 0;
+    readRecords_(book, 'Installments').forEach(function (item) {
+      if (item.card_account_id !== statement.account_id || item.closed === true || item.start_cycle > cycle) return;
+      var transactions = readRecords_(book, 'Transactions');
+      var done = transactions.some(function (t) { return !t.deleted_at && t.installment_id === item.id && t.cycle === cycle; });
+      if (done || !installmentLeft_(item, transactions)) return;
+      number += 1;
+      recordInstallment_(book, item, statement.statement_date, cycle, requestId + '-' + number);
+    });
+    return statement;
+  });
+}

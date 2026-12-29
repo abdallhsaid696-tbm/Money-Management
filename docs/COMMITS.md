@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0037 · T-047 · Add card installments
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 17:53
+- Commit: latest
+- Created: none
+- Updated: `docs/SECURITY-REVIEW.md`, `src/client/history.html`, `src/client/money.html`, `src/server/api.js`, `src/server/bills-api.js`, `src/server/core/balances.js`, `src/server/core/figures.js`, `src/server/data/store.js`, `tasks/M3-PLAN.md`, `tests/api.test.js`
+- Deleted: none
+
 ## C-0036 · T-046 · Add bills and turn Settings into a menu
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 17:49
-- Commit: latest
+- Commit: `488f1ce`
 - Created: `src/server/bills-api.js`
 - Updated: `docs/SECURITY-REVIEW.md`, `src/client/app.html`, `src/client/history.html`, `src/client/settings.html`, `src/server/api.js`, `src/server/core/balances.js`, `src/server/core/cycle.js`, `tasks/M3-PLAN.md`, `tests/api.test.js`, `tests/cycle.test.js`
 - Deleted: none

@@ -20,7 +20,7 @@ function load() {
     Utilities: { formatDate: () => '2026-12-29' }
   };
   vm.createContext(s);
-  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/cycle.js', 'access.js',
+  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/cycle.js', 'core/figures.js', 'access.js',
     'data/setup.js', 'data/store.js', 'data/log.js', 'api.js', 'setup-api.js', 'entry-api.js', 'bills-api.js'];
   vm.runInContext(files.map(read).join('\n'), s);
   s.setupSheet();
@@ -231,4 +231,41 @@ test('a bill is paid once per cycle, as an expense under Bills', () => {
   pay();
   const back = app.call('apiRestore', { tab: 'Transactions', id: gone.id, version: gone.version, requestId: requestId() });
   assert.strictEqual(back.fields[0].code, 'already_paid');
+});
+
+test('installments use the card limit, move to the card month by month, and are never counted twice', () => {
+  const { app, data } = ready();
+  const card = add(app, 'Accounts', account('credit', { opening_pt: 0, limit_pt: 10000, due_day: 1 })).data;
+  const cycle = data().cycle.cycle;
+  const item = (extra) => add(app, 'Installments', Object.assign(
+    { item: 'Fridge', card_account_id: card.id, monthly_pt: 1000, months: 6, paid_before: 0, due_day: 5, start_cycle: cycle }, extra));
+  assert.strictEqual(item({ monthly_pt: 2000 }).fields[0].code, 'over_limit'); // 12,000 on a 10,000 limit
+  const fridge = item().data;
+  const shown = () => data().accounts.find((a) => a.id === card.id);
+  assert.deepStrictEqual([shown().balance_pt, shown().unbilled_pt], [0, 6000]);
+  assert.strictEqual(app.call('apiRemove', { tab: 'Accounts', id: card.id, version: 1, requestId: requestId() }).fields[0].code, 'not_empty');
+
+  // A statement records this month once; paying by hand afterwards is refused.
+  const statement = (id) => app.call('apiSave',
+    { tab: 'CardStatements', input: { account_id: card.id, statement_date: data().today, amount_pt: 1000 }, requestId: id });
+  statement('statement-00000001');
+  statement('statement-00000001');
+  assert.deepStrictEqual([shown().balance_pt, shown().unbilled_pt, data().transactions.length], [1000, 5000, 1]);
+  const pay = app.call('apiPayInstallment', { installmentId: fridge.id, requestId: requestId() });
+  assert.strictEqual(pay.fields[0].code, 'already_paid');
+
+  // The bank's figure includes what is not billed yet.
+  app.call('apiCorrectBalance', { accountId: card.id, balance_pt: 7000, requestId: requestId() });
+  assert.strictEqual(shown().balance_pt, 2000);
+  const low = app.call('apiCorrectBalance', { accountId: card.id, balance_pt: 4000, requestId: requestId() });
+  assert.strictEqual(low.fields[0].code, 'below_installments');
+});
+
+test('an installment cannot be paid for more months than it has', () => {
+  const { app, data } = ready();
+  const card = add(app, 'Accounts', account('credit', { opening_pt: 0, limit_pt: 10000, due_day: 1 })).data;
+  const done = add(app, 'Installments', { item: 'Phone', card_account_id: card.id, monthly_pt: 100, months: 3,
+    paid_before: 3, due_day: 5, start_cycle: data().cycle.cycle }).data;
+  const pay = app.call('apiPayInstallment', { installmentId: done.id, requestId: requestId() });
+  assert.strictEqual(pay.fields[0].code, 'all_paid');
 });
