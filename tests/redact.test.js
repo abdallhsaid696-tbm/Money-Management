@@ -240,14 +240,13 @@ test('whitespace-only input fingerprints as SHA-256 of the empty string', () => 
   }
 });
 
-// KNOWN GAPS, reported under T-019. Marked todo so they are run and shown
-// without failing the suite. Remove `todo` when redact.js is fixed.
-test('OTP found despite other invisible characters', { todo: 'bug: not stripped' }, () => {
+// Gaps reported under T-019, closed in M5 step 6.
+test('OTP found despite other invisible characters', () => {
   for (const mark of ['\u00AD', '\u2060', '\u202B', '\u2066', '\u061C', '\u034F']) {
     assert.strictEqual(summarise(`your O${mark}TP`).hasOtpWord, true, JSON.stringify(mark));
   }
 });
 
-test('OTP phrase separated only by zero-width spaces is found', { todo: 'bug: words get joined' }, () => {
+test('OTP phrase separated only by zero-width spaces is found', () => {
   assert.strictEqual(summarise('one\u200Btime\u200Bpassword').hasOtpWord, true);
 });

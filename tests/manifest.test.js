@@ -6,6 +6,7 @@
 // He approved drive.metadata.readonly for the sharing check (M5 step 2).
 // He approved script.external_request, limited to the gold price address (step 4).
 // He approved script.send_mail for the reminder email (step 5).
+// He chose gmail.readonly to read bank messages (step 6).
 // Any change needs his yes and a review first, then this test.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -27,10 +28,12 @@ test('manifest is exactly the approved permission set', () => {
       'https://www.googleapis.com/auth/drive.metadata.readonly',
       'https://www.googleapis.com/auth/script.external_request',
       'https://www.googleapis.com/auth/script.send_mail',
+      'https://www.googleapis.com/auth/gmail.readonly',
       'https://www.googleapis.com/auth/script.scriptapp'
     ],
     dependencies: {
-      enabledAdvancedServices: [{ userSymbol: 'Drive', serviceId: 'drive', version: 'v3' }]
+      enabledAdvancedServices: [{ userSymbol: 'Drive', serviceId: 'drive', version: 'v3' },
+        { userSymbol: 'Gmail', serviceId: 'gmail', version: 'v1' }]
     }
   });
 });

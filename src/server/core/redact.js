@@ -24,8 +24,9 @@
  * The text and each word are cleaned the same way, for this match only (never
  * for the fingerprint):
  *   1. normalize('NFKC'), so fullwidth letters become plain ones.
- *   2. Remove zero-width and direction marks (U+200B-U+200D, U+FEFF, U+200E,
- *      U+200F), tatweel (U+0640) and Arabic marks (U+064B-U+065F).
+ *   2. Invisible format characters (Unicode Cf), U+034F, tatweel (U+0640) and
+ *      Arabic marks (U+064B-U+065F) are removed; a second copy has a space
+ *      in their place, and a word found in either copy counts.
  *   3. Replace every run of whitespace (\s and U+0085) with one space.
  *   4. Trim, then lowercase.
  * Then includes() is used; no regex is built from the words. A word that is
@@ -51,24 +52,28 @@ function summariseMessage_(text, otpWords, sha256Hex) {
   if (typeof fingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(fingerprint)) {
     throw new Error('Could not make the message fingerprint.');
   }
-  var haystack = cleanForOtpMatch_(text);
+  var haystacks = [cleanForOtpMatch_(text), cleanForOtpMatch_(text, ' ')];
 
   return {
     length: text.length,
     hasOtpWord: otpWords.some(function (word) {
       var needle = cleanForOtpMatch_(word);
-      return needle !== '' && haystack.includes(needle);
+      return needle !== '' && haystacks.some(function (h) { return h.includes(needle); });
     }),
     fingerprint: fingerprint,
     fingerprintVersion: 1
   };
 }
 
-/** Cleaning used only to look for OTP words. See OTP WORDS above. */
-function cleanForOtpMatch_(value) {
+/**
+ * Cleaning used only to look for OTP words. See OTP WORDS above.
+ * gap replaces invisible characters: '' joins a word split by one, ' ' keeps
+ * apart words separated only by one, so both readings are tried.
+ */
+function cleanForOtpMatch_(value, gap) {
   return value
     .normalize('NFKC')
-    .replace(/[\u200B-\u200F\uFEFF\u0640\u064B-\u065F]/g, '')
+    .replace(/[\p{Cf}\u034F\u0640\u064B-\u065F]/gu, gap || '')
     .replace(/[\s\u0085]+/g, ' ')
     .trim()
     .toLowerCase();
