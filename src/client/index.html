@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <?!= include_('client/styles') ?>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="heading">
+        <h1 id="title">Money Manager</h1>
+        <div id="subtitle" class="muted small"></div>
+      </div>
+      <button type="button" class="icon-button" id="theme" aria-label="Switch dark or light"></button>
+      <button type="button" class="icon-button" id="history" aria-label="History"></button>
+    </header>
+    <main id="screen" tabindex="-1"></main>
+    <nav id="nav" aria-label="Main"></nav>
+  </div>
+  <div id="toast" role="status" hidden></div>
+  <?!= include_('client/app') ?>
+</body>
+</html>

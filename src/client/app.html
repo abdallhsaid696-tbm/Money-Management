@@ -1,0 +1,218 @@
+<script>
+'use strict';
+/*
+ * Stored text is only ever set with textContent (SECURITY V3, V4). There is no
+ * innerHTML in this file, and tests/client.test.js keeps it that way.
+ */
+(function () {
+  var ICONS = {
+    home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+    money: 'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-4v4M16 14h2',
+    add: 'M12 5v14M5 12h14',
+    wealth: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+    insights: 'M5 21V11M12 21V4M19 21v-7',
+    history: 'M3 12a9 9 0 109-9 9 9 0 00-8 5M3 3v5h5M12 7v5l3 2',
+    theme: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z',
+    bank: 'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18',
+    card: 'M3 5h18v14H3zM3 10h18M7 15h4',
+    cash: 'M2 7h20v10H2zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z'
+  };
+  var TABS = [['home', 'Home'], ['money', 'Money'], ['add', 'Add'], ['wealth', 'Wealth'], ['insights', 'Insights']];
+  var GROUPS = [['cash', 'Cash', 'cash'], ['debit', 'Debit accounts', 'bank'],
+    ['savings', 'Savings accounts', 'bank'], ['credit', 'Credit cards', 'card']];
+  var state = { screen: 'money', data: null, error: 0, loading: true };
+
+  function byId(id) { return document.getElementById(id); }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function icon(name) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', ICONS[name]);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function money(piastres) {
+    var whole = piastres % 100 === 0;
+    return (piastres / 100).toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+  }
+
+  /* One server call. Rejects with the server's error number, or 0 for no connection. */
+  function call(name, argument) {
+    return new Promise(function (resolve, reject) {
+      var runner = google.script.run
+        .withSuccessHandler(function (reply) {
+          if (reply && reply.ok) resolve(reply.data);
+          else reject((reply && reply.error) || 199);
+        })
+        .withFailureHandler(function () { reject(0); });
+      if (argument === undefined) runner[name]();
+      else runner[name](argument);
+    });
+  }
+
+  function toast(text) {
+    var box = byId('toast');
+    box.textContent = text;
+    box.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { box.hidden = true; }, 3000);
+  }
+
+  function empty(title, note, buttonText, onClick) {
+    var box = el('div', 'empty');
+    box.appendChild(el('h2', '', title));
+    box.appendChild(el('p', 'muted', note));
+    if (buttonText) {
+      var button = el('button', 'primary', buttonText);
+      button.type = 'button';
+      button.addEventListener('click', onClick);
+      box.appendChild(button);
+    }
+    return box;
+  }
+
+  function row(iconName, title, sub, amount, amountSub, amountClass) {
+    var line = el('div', 'row');
+    var badge = el('span', 'badge');
+    badge.appendChild(icon(iconName));
+    var text = el('div', 'text');
+    text.appendChild(el('div', 'strong', title));
+    text.appendChild(el('div', 'small muted', sub));
+    var right = el('div', 'amount' + (amountClass ? ' ' + amountClass : ''), amount);
+    right.appendChild(el('span', 'small muted', amountSub));
+    line.appendChild(badge);
+    line.appendChild(text);
+    line.appendChild(right);
+    return line;
+  }
+
+  function card(title, rows) {
+    var box = el('section', 'card');
+    var head = el('div', 'card-title');
+    head.appendChild(el('h2', '', title));
+    box.appendChild(head);
+    rows.forEach(function (r) { box.appendChild(r); });
+    return box;
+  }
+
+  function moneyScreen(data) {
+    var open = data.accounts.filter(function (a) { return a.closed !== true; });
+    if (!open.length) return [empty('No accounts yet', 'Setup, the next step, adds your accounts.')];
+    return GROUPS.map(function (group) {
+      var kind = group[0];
+      var rows = open.filter(function (a) { return a.kind === kind; }).map(function (a) {
+        var digits = a.last4 ? '•••• ' + a.last4 : '';
+        if (kind !== 'credit') return row(group[2], a.name, digits, money(a.balance_pt), 'EGP');
+        var sub = ['Owed', 'due day ' + a.due_day, 'limit ' + money(a.limit_pt), digits].filter(Boolean).join(' · ');
+        return row(group[2], a.name, sub, money(a.balance_pt), money(a.limit_pt - a.balance_pt) + ' free', 'owed');
+      });
+      return rows.length ? card(group[1], rows) : null;
+    }).filter(Boolean);
+  }
+
+  function historyScreen(data) {
+    if (!data.transactions.length) return [empty('Nothing yet', 'What you add appears here.')];
+    var newest = data.transactions.slice().sort(function (a, b) {
+      return (b.date + b.created).localeCompare(a.date + a.created);
+    }).slice(0, 100);
+    return [card('Latest entries', newest.map(function (t) {
+      return row('money', t.title || t.type, t.date, money(t.amount_pt), 'EGP');
+    }))];
+  }
+
+  var SCREENS = {
+    home: { title: 'Money Manager', build: function () { return [empty('Home', 'Safe to spend, bills and budgets arrive in milestone 3.')]; } },
+    money: { title: 'Money', build: moneyScreen },
+    add: { title: 'Add', build: function () { return [empty('Add', 'This screen is built in step 5.')]; } },
+    wealth: { title: 'Wealth', build: function () { return [empty('Wealth', 'Arrives in milestone 4.')]; } },
+    insights: { title: 'Insights', build: function () { return [empty('Insights', 'Arrives in milestone 4.')]; } },
+    history: { title: 'History', build: historyScreen }
+  };
+
+  function render() {
+    var screen = SCREENS[state.screen];
+    byId('title').textContent = screen.title;
+    byId('subtitle').textContent = state.data && state.screen === 'home' ? state.data.today : '';
+
+    var content;
+    if (state.loading) content = [el('div', 'skeleton'), el('div', 'skeleton'), el('div', 'skeleton')];
+    else if (state.error !== null) {
+      content = [empty('Could not load',
+        state.error === 0 ? 'Check your connection.' : 'Error ' + state.error + '.', 'Try again', load)];
+    } else content = screen.build(state.data);
+    var main = byId('screen');
+    main.textContent = '';
+    content.forEach(function (node) { main.appendChild(node); });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-screen]'), function (button) {
+      if (button.getAttribute('data-screen') === state.screen) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+  }
+
+  function go(screen) {
+    state.screen = screen;
+    render();
+    byId('screen').focus();
+  }
+
+  function load() {
+    state.loading = true;
+    state.error = null;
+    render();
+    call('apiLoad').then(function (data) {
+      state.data = data;
+      state.loading = false;
+      if (data.settings.theme === 'dark' || data.settings.theme === 'light') {
+        document.documentElement.setAttribute('data-theme', data.settings.theme);
+      }
+      render();
+    }, function (number) {
+      state.loading = false;
+      state.error = number;
+      render();
+    });
+  }
+
+  function toggleTheme() {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') ||
+      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    call('apiSaveSetting', { key: 'theme', value: next }).then(
+      function () { toast('Saved'); },
+      function (number) { toast('Not saved' + (number ? ' (error ' + number + ')' : '. Check your connection.')); });
+  }
+
+  TABS.forEach(function (tab) {
+    var button = el('button', tab[0] === 'add' ? 'add' : '');
+    button.type = 'button';
+    button.setAttribute('data-screen', tab[0]);
+    var pill = el('span', 'pill');
+    pill.appendChild(icon(tab[0]));
+    button.appendChild(pill);
+    button.appendChild(el('span', '', tab[1]));
+    button.addEventListener('click', function () { go(tab[0]); });
+    byId('nav').appendChild(button);
+  });
+  byId('theme').appendChild(icon('theme'));
+  byId('theme').addEventListener('click', toggleTheme);
+  var history = byId('history');
+  history.appendChild(icon('history'));
+  history.setAttribute('data-screen', 'history');
+  history.addEventListener('click', function () { go('history'); });
+  load();
+})();
+</script>

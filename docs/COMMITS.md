@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0026 · T-036 · Add the first screen
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 16:40
+- Commit: latest
+- Created: `src/client/app.html`, `src/client/index.html`, `src/client/styles.html`, `tests/client.test.js`
+- Updated: `src/server/web.js`
+- Deleted: none
+
 ## C-0025 · T-035 · Add the server calls for the screens
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 16:37
-- Commit: latest
+- Commit: `a2ba80a`
 - Created: `src/server/api.js`, `tests/api.test.js`
 - Updated: `docs/SECURITY-REVIEW.md`, `src/server/data/store.js`
 - Deleted: none
