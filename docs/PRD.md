@@ -76,7 +76,7 @@ Each rule exists in one function that every screen uses.
 |---|---|
 | Account balance | Opening balance + its transactions |
 | Card balance | What is owed on the card, excluding installments tracked separately |
-| Card amount due now | Last statement − card payments this cycle; never below 0 or above the card balance |
+| Card amount due now | Last statement − card payments dated on or after the statement; never below 0 or above the card balance |
 | Available to spend | Cash + debit − unpaid bills and installments − card amount due now − loans I must repay before next payday |
 | Safe to spend per day | Available ÷ days until next payday, rounded down; 0 if available is negative |
 | Days until payday | Next payday − today, at least 1 |

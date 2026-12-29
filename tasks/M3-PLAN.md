@@ -26,3 +26,7 @@ The main chat does the work; the Owner reviews each step before it is pushed. Sc
 - 29 Dec: the Owner approved the plan. Step 1 built: Settings screen, and errors beside their box on Add and Edit entry.
 - Step 1 pushed; the Owner checked it on his iPhone.
 - Step 2 built: `src/server/core/cycle.js`. A salary day after the 15th counts for the following month.
+- Step 2 pushed.
+- Step 3 built: `src/server/core/figures.js`; every PRD 5 reference number matches. Screens use it from step 7.
+- Step 5 must also: subtract not-yet-billed installments from a card's free limit (Money screen and limit check), and record the month's installments when a statement is entered (DATA-MODEL).
+- 29 Dec, Owner: card amount due counts payments since the last statement date, not "this cycle". PRD 5 updated.

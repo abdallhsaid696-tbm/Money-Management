@@ -1,0 +1,172 @@
+/*
+ * The money rules of PRD 5, one function each. Every screen takes its figures
+ * from moneyFigures_, so no rule is written twice. Pure: no Google calls.
+ * Amounts are whole piastres. Balances come from ledger_ and the cycle from cycleAt_.
+ *
+ * data = records by tab name: Accounts, CardStatements, Categories, Bills,
+ * Installments, Loans, Holdings, Assets, Transactions, PaydayExceptions, Prices,
+ * plus Settings as { key: value }.
+ */
+function sum_(list, value) {
+  return list.reduce(function (total, item) { return total + value(item); }, 0);
+}
+
+function open_(list) {
+  return (list || []).filter(function (r) { return r.closed !== true; });
+}
+
+function balanceOfKinds_(accounts, ledger, kinds) {
+  return sum_(accounts.filter(function (a) { return kinds.indexOf(a.kind) >= 0; }),
+    function (a) { return ledger.accounts[a.id]; });
+}
+
+/* Bills not yet paid in this cycle. */
+function unpaidBills_(bills, transactions, cycle) {
+  return open_(bills).filter(function (b) {
+    return !transactions.some(function (t) { return t.bill_id === b.id && t.cycle === cycle; });
+  });
+}
+
+/* Months still to pay on one installment, and whether this cycle's month is paid. */
+function installmentState_(item, transactions, cycle) {
+  var payments = transactions.filter(function (t) { return t.installment_id === item.id; });
+  var left = Math.max(0, item.months - item.paid_before - payments.length);
+  var paidNow = payments.some(function (t) { return t.cycle === cycle; });
+  return {
+    id: item.id,
+    left: left,
+    remaining_pt: left * item.monthly_pt,
+    due_pt: left > 0 && !paidNow && item.start_cycle <= cycle ? item.monthly_pt : 0
+  };
+}
+
+/*
+ * Last statement minus the payments made since its date; never below 0 or above
+ * what is owed. Not tied to the cycle, so a paid statement stays paid after payday.
+ */
+function cardDue_(card, statements, transactions, owed) {
+  var last = (statements || []).filter(function (s) { return s.account_id === card.id; })
+    .sort(function (a, b) { return (a.statement_date + a.created).localeCompare(b.statement_date + b.created); }).pop();
+  if (!last) return 0;
+  var paid = sum_(transactions.filter(function (t) {
+    return t.type === 'transfer' && t.to_account_id === card.id && t.date >= last.statement_date;
+  }), function (t) { return t.amount_pt; });
+  return Math.max(0, Math.min(last.amount_pt - paid, owed));
+}
+
+function loansOpen_(loans, ledger, direction) {
+  return open_(loans).filter(function (l) { return l.direction === direction && ledger.loans[l.id] > 0; });
+}
+
+/* Expenses minus refunds in the cycle, by category id. */
+function spendingByCategory_(transactions, cycle) {
+  var result = Object.create(null);
+  transactions.forEach(function (t) {
+    if (t.date < cycle.start || t.date > cycle.end) return;
+    var sign = t.type === 'expense' ? 1 : t.type === 'refund' ? -1 : 0;
+    if (sign) result[t.category_id] = (result[t.category_id] || 0) + sign * t.amount_pt;
+  });
+  return result;
+}
+
+/* Used and total cap, over the categories that have a cap. */
+function budget_(categories, spent) {
+  var capped = open_(categories).filter(function (c) { return c.cap_pt > 0; });
+  return {
+    used_pt: sum_(capped, function (c) { return spent[c.id] || 0; }),
+    cap_pt: sum_(capped, function (c) { return c.cap_pt; })
+  };
+}
+
+/*
+ * Today's value of one holding, or null when there is no price for it.
+ * Stocks use the value the Owner typed.
+ */
+function holdingValue_(holding, qty, price) {
+  if (holding.type === 'stocks') {
+    if (holding.manual_value_pt > 0 || holding.manual_value_pt === 0) return holding.manual_value_pt;
+    return null;
+  }
+  if (qty <= 0) return 0;
+  var gold = { gold24: 'g24_pt', gold21: 'g21_pt', gold18: 'g18_pt' }[holding.type];
+  if (gold) return price && price[gold] > 0 ? Math.round(qty * price[gold] / 10000) : null;
+  var rate = price && price[holding.type === 'usd' ? 'usd_e4' : 'eur_e4'];
+  return rate > 0 ? Math.round(qty * rate / 1000000) : null;
+}
+
+/* Rounded down to whole pounds; nothing when there is nothing to spend. */
+function safePerDay_(available, days) {
+  return available > 0 ? Math.floor(available / days / 100) * 100 : 0;
+}
+
+/* (income - spending) / income, or null when there is no income yet. */
+function savingsRate_(income, spending) {
+  return income > 0 ? (income - spending) / income : null;
+}
+
+function moneyFigures_(data, today) {
+  var transactions = live_(data.Transactions);
+  var ledger = ledger_(data);
+  var cycle = cycleAt_(today, Number(data.Settings.salary_day), data.PaydayExceptions);
+  var accounts = data.Accounts;
+  var cards = accounts.filter(function (a) { return a.kind === 'credit'; });
+
+  var cash = balanceOfKinds_(accounts, ledger, ['cash', 'debit']);
+  var bills = unpaidBills_(data.Bills, transactions, cycle.cycle);
+  var installments = open_(data.Installments).map(function (i) {
+    return installmentState_(i, transactions, cycle.cycle);
+  });
+  var billsDue = sum_(bills, function (b) { return b.amount_pt; }) +
+    sum_(installments, function (i) { return i.due_pt; });
+  var cardDues = cards.map(function (c) {
+    return { id: c.id, due_pt: cardDue_(c, data.CardStatements, transactions, ledger.accounts[c.id]) };
+  });
+  var cardsDue = sum_(cardDues, function (c) { return c.due_pt; });
+
+  function remaining(loan) { return ledger.loans[loan.id]; }
+  var iOwe = loansOpen_(data.Loans, ledger, 'i_owe');
+  var loansDue = sum_(iOwe.filter(function (l) { return l.due_date && l.due_date < cycle.next_payday; }), remaining);
+  var available = cash - billsDue - cardsDue - loansDue;
+
+  var price = (data.Prices || []).slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).pop();
+  var unpriced = [];
+  var investments = sum_(open_(data.Holdings), function (h) {
+    var value = holdingValue_(h, ledger.holdings[h.id].qty, price);
+    if (value === null) unpriced.push(h.id);
+    return value || 0;
+  });
+  var assets = sum_(data.Assets || [], function (a) { return a.value_pt; });
+  var owedToMe = sum_(loansOpen_(data.Loans, ledger, 'owed_to_me'), remaining);
+  var totalOwed = sum_(cards, function (c) { return ledger.accounts[c.id]; }) +
+    sum_(installments, function (i) { return i.remaining_pt; }) + sum_(iOwe, remaining);
+  var own = cash + balanceOfKinds_(accounts, ledger, ['savings']) + investments + assets + owedToMe;
+
+  var spent = spendingByCategory_(transactions, cycle);
+  var spending = sum_(Object.keys(spent), function (id) { return spent[id]; });
+  var income = sum_(transactions.filter(function (t) {
+    return t.type === 'income' && t.date >= cycle.start && t.date <= cycle.end;
+  }), function (t) { return t.amount_pt; });
+
+  return {
+    cycle: cycle,
+    cash_debit_pt: cash,
+    unpaid_bills_pt: billsDue,
+    cards_due_pt: cardsDue,
+    loans_due_pt: loansDue,
+    available_pt: available,
+    safe_per_day_pt: safePerDay_(available, cycle.days_left),
+    short_pt: Math.max(0, -available),
+    spending_pt: spending,
+    income_pt: income,
+    savings_rate: savingsRate_(income, spending),
+    budget: budget_(data.Categories, spent),
+    spent_by_category: spent,
+    total_owed_pt: totalOwed,
+    own_pt: own,
+    net_worth_pt: own - totalOwed,
+    unpriced_holding_ids: unpriced, // left out of own and net worth: say so on screen
+    unpaid_bill_ids: bills.map(function (b) { return b.id; }),
+    installments: installments,
+    card_dues: cardDues
+  };
+}

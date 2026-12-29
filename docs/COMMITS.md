@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0035 · T-045 · Add the money rules and count card payments since the statement
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 17:44
+- Commit: latest
+- Created: `src/server/core/figures.js`, `tests/figures.test.js`
+- Updated: `docs/PRD.md`, `tasks/M3-PLAN.md`
+- Deleted: none
+
 ## C-0034 · T-044 · Add payday and cycle rules
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 17:42
-- Commit: latest
+- Commit: `cf716da`
 - Created: `src/server/core/cycle.js`, `tests/cycle.test.js`
 - Updated: `src/client/settings.html`, `src/server/core/validate.js`, `tasks/M3-PLAN.md`, `tests/api.test.js`
 - Deleted: none
