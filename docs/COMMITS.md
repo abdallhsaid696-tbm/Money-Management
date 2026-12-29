@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0011 · T-021 · Record milestone 0 test results
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 15:20
+- Commit: latest
+- Created: `docs/M0-RESULTS.md`
+- Updated: none
+- Deleted: none
+
 ## C-0010 · T-015 · Add app icon
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 14:32
-- Commit: latest
+- Commit: `3a6b899`
 - Created: `docs/icon.png`
 - Updated: none
 - Deleted: none
