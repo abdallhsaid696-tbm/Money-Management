@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0016 · T-026 · Add the Owner check for every server call
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 15:41
+- Commit: latest
+- Created: `src/server/access.js`, `src/server/core/access.js`, `tests/access.test.js`
+- Updated: none
+- Deleted: none
+
 ## C-0015 · T-025 · Add checks for every value before saving
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 15:37
-- Commit: latest
+- Commit: `c1fea70`
 - Created: `src/server/core/validate.js`, `tests/validate.test.js`
 - Updated: `docs/DATA-MODEL.md`
 - Deleted: none
