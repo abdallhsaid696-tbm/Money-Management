@@ -25,3 +25,5 @@ No import of the 2026 spreadsheet (PRD Q3): the app starts fresh with opening ba
 | 1 to 3 | Done and pushed |
 | 4 | Done. Proven by the Owner in Google: `setupSheet` finished and the web page showed 17 of 17 tabs, so `spreadsheets.currentonly` works in the web app. A second run was not tried in Google (tested with a pretend Sheet only) |
 | 5 | Done. Proven by the Owner in Google: `checkTextSafety` returned unchanged 7 of 7, formulas 0, so formula-like text stays text (V5) |
+| 6 | Done. Tested with a pretend Sheet |
+| 7 | Done. Proven by the Owner in Google: `checkBackup` matched and `setupMonthlyBackup` scheduled. Gaps are in `docs/M1-SECURITY-CHECK.md` |
