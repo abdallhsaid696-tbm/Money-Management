@@ -67,12 +67,13 @@ function buildHome(ui) {
 
   function hero(d) {
     var f = d.figures;
+    function total(piastres) { return f.mismatch ? '\u2014' : egp(piastres); } // SECURITY I4
     var box = el('section', 'hero');
     var top = el('div', 'hero-top');
     top.appendChild(el('div', 'hero-muted', 'Safe to spend per day'));
     top.appendChild(ui.hideButton());
     box.appendChild(top);
-    box.appendChild(el('div', 'figure', egp(f.safe_per_day_pt)));
+    box.appendChild(el('div', 'figure', total(f.safe_per_day_pt)));
     box.appendChild(el('div', 'hero-muted', f.short_pt
       ? 'You are ' + egp(f.short_pt) + ' short of what is due before payday.'
       : f.cycle.days_left + (f.cycle.days_left === 1 ? ' day' : ' days') + ' until payday, ' + day(f.cycle.next_payday, true)));
@@ -81,14 +82,14 @@ function buildHome(ui) {
       ['= Available to spend', f.available_pt]].forEach(function (line) {
       var row = el('div', 'hero-line');
       row.appendChild(el('span', '', line[0]));
-      row.appendChild(el('span', '', egp(line[1])));
+      row.appendChild(el('span', '', total(line[1])));
       box.appendChild(row);
     });
     var tiles = el('div', 'tiles');
     [['Net worth', f.net_worth_pt], ['Total owed', f.total_owed_pt]].forEach(function (t) {
       var tile = el('div', 'tile');
       tile.appendChild(el('div', 'hero-muted small', t[0]));
-      tile.appendChild(el('div', 'big', egp(t[1])));
+      tile.appendChild(el('div', 'big', total(t[1])));
       tiles.appendChild(tile);
     });
     box.appendChild(tiles);

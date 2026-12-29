@@ -169,7 +169,7 @@
     return box;
   }
   var reviewView = buildReview({
-    el: el, call: call, requestId: requestId, toast: toast,
+    el: el, call: call, requestId: requestId, toast: toast, later: later,
     redraw: function () { render(); }, reload: function () { load(true); },
     data: function () { return state.data; }
   });
@@ -196,7 +196,7 @@
     data: function () { return state.data; }
   });
   var moneyView = buildMoney({
-    loans: loansView,
+    loans: loansView, later: later,
     el: el, icon: icon, call: call, money: money, requestId: requestId, toast: toast,
     redraw: function () { render(); }, reload: reloadFrom,
     data: function () { return state.data; },
@@ -209,7 +209,7 @@
   });
   var settingsView = buildSettings({
     credit: function () { return goldCredit() || el('span'); },
-    checkSharing: checkSharing,
+    checkSharing: checkSharing, later: later,
     el: el, call: call, money: money, requestId: requestId, toast: toast,
     redraw: function () { render(); }, reload: reloadFrom,
     data: function () { return state.data; }
@@ -263,6 +263,13 @@
         state.error === 0 ? 'Check your connection.' : 'Error ' + state.error + '.', 'Try again', function () { load(); })];
     } else content = screen.build(state.data);
     var main = byId('screen');
+    // SECURITY I4: a warning, not a figure to trust.
+    if (!state.loading && state.error === null && state.data && state.data.figures && state.data.figures.mismatch) {
+      var warning = el('div', 'banner');
+      warning.setAttribute('role', 'alert');
+      warning.appendChild(el('span', 'text', 'A total does not add up. Do not rely on the figures.'));
+      content = [warning].concat(content);
+    }
     var key = title + (content[0] ? content[0].textContent : '');
     var sameStep = main.getAttribute('data-title') === key;
     var scroll = main.scrollTop;
@@ -300,6 +307,42 @@
     byId('screen').focus();
   }
 
+  /*
+   * Undo for a delete that cannot be reversed in the Sheet (SECURITY I6): the
+   * row leaves the screen at once and the request waits. Closing the app before
+   * it is sent keeps the record.
+   */
+  var UNDO_MS = 8000;
+  var waiting = null;
+  function withoutWaiting() {
+    if (!waiting || !state.data) return;
+    state.data[waiting.list] = state.data[waiting.list].filter(function (r) { return r.id !== waiting.id; });
+  }
+  function sendWaiting() {
+    if (!waiting) return;
+    var job = waiting;
+    waiting = null;
+    clearTimeout(job.timer);
+    job.send().then(function () { load(true); }, function (failure) {
+      toast('Not done (error ' + failure.number + ')');
+      load(true);
+    });
+  }
+  function later(list, id, text, send) {
+    sendWaiting();
+    var job = waiting = { list: list, id: id, send: send, timer: setTimeout(sendWaiting, UNDO_MS) };
+    withoutWaiting();
+    render();
+    toast(text, 'Undo', function () {
+      if (waiting !== job) return;
+      clearTimeout(job.timer);
+      waiting = null;
+      toast('Kept');
+      load(true);
+    });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) sendWaiting(); });
+
   /* quiet: refresh the figures without replacing the screen with placeholders. */
   function load(quiet) {
     state.loading = quiet !== true;
@@ -307,6 +350,7 @@
     render();
     call('apiLoad').then(function (data) {
       state.data = data;
+      withoutWaiting();
       state.loading = false;
       if (data.settings.theme === 'dark' || data.settings.theme === 'light') {
         document.documentElement.setAttribute('data-theme', data.settings.theme);

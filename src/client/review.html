@@ -216,9 +216,11 @@ function buildReview(ui) {
       var buttons = el('div', 'buttons');
       buttons.appendChild(button('secondary', 'Keep it', function () { view.confirming = false; ui.redraw(); }));
       buttons.appendChild(button('danger', 'Ignore', function () {
-        send('apiIgnoreReview', { id: item.id, version: item.version }, function () { done('Ignored'); });
+        var request = { id: item.id, version: item.version };
+        view = null;
+        ui.later('review', item.id, 'Ignored', function () { return ui.call('apiIgnoreReview', request); });
       }));
-      nodes.push(el('p', 'note', 'Ignore it? Its text is deleted and it cannot be brought back.'), buttons);
+      nodes.push(el('p', 'note', 'Ignore it? You have a few seconds to undo, then its text is deleted.'), buttons);
     }
     return nodes;
   }

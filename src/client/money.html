@@ -144,11 +144,12 @@ function buildMoney(ui) {
         var choice = el('div', 'buttons');
         choice.appendChild(button('secondary', 'Keep it', function () { show('account', a.id); }));
         choice.appendChild(button('danger', 'Delete statement', function () {
-          send('apiRemove', { tab: 'CardStatements', id: last.id, version: last.version, requestId: view.requestId },
-            function () { finish('Statement deleted', 'account', a.id); });
+          var request = { tab: 'CardStatements', id: last.id, version: last.version, requestId: view.requestId };
+          show('account', a.id);
+          ui.later('statements', last.id, 'Statement deleted', function () { return ui.call('apiRemove', request); });
         }));
         nodes.push(el('p', 'note', 'Delete this statement? Installment months it recorded are removed too. ' +
-          'To undo, enter it again.'), choice);
+          'You have a few seconds to undo.'), choice);
       } else if (last) {
         nodes.push(button('link', 'Delete this statement', function () { view.confirming = true; ui.redraw(); }));
       }

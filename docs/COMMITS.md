@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0064 · T-074 · Add undo for deletes and a warning when totals do not add up
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 21:36
+- Commit: latest
+- Created: `tests/totals.test.js`
+- Updated: `docs/SECURITY-REVIEW.md`, `src/client/app.html`, `src/client/home.html`, `src/client/money.html`, `src/client/review.html`, `src/client/settings.html`, `src/server/core/figures.js`, `tasks/M6-PLAN.md`
+- Deleted: none
+
 ## C-0063 · T-073 · Run the release checklist
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 21:28
-- Commit: latest
+- Commit: `c2dc384`
 - Created: `tests/release.test.js`
 - Updated: `docs/SECURITY-REVIEW.md`, `tasks/M6-PLAN.md`
 - Deleted: none

@@ -259,11 +259,11 @@ Run by Jarvis, who also wrote the code. **Not an independent review** (T5 is not
 ### MUST rules not fully met
 | Rule | Gap |
 |---|---|
-| I6 | "Forget" a shop acts on one tap. It, a card statement and an ignored message have no Undo |
-| I4 | Totals are tested, but no warning appears if parts ever failed to add up |
 | M1 | The Shortcut will send by sender, so balances, salary and transfers are emailed too, not only purchases |
 | D4 | Message emails stay until the Owner deletes them |
 | T5 | No separate reviewer |
 
 SHOULD not followed: A2 (main account), K3 is the Owner's habit, B7 met.
+
+Fixed after the checklist, same day: **I6** forgetting a shop now asks first; it, a card statement and an ignored message offer Undo for 8 seconds, during which nothing is sent. **I4** the totals are added a second way; a mismatch shows a warning on every screen and Home shows no totals.
 

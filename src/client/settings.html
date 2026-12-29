@@ -275,9 +275,7 @@ function buildSettings(ui) {
     data().rules.forEach(function (r) {
       var category = data().categories.filter(function (c) { return c.id === r.category_id; })[0];
       card.appendChild(line(r.shop_text, category ? category.name : 'Removed category', 'Forget', function () {
-        ui.call('apiRemove', { tab: 'Rules', id: r.id, version: r.version, requestId: ui.requestId() })
-          .then(function () { ui.toast('Forgotten'); ui.reload(); },
-            function (failure) { ui.toast('Not forgotten (error ' + failure.number + ')'); });
+        open('forget', r, {});
       }));
     });
     if (!data().rules.length) {
@@ -289,6 +287,18 @@ function buildSettings(ui) {
       open('limit', null, { review_limit_pt: typed(s.review_limit_pt) });
     }));
     return [card, large];
+  }
+
+  function forgetForm() {
+    var r = view.record;
+    var buttons = el('div', 'buttons');
+    buttons.appendChild(button('secondary', 'Keep it', function () { view = null; ui.redraw(); }));
+    buttons.appendChild(button('danger', 'Forget', function () {
+      var request = { tab: 'Rules', id: r.id, version: r.version, requestId: view.requestId };
+      view = null;
+      ui.later('rules', r.id, 'Forgotten', function () { return ui.call('apiRemove', request); });
+    }));
+    return [el('p', 'note', 'Forget ' + r.shop_text + '? Its next purchase will wait for you to check.'), buttons];
   }
 
   function limitForm() {
@@ -515,9 +525,9 @@ function buildSettings(ui) {
   }
 
   var FORMS = { salary: payForm, category: categoryForm, exception: exceptionForm, bill: billDetail, billForm: billForm,
-    pay: payBill, zakat: zakatForm, prices: pricesForm, erase: eraseForm, export: exportForm, limit: limitForm };
+    pay: payBill, zakat: zakatForm, prices: pricesForm, erase: eraseForm, export: exportForm, limit: limitForm, forget: forgetForm };
   var TITLES = { salary: 'Payday and salary', category: 'Category', exception: 'Payday exception', bill: 'Bill',
-    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices', erase: 'Delete all my data', export: 'Export', limit: 'Large purchases' };
+    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices', erase: 'Delete all my data', export: 'Export', limit: 'Large purchases', forget: 'Forget shop' };
 
   return {
     build: function () { return view ? FORMS[view.mode]() : page ? PAGES[page][1]() : menu(); },

@@ -185,7 +185,7 @@ function moneyFigures_(data, today) {
   var spending = sum_(Object.keys(spent), function (id) { return spent[id]; });
   var income = incomeIn_(transactions, cycle);
 
-  return {
+  var figures = {
     cycle: cycle,
     payday_reason: paydayReason_(cycle.cycle, Number(data.Settings.salary_day) || 25, data.PaydayExceptions),
     checklist: checklist_(data, transactions, cycle, bills, installments),
@@ -219,4 +219,22 @@ function moneyFigures_(data, today) {
     installments: installments,
     card_dues: cardDues
   };
+  figures.mismatch = !addsUp_(figures, accounts, ledger, transactions);
+  return figures;
+}
+
+/*
+ * SECURITY I4: the totals added up a second way, from the parts themselves. An
+ * account of an unknown kind, say, would be in no total and is caught here.
+ */
+function addsUp_(f, accounts, ledger, transactions) {
+  var held = sum_(accounts.filter(function (a) { return a.kind !== 'credit'; }),
+    function (a) { return ledger.accounts[a.id]; });
+  var spent = sum_(transactions.filter(function (t) { return t.date >= f.cycle.start && t.date <= f.cycle.end; }),
+    function (t) { return t.type === 'expense' ? t.amount_pt : t.type === 'refund' ? -t.amount_pt : 0; });
+  return f.available_pt === f.cash_debit_pt - f.unpaid_bills_pt - f.cards_due_pt - f.loans_due_pt &&
+    f.own_pt === held + f.investments_pt + f.assets_pt + f.owed_to_me_pt &&
+    f.total_owed_pt === f.cards_pt + f.installments_pt + f.i_owe_pt &&
+    f.net_worth_pt === f.own_pt - f.total_owed_pt &&
+    f.spending_pt === spent;
 }
