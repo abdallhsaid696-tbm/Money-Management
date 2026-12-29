@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0010 · T-015 · Add app icon
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 14:32
+- Commit: latest
+- Created: `docs/icon.png`
+- Updated: none
+- Deleted: none
+
 ## C-0009 · T-010 · Add Shortcut test steps and record Owner decisions
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 14:16
-- Commit: latest
+- Commit: `667463f`
 - Created: `docs/M0-SHORTCUT.md`
 - Updated: `tasks/BOARD.md`
 - Deleted: none
