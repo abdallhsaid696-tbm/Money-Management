@@ -130,25 +130,28 @@ function checked_(tab, input, links) {
 
 function createRecord_(tab, input, requestId) {
   checkRequest_(tab, requestId);
-  return withLock_(function (book) {
-    var id = idPrefixes_()[tab] + '_' + requestId;
-    var records = readRecords_(book, tab);
-    var existing = records.filter(function (r) { return r.id === id; })[0];
-    if (existing) return publicRecord_(existing);
+  return withLock_(function (book) { return createInBook_(book, tab, input, requestId); });
+}
 
-    var columns = tabColumns_()[tab];
-    var now = new Date().toISOString();
-    var record = Object.assign(checked_(tab, input, readLinks_(book)),
-      { id: id, request_id: requestId, version: 1, created: now, updated: now });
-    ['closed', 'system', 'automatic'].forEach(function (name) {
-      if (columns.indexOf(name) >= 0) record[name] = false;
-    });
-    checkMoney_(book, tab, null, record);
-    var sheet = openTab_(book, tab);
-    writeRow_(sheet, columns, sheet.getLastRow() + 1, record);
-    writeLog_(book, 'add', tab, id);
-    return record;
+/* The work of createRecord_, for callers that already hold the lock. */
+function createInBook_(book, tab, input, requestId) {
+  var id = idPrefixes_()[tab] + '_' + requestId;
+  var records = readRecords_(book, tab);
+  var existing = records.filter(function (r) { return r.id === id; })[0];
+  if (existing) return publicRecord_(existing);
+
+  var columns = tabColumns_()[tab];
+  var now = new Date().toISOString();
+  var record = Object.assign(checked_(tab, input, readLinks_(book)),
+    { id: id, request_id: requestId, version: 1, created: now, updated: now });
+  ['closed', 'system', 'automatic'].forEach(function (name) {
+    if (columns.indexOf(name) >= 0) record[name] = false;
   });
+  checkMoney_(book, tab, null, record);
+  var sheet = openTab_(book, tab);
+  writeRow_(sheet, columns, sheet.getLastRow() + 1, record);
+  writeLog_(book, 'add', tab, id);
+  return record;
 }
 
 /*

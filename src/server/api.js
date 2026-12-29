@@ -1,0 +1,116 @@
+/**
+ * Everything the page can ask for. Each function checks the Owner first
+ * (ownerCall_) and returns { ok, data } or { ok: false, error, fields }.
+ * What the page sends is never trusted: unknown keys are refused here and the
+ * values are checked again when saved.
+ */
+function apiLoad() {
+  return ownerCall_(function () { return withLock_(loadAll_); });
+}
+
+/** { tab, input, requestId } adds. With id and version it changes that record. */
+function apiSave(request) {
+  return ownerCall_(function () {
+    var r = only_(request, ['tab', 'input', 'requestId', 'id', 'version']);
+    var saved = r.id === undefined
+      ? createRecord_(r.tab, r.input, r.requestId)
+      : updateRecord_(r.tab, r.id, r.version, r.input, r.requestId);
+    return forPage_(saved);
+  });
+}
+
+/** Delete or close. */
+function apiRemove(request) {
+  return ownerCall_(function () {
+    var r = only_(request, ['tab', 'id', 'version', 'requestId']);
+    return forPage_(removeRecord_(r.tab, r.id, r.version, r.requestId));
+  });
+}
+
+/** Undo of apiRemove. */
+function apiRestore(request) {
+  return ownerCall_(function () {
+    var r = only_(request, ['tab', 'id', 'version', 'requestId']);
+    return forPage_(restoreRecord_(r.tab, r.id, r.version, r.requestId));
+  });
+}
+
+function apiSaveSetting(request) {
+  return ownerCall_(function () {
+    var r = only_(request, ['key', 'value']);
+    return saveSetting_(r.key, r.value);
+  });
+}
+
+/*
+ * The person says what an account really holds (what is owed, for a card) and
+ * the difference is saved as a correction.
+ */
+function apiCorrectBalance(request) {
+  return ownerCall_(function () {
+    var r = only_(request, ['accountId', 'balance_pt', 'requestId']);
+    if (!Number.isInteger(r.balance_pt) || r.balance_pt < 0 || r.balance_pt > MAX_PT_) refuse_('balance_pt', 'range');
+    checkRequest_('Transactions', r.requestId);
+    return withLock_(function (book) {
+      var accounts = readRecords_(book, 'Accounts');
+      var account = accounts.filter(function (a) { return a.id === r.accountId && a.closed !== true; })[0];
+      if (!account) refuse_('accountId', 'missing_record');
+      var now = ledger_({
+        Accounts: accounts, Loans: [], Holdings: [], Transactions: readRecords_(book, 'Transactions')
+      }).accounts[account.id];
+      var difference = r.balance_pt - now;
+      if (difference === 0) return { changed: false };
+      var adds = account.kind === 'credit' ? difference < 0 : difference > 0; // money goes in
+      var input = { date: today_(), type: 'correction', amount_pt: Math.abs(difference) };
+      input[adds ? 'to_account_id' : 'from_account_id'] = account.id;
+      createInBook_(book, 'Transactions', input, r.requestId);
+      return { changed: true };
+    });
+  });
+}
+
+function only_(request, keys) {
+  var plain = !!request && typeof request === 'object' && !Array.isArray(request);
+  if (!plain || Object.keys(request).some(function (k) { return keys.indexOf(k) < 0; })) {
+    refuse_('record', 'unknown_field');
+  }
+  return request;
+}
+
+function today_() {
+  return Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd');
+}
+
+/* The page does not need the server's own columns. */
+function forPage_(record) {
+  var copy = {};
+  Object.keys(record).forEach(function (k) {
+    if (['row_', 'request_id', 'updated', 'message_id'].indexOf(k) < 0) copy[k] = record[k];
+  });
+  return copy;
+}
+
+function loadAll_(book) {
+  var data = {};
+  ['Accounts', 'Categories', 'People', 'Loans', 'Holdings', 'Transactions'].forEach(function (tab) {
+    data[tab] = readRecords_(book, tab);
+  });
+  var ledger = ledger_(data);
+  var settings = {};
+  readRecords_(book, 'Settings').forEach(function (s) { settings[s.key] = s.value; });
+  function list(tab, add) {
+    return data[tab].map(function (r) { return Object.assign(forPage_(r), add ? add(r) : {}); });
+  }
+  return {
+    today: today_(),
+    settings: settings,
+    accounts: list('Accounts', function (a) { return { balance_pt: ledger.accounts[a.id] }; }),
+    categories: list('Categories'),
+    people: list('People'),
+    loans: list('Loans', function (l) { return { remaining_pt: ledger.loans[l.id] }; }),
+    holdings: list('Holdings', function (h) {
+      return { qty_e4: ledger.holdings[h.id].qty, cost_pt: ledger.holdings[h.id].cost };
+    }),
+    transactions: list('Transactions').filter(function (t) { return !t.deleted_at; })
+  };
+}

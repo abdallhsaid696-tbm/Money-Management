@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0025 · T-035 · Add the server calls for the screens
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 16:37
+- Commit: latest
+- Created: `src/server/api.js`, `tests/api.test.js`
+- Updated: `docs/SECURITY-REVIEW.md`, `src/server/data/store.js`
+- Deleted: none
+
 ## C-0024 · T-034 · Add balances and money limits
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 16:36
-- Commit: latest
+- Commit: `10e601c`
 - Created: `src/server/core/balances.js`, `tests/balances.test.js`
 - Updated: `src/server/data/store.js`, `tests/backup.test.js`, `tests/store.test.js`
 - Deleted: none
