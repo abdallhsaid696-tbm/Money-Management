@@ -24,3 +24,5 @@ The main chat does the work; the Owner reviews each step before it is pushed. Sc
 
 ## Progress
 - 29 Dec: the Owner approved the plan. Step 1 built: Settings screen, and errors beside their box on Add and Edit entry.
+- Step 1 pushed; the Owner checked it on his iPhone.
+- Step 2 built: `src/server/core/cycle.js`. A salary day after the 15th counts for the following month.

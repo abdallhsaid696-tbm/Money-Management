@@ -210,6 +210,11 @@ function crossChecks_(tab, v, links, add) {
     }
   }
   if (tab === 'CardStatements' && !isCard(v.account_id)) add('account_id', 'card_only');
+  if (tab === 'PaydayExceptions') {
+    // The salary for a month arrives in that month or the one before; anything else is a typing slip.
+    var gap = (v.cycle.slice(0, 4) - v.date.slice(0, 4)) * 12 + (v.cycle.slice(5, 7) - v.date.slice(5, 7));
+    if (gap !== 0 && gap !== 1) add('date', 'far_from_month');
+  }
   if (tab === 'Installments') {
     if (!isCard(v.card_account_id)) add('card_account_id', 'card_only');
     if (v.paid_before > v.months) add('paid_before', 'range');

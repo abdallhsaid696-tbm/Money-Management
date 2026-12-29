@@ -203,3 +203,12 @@ test('settings: exceptions are loaded, optional amounts clear, the Bills name st
   assert.strictEqual(edit({ name: 'Other name' }).fields[0].code, 'cannot_change');
   assert.strictEqual(edit({ name: 'Bills', cap_pt: 1000 }).ok, true);
 });
+
+test('a payday exception must be near the month it is for', () => {
+  const { app } = ready();
+  const save = (date) => app.call('apiSave',
+    { tab: 'PaydayExceptions', input: { cycle: '2027-01', date }, requestId: requestId() });
+  assert.strictEqual(save('2026-12-20').ok, true);
+  assert.strictEqual(save('2027-02-01').fields[0].code, 'far_from_month');
+  assert.strictEqual(save('2026-11-30').ok, false);
+});

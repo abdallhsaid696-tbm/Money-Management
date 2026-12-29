@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0034 · T-044 · Add payday and cycle rules
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 17:42
+- Commit: latest
+- Created: `src/server/core/cycle.js`, `tests/cycle.test.js`
+- Updated: `src/client/settings.html`, `src/server/core/validate.js`, `tasks/M3-PLAN.md`, `tests/api.test.js`
+- Deleted: none
+
 ## C-0033 · T-043 · Add Settings and show errors beside their box
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 17:35
-- Commit: latest
+- Commit: `869a6d2`
 - Created: `src/client/settings.html`, `tasks/M3-PLAN.md`
 - Updated: `src/client/add.html`, `src/client/app.html`, `src/client/history.html`, `src/client/index.html`, `src/client/styles.html`, `src/server/api.js`, `src/server/core/validate.js`, `src/server/data/store.js`, `tests/api.test.js`
 - Deleted: none
