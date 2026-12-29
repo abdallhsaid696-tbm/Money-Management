@@ -20,7 +20,7 @@
     cash: 'M2 7h20v10H2zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z'
   };
   var TABS = [['home', 'Home'], ['money', 'Money'], ['add', 'Add'], ['wealth', 'Wealth'], ['insights', 'Insights']];
-  var state = { screen: 'home', last: 'home', fromHome: false, data: null, error: 0, loading: true };
+  var state = { screen: 'home', last: 'home', returnTo: '', data: null, error: 0, loading: true };
 
   function byId(id) { return document.getElementById(id); }
 
@@ -107,28 +107,36 @@
     home: { title: 'Money Manager', build: function (data) { return homeScreen(data); } },
     money: { title: 'Money', build: function () { return moneyView.build(); } },
     add: { title: 'Add', build: function (data) { return addScreen(data); } },
-    wealth: { title: 'Wealth', build: function () { return [empty('Wealth', 'Arrives in milestone 4.')]; } },
+    wealth: { title: 'Wealth', build: function (data) { return wealthScreen(data); } },
     insights: { title: 'Insights', build: function () { return [empty('Insights', 'Arrives in milestone 4.')]; } },
     history: { title: 'History', build: function () { return historyView.build(); } },
     settings: { title: 'Settings', build: function () { return settingsView.build(); } }
   };
 
   var setup = null;
-  /* A screen opened from a Home button goes back to Home, also once it is done. */
-  function fromHome(screen, then) {
+  /* A screen opened from a button on Home or Wealth goes back there, also once it is done. */
+  function visit(screen, then) {
+    var from = state.screen;
     go(screen);
-    state.fromHome = true;
+    state.returnTo = from;
     then();
   }
   function reloadFrom() {
-    if (state.fromHome) go('home');
+    if (state.returnTo) go(state.returnTo);
     load(true);
   }
+  var wealthScreen = buildWealth({
+    el: el, money: money,
+    buy: function () { addScreen.start('buy'); go('add'); },
+    loan: function (id) { visit('money', function () { loansView.open(id); }); },
+    account: function (id) { visit('money', function () { moneyView.openAccount(id); }); },
+    prices: function () { visit('settings', function () { settingsView.openPrices(); }); }
+  });
   var homeScreen = buildHome({
     el: el, money: money,
-    payBill: function (id) { fromHome('settings', function () { settingsView.openPay(id); }); },
-    installment: function (id) { fromHome('money', function () { moneyView.openInstallment(id); }); },
-    loan: function (id) { fromHome('money', function () { loansView.open(id); }); },
+    payBill: function (id) { visit('settings', function () { settingsView.openPay(id); }); },
+    installment: function (id) { visit('money', function () { moneyView.openInstallment(id); }); },
+    loan: function (id) { visit('money', function () { loansView.open(id); }); },
     payCard: function (id, due) { addScreen.start('transfer', { to: id, amount: String(due / 100) }); go('add'); },
     add: function (type) { addScreen.start(type); go('add'); },
     salary: function (usual) {
@@ -231,7 +239,7 @@
     var aside = ['add', 'history', 'settings']; // screens with a Back button
     if (aside.indexOf(screen) >= 0 && aside.indexOf(state.screen) < 0) state.last = state.screen;
     settingsView.close();
-    state.fromHome = false;
+    state.returnTo = '';
     if (screen === 'add') byId('toast').hidden = true; // it would cover the number pad
     historyView.close();
     moneyView.close();
@@ -285,7 +293,7 @@
   });
   byId('back').appendChild(icon('back'));
   byId('back').addEventListener('click', function () {
-    if (state.fromHome) go('home');
+    if (state.returnTo) go(state.returnTo);
     else if (state.screen === 'history' && historyView.editing()) { historyView.close(); render(); }
     else if (state.screen === 'money') moneyView.back();
     else if (state.screen === 'settings' && settingsView.editing()) settingsView.back();

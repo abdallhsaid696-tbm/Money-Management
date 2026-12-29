@@ -1,0 +1,184 @@
+<script>
+'use strict';
+/* Wealth (PRD 6.6). Every total comes from the server's figures, the same ones Home uses. */
+function buildWealth(ui) {
+  var el = ui.el;
+  var OLD_AFTER_DAYS = 7;
+  var index = 0;
+
+  function egp(piastres) { return 'EGP ' + ui.money(piastres); }
+  function sum(list, value) { return list.reduce(function (total, x) { return total + value(x); }, 0); }
+  function open(list) { return list.filter(function (r) { return r.closed !== true; }); }
+  function day(date) {
+    return new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  }
+
+  function button(className, label, onClick) {
+    var b = el('button', className, label);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function change(value, cost) {
+    var gain = value - cost;
+    if (!gain) return 'No change';
+    return (gain > 0 ? '\u25B2 Gain ' : '\u25BC Loss ') + ui.money(Math.abs(gain));
+  }
+
+  function slides(d) {
+    var f = d.figures;
+    function people(direction) {
+      var n = open(d.loans).filter(function (l) { return l.direction === direction && l.remaining_pt > 0; }).length;
+      return n + (n === 1 ? ' loan' : ' loans');
+    }
+    var items = open(d.assets).length;
+    return [
+      ['Your net worth', f.net_worth_pt, 'You own ' + ui.money(f.own_pt) + ' \u00B7 you owe ' + ui.money(f.total_owed_pt)],
+      ['Cash and bank', f.cash_debit_pt + f.savings_pt,
+        'Cash and debit ' + ui.money(f.cash_debit_pt) + ' \u00B7 savings ' + ui.money(f.savings_pt)],
+      ['Investments', f.investments_pt, f.investments_cost_pt
+        ? 'Cost ' + ui.money(f.investments_cost_pt) + ' \u00B7 ' + change(f.investments_pt, f.investments_cost_pt)
+        : 'Gold, currency and stocks'],
+      ['Assets', f.assets_pt, items + (items === 1 ? ' item' : ' items')],
+      ['Owed to you', f.owed_to_me_pt, people('owed_to_me')],
+      ['What you owe', f.total_owed_pt, 'Cards ' + ui.money(f.cards_pt) + ' \u00B7 installments ' +
+        ui.money(f.installments_pt) + ' \u00B7 people ' + ui.money(f.i_owe_pt)]
+    ];
+  }
+
+  function carousel(d) {
+    var all = slides(d);
+    var box = el('section', 'hero slider');
+    box.setAttribute('aria-roledescription', 'carousel');
+    box.setAttribute('aria-label', 'Your wealth');
+    var text = el('div', 'slide');
+    text.setAttribute('aria-live', 'polite');
+    var dots = el('div', 'dots');
+    function paint() {
+      var s = all[index];
+      text.textContent = '';
+      text.appendChild(el('div', 'hero-muted', s[0]));
+      text.appendChild(el('div', 'figure', egp(s[1])));
+      text.appendChild(el('div', 'hero-muted small', s[2]));
+      Array.prototype.forEach.call(dots.children, function (dot, i) {
+        if (i === index) dot.setAttribute('aria-current', 'true');
+        else dot.removeAttribute('aria-current');
+      });
+    }
+    function move(to) { index = (to + all.length) % all.length; paint(); }
+    all.forEach(function (s, i) {
+      var dot = button('dot', '', function () { move(i); });
+      dot.setAttribute('aria-label', s[0]);
+      dot.appendChild(el('span'));
+      dots.appendChild(dot);
+    });
+    var row = el('div', 'slide-row');
+    var previous = button('arrow', '\u2039', function () { move(index - 1); });
+    previous.setAttribute('aria-label', 'Previous');
+    var next = button('arrow', '\u203A', function () { move(index + 1); });
+    next.setAttribute('aria-label', 'Next');
+    row.appendChild(previous);
+    row.appendChild(text);
+    row.appendChild(next);
+    box.appendChild(row);
+    box.appendChild(dots);
+    var from = null;
+    box.addEventListener('pointerdown', function (e) { from = e.clientX; });
+    box.addEventListener('pointerup', function (e) {
+      if (from !== null && Math.abs(e.clientX - from) > 40) move(index + (e.clientX < from ? 1 : -1));
+      from = null;
+    });
+    if (d.prices) box.appendChild(el('div', 'hero-muted small center', 'Prices from ' + day(d.prices.date)));
+    paint();
+    return box;
+  }
+
+  function warning(d) {
+    var holds = open(d.holdings).some(function (h) { return h.type !== 'stocks' && h.qty_e4 > 0; });
+    var age = d.prices ? (Date.parse(d.today) - Date.parse(d.prices.date)) / 86400000 : null;
+    var words = !d.prices ? (holds ? 'No prices yet, so gold and currency are not counted.' : '')
+      : age > OLD_AFTER_DAYS && holds ? 'Prices are ' + age + ' days old.' : '';
+    if (!words) return null;
+    var box = el('div', 'banner');
+    box.appendChild(el('span', 'text', words));
+    box.appendChild(button('pill-button', 'Update', ui.prices));
+    return box;
+  }
+
+  function card(title) {
+    var box = el('section', 'card');
+    var head = el('div', 'card-title');
+    head.appendChild(el('h2', '', title));
+    box.appendChild(head);
+    return box;
+  }
+
+  function line(title, sub, amount, note, onClick) {
+    var row = onClick ? button('row entry', '', onClick) : el('div', 'row');
+    var text = el('span', 'text');
+    text.appendChild(el('span', 'strong block', title));
+    if (sub) text.appendChild(el('span', 'small muted block', sub));
+    var right = el('span', 'amount', amount);
+    if (note) right.appendChild(el('span', 'small muted', note));
+    row.appendChild(text);
+    row.appendChild(right);
+    return row;
+  }
+
+  function holdingLine(d, h) {
+    var value = d.figures.holding_values[h.id];
+    var units = h.type === 'usd' ? ' USD' : h.type === 'eur' ? ' EUR' : ' g';
+    var sub = (h.type === 'stocks' ? '' : (h.qty_e4 / 10000).toLocaleString('en-US', { maximumFractionDigits: 4 }) + units +
+      ' \u00B7 ') + 'cost ' + ui.money(h.cost_pt);
+    return value === null || value === undefined
+      ? line(h.name, sub, 'No value', h.type === 'stocks' ? '' : 'needs a price')
+      : line(h.name, sub, ui.money(value), change(value, h.cost_pt));
+  }
+
+  function lists(d) {
+    var held = open(d.holdings).filter(function (h) {
+      return h.type === 'stocks' ? h.cost_pt > 0 || h.manual_value_pt > 0 : h.qty_e4 > 0;
+    });
+    function currency(h) { return h.type === 'usd' || h.type === 'eur'; }
+
+    var savings = card('Savings');
+    var accounts = open(d.accounts).filter(function (a) { return a.kind === 'savings'; });
+    accounts.forEach(function (a) {
+      savings.appendChild(line(a.name, 'Egyptian pounds', ui.money(a.balance_pt), '', function () { ui.account(a.id); }));
+    });
+    held.filter(currency).forEach(function (h) { savings.appendChild(holdingLine(d, h)); });
+    if (!accounts.length && !held.some(currency)) savings.appendChild(el('p', 'note muted', 'No savings yet.'));
+
+    var investments = card('Investments');
+    held.filter(function (h) { return !currency(h); }).forEach(function (h) { investments.appendChild(holdingLine(d, h)); });
+    if (!held.some(function (h) { return !currency(h); })) investments.appendChild(el('p', 'note muted', 'No gold or stocks yet.'));
+
+    var result = [savings, investments];
+    var assets = open(d.assets);
+    if (assets.length) {
+      var box = card('Assets');
+      assets.forEach(function (a) { box.appendChild(line(a.name, '', ui.money(a.value_pt), '')); });
+      result.push(box);
+    }
+    [['owed_to_me', 'People who owe you'], ['i_owe', 'People you owe']].forEach(function (side) {
+      var mine = open(d.loans).filter(function (l) { return l.direction === side[0] && l.remaining_pt > 0; });
+      if (!mine.length) return;
+      var group = card(side[1]);
+      mine.forEach(function (l) {
+        var person = d.people.filter(function (p) { return p.id === l.person_id; })[0];
+        group.appendChild(line(person ? person.name : 'Someone', l.due_date ? 'Due ' + day(l.due_date) : 'No due date',
+          ui.money(l.remaining_pt), '', function () { ui.loan(l.id); }));
+      });
+      result.push(group);
+    });
+    return result;
+  }
+
+  return function (d) {
+    var buttons = el('div', 'buttons');
+    buttons.appendChild(button('primary', 'Buy gold, currency or stocks', ui.buy));
+    return [carousel(d), warning(d), buttons].concat(lists(d)).filter(Boolean);
+  };
+}
+</script>

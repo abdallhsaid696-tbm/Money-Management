@@ -142,6 +142,7 @@ function loadAll_(book) {
     exceptions: list('PaydayExceptions'),
     people: list('People'),
     loans: list('Loans', function (l) { return { remaining_pt: ledger.loans[l.id] }; }),
+    assets: list('Assets'),
     holdings: list('Holdings', function (h) {
       return { qty_e4: ledger.holdings[h.id].qty, cost_pt: ledger.holdings[h.id].cost };
     }),

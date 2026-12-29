@@ -276,11 +276,7 @@ function buildSettings(ui) {
       open('zakat', null, { zakat_date: s.zakat_date || '' });
     }));
     var p = data().prices;
-    other.appendChild(item('Gold and currency prices', p ? 'Typed on ' + p.date : 'Not set', function () {
-      function units(v) { return v ? String(v / 10000) : ''; }
-      open('prices', null, { g24: p ? typed(p.g24_pt) : '', g21: p ? typed(p.g21_pt) : '', g18: p ? typed(p.g18_pt) : '',
-        usd: p ? units(p.usd_e4) : '', eur: p ? units(p.eur_e4) : '' });
-    }));
+    other.appendChild(item('Gold and currency prices', p ? 'Typed on ' + p.date : 'Not set', editPrices));
     return [monthly, other];
   }
 
@@ -332,6 +328,13 @@ function buildSettings(ui) {
         }
         send('apiSavePrices', input, function () { finish('Saved'); });
       })];
+  }
+
+  function editPrices() {
+    var p = data().prices;
+    function units(v) { return v ? String(v / 10000) : ''; }
+    open('prices', null, { g24: p ? typed(p.g24_pt) : '', g21: p ? typed(p.g21_pt) : '', g18: p ? typed(p.g18_pt) : '',
+      usd: p ? units(p.usd_e4) : '', eur: p ? units(p.eur_e4) : '' });
   }
 
   function zakatForm() {
@@ -438,6 +441,7 @@ function buildSettings(ui) {
       ui.redraw();
     },
     close: function () { view = null; page = ''; },
+    openPrices: editPrices,
     openPay: function (id) {
       var bill = data().bills.filter(function (b) { return b.id === id; })[0];
       page = 'bills';

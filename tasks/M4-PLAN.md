@@ -21,3 +21,5 @@ The main chat does the work; the Owner reviews each step before it is pushed. Sc
 
 ## Progress
 - 29 Dec: the Owner approved the plan. Step 1 built. A new tab replaced the planned new column, so no existing tab changes.
+- Step 1 pushed; the Owner backed up, ran setupSheet and checked both buttons.
+- Step 2 built: the Wealth screen. Prices older than 7 days are flagged.

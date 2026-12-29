@@ -153,16 +153,23 @@ function moneyFigures_(data, today) {
 
   var price = (data.Prices || []).slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).pop();
   var unpriced = [];
+  var values = Object.create(null);
+  var investmentsCost = 0; // only what also has a value, so the two can be compared
   var investments = sum_(open_(data.Holdings), function (h) {
     var value = holdingValue_(h, ledger.holdings[h.id].qty, price);
+    values[h.id] = value;
     if (value === null) unpriced.push(h.id);
+    else if (value) investmentsCost += ledger.holdings[h.id].cost;
     return value || 0;
   });
   var assets = sum_(open_(data.Assets), function (a) { return a.value_pt; });
   var owedToMe = sum_(loansOpen_(data.Loans, ledger, 'owed_to_me'), remaining);
-  var totalOwed = sum_(cards, function (c) { return ledger.accounts[c.id]; }) +
-    sum_(installments, function (i) { return i.remaining_pt; }) + sum_(iOwe, remaining);
-  var own = cash + balanceOfKinds_(accounts, ledger, ['savings']) + investments + assets + owedToMe;
+  var onCards = sum_(cards, function (c) { return ledger.accounts[c.id]; });
+  var onInstallments = sum_(installments, function (i) { return i.remaining_pt; });
+  var toPeople = sum_(iOwe, remaining);
+  var totalOwed = onCards + onInstallments + toPeople;
+  var savings = balanceOfKinds_(accounts, ledger, ['savings']);
+  var own = cash + savings + investments + assets + owedToMe;
 
   var spent = spendingByCategory_(transactions, cycle);
   var spending = sum_(Object.keys(spent), function (id) { return spent[id]; });
@@ -187,6 +194,15 @@ function moneyFigures_(data, today) {
     budget: budget_(data.Categories, spent),
     spent_by_category: spent,
     total_owed_pt: totalOwed,
+    savings_pt: savings,
+    investments_pt: investments,
+    investments_cost_pt: investmentsCost,
+    holding_values: values,
+    assets_pt: assets,
+    owed_to_me_pt: owedToMe,
+    cards_pt: onCards,
+    installments_pt: onInstallments,
+    i_owe_pt: toPeople,
     own_pt: own,
     net_worth_pt: own - totalOwed,
     unpriced_holding_ids: unpriced, // left out of own and net worth: say so on screen

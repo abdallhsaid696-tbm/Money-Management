@@ -415,7 +415,8 @@ function buildMoney(ui) {
       else { view = null; ui.redraw(); }
     },
     close: function () { view = null; ui.loans.close(); },
-    openInstallment: function (id) { show('inst', id); }
+    openInstallment: function (id) { show('inst', id); },
+    openAccount: function (id) { show('account', id); }
   };
 }
 </script>

@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0043 · T-053 · Add the Wealth screen
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 18:32
+- Commit: latest
+- Created: `src/client/wealth.html`
+- Updated: `src/client/app.html`, `src/client/index.html`, `src/client/money.html`, `src/client/settings.html`, `src/client/styles.html`, `src/server/api.js`, `src/server/core/figures.js`, `tasks/M4-PLAN.md`, `tests/figures.test.js`
+- Deleted: none
+
 ## C-0042 · T-052 · Mark bills as paid elsewhere and delete wrong statements
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 18:26
-- Commit: latest
+- Commit: `7131769`
 - Created: `tasks/M4-PLAN.md`
 - Updated: `docs/DATA-MODEL.md`, `src/client/money.html`, `src/client/settings.html`, `src/server/api.js`, `src/server/bills-api.js`, `src/server/core/backup.js`, `src/server/core/figures.js`, `src/server/core/schema.js`, `src/server/core/validate.js`, `src/server/data/backup.js`, `src/server/data/store.js`, `tests/api.test.js`, `tests/schema.test.js`
 - Deleted: none

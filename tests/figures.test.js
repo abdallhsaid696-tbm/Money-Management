@@ -130,3 +130,12 @@ test('the payday checklist ticks itself and gives the real reason for the date',
   assert.deepStrictEqual(steps().map((s) => s[0]), ['salary']);
   assert.strictEqual(core.moneyFigures_(data, '2027-01-26').payday_reason, '');
 });
+
+test('Wealth totals add up to the same net worth as Home', () => {
+  const f = core.moneyFigures_(sample(), '2026-12-27');
+  assert.strictEqual(f.investments_pt / 100, 113410);
+  assert.strictEqual(f.cash_debit_pt + f.savings_pt + f.investments_pt + f.assets_pt + f.owed_to_me_pt, f.own_pt);
+  assert.strictEqual(f.cards_pt + f.installments_pt + f.i_owe_pt, f.total_owed_pt);
+  assert.strictEqual(f.own_pt - f.total_owed_pt, f.net_worth_pt);
+  assert.strictEqual(Object.values(f.holding_values).reduce((s, v) => s + (v || 0), 0), f.investments_pt);
+});
