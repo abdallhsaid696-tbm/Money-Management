@@ -283,7 +283,23 @@ function buildSettings(ui) {
     if (!data().rules.length) {
       card.appendChild(el('p', 'note muted', 'When you check a bank message, you can ask the app to remember the shop.'));
     }
-    return [card];
+    var s = data().settings;
+    var large = section('Large purchases');
+    large.appendChild(line('Always check above', 'Even in a remembered shop', amountText(s.review_limit_pt), function () {
+      open('limit', null, { review_limit_pt: typed(s.review_limit_pt) });
+    }));
+    return [card, large];
+  }
+
+  function limitForm() {
+    return [field('Check purchases above (EGP, empty for no limit)', 'review_limit_pt', 'text', 'decimal'), errorNode('form'),
+      button('primary', view.saving ? 'Saving\u2026' : 'Save', function () {
+        var text = (view.values.review_limit_pt || '').trim();
+        var amount = text ? parseAmount(text) : '';
+        if (amount === null) return fail('review_limit_pt', MESSAGES.type);
+        send('apiSaveSetting', { key: 'review_limit_pt', value: amount }, function () { finish('Saved'); },
+          { review_limit_pt: 'review_limit_pt' });
+      })];
   }
 
   function startExport() { open('export', null, {}); }
@@ -499,9 +515,9 @@ function buildSettings(ui) {
   }
 
   var FORMS = { salary: payForm, category: categoryForm, exception: exceptionForm, bill: billDetail, billForm: billForm,
-    pay: payBill, zakat: zakatForm, prices: pricesForm, erase: eraseForm, export: exportForm };
+    pay: payBill, zakat: zakatForm, prices: pricesForm, erase: eraseForm, export: exportForm, limit: limitForm };
   var TITLES = { salary: 'Payday and salary', category: 'Category', exception: 'Payday exception', bill: 'Bill',
-    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices', erase: 'Delete all my data', export: 'Export' };
+    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices', erase: 'Delete all my data', export: 'Export', limit: 'Large purchases' };
 
   return {
     build: function () { return view ? FORMS[view.mode]() : page ? PAGES[page][1]() : menu(); },

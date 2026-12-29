@@ -47,3 +47,6 @@ The two known gaps in code-message detection (`todo` tests in `tests/redact.test
 - Step 9 built: `setupSheet` backs up and reads the file back before it adds anything to a Sheet that holds data. A changed column is still refused as a conflict; there is no migration yet.
 - Step 9 done: the Owner's run showed created 1, backedUp true.
 - Step 10 built: Settings, Export: entries and accounts as CSV in the Owner's Drive. The sharing check and delete all cover the export files. No new permission.
+- Step 10 done: the Owner checked the exported files.
+- Step 11 done: `docs/M5-CHECK.md`, with two gaps fixed. Waiting for the Owner to accept the milestone.
+- 29 Dec: the Owner accepted milestone 5, with the limits listed in `docs/M5-CHECK.md`.

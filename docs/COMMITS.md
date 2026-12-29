@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0061 · T-071 · Close two review gaps and record milestone 5 check
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 21:26
+- Commit: latest
+- Created: `docs/M5-CHECK.md`
+- Updated: `src/client/settings.html`, `src/server/core/bank.js`, `tasks/M5-PLAN.md`, `tests/bank.test.js`
+- Deleted: none
+
 ## C-0060 · T-070 · Add export to Drive
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 21:17
-- Commit: latest
+- Commit: `4a7af09`
 - Created: `src/server/core/export.js`, `src/server/export-api.js`, `tests/export.test.js`
 - Updated: `docs/SECURITY-REVIEW.md`, `src/client/settings.html`, `src/server/data/sharing.js`, `src/server/erase-api.js`, `tasks/M5-PLAN.md`, `tests/backup.test.js`
 - Deleted: none

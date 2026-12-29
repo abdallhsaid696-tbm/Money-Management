@@ -66,6 +66,14 @@ function bankShapes_() {
   ];
 }
 
+/* A hidden card or account number, a figure with piastres, or a payment word beside a number. */
+function looksLikePayment_(flat) {
+  var digit = '[0-9\u0660-\u0669]';
+  return new RegExp('[*x]{2,12}\\s?' + digit + '{3,4}', 'i').test(flat) ||
+    new RegExp(digit + '[.\u066B]' + digit + '{2}(?!' + digit + '|[./-])').test(flat) ||
+    (new RegExp(digit).test(flat) && /خصم|مبلغ|سحب|إيداع|ايداع|تحويل|debit|credit|charg|withdr|transfer|purchase|paid/i.test(flat));
+}
+
 /*
  * { kind, amount_pt, currency, last4, shop, date }. kind is 'code', 'declined',
  * 'login' or 'other' (nothing to record: not an amount of money), 'unknown'
@@ -93,6 +101,8 @@ function readBankMessage_(text, hasCodeWord) {
     });
     return result;
   }
+  // Wording not seen before must reach the Owner (M5), so any sign of a payment counts.
+  if (looksLikePayment_(flat)) result.kind = 'unknown';
   var money = new RegExp(CURRENCY_ + '\\s{0,3}' + MONEY_ + '|' + MONEY_ + '\\s{0,3}' + CURRENCY_).exec(flat);
   if (money) {
     result.kind = 'unknown';

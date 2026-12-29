@@ -43,6 +43,14 @@ test('reads each kind of message seen from the two banks', () => {
   ]) assert.deepStrictEqual(pick(text), wanted, text);
 });
 
+test('a payment in new wording reaches review even without a currency; adverts do not', () => {
+  for (const text of ['Your card ***1234 was charged 50.00 at TEST', 'Purchase of 50 at TEST',
+    'خصم من البطاقة ***1234 مبلغ ٥٠', 'Balance moved 7.25']) assert.strictEqual(read(text).kind, 'unknown', text);
+  for (const text of ['Enjoy 20% off this weekend', 'Call 19888 for our new offers']) {
+    assert.strictEqual(read(text).kind, 'other', text);
+  }
+});
+
 test('only a fully known purchase is added by itself', () => {
   const context = { today: '2030-02-04', accounts: [{ id: 'a', last4: '1111' }], settings: {},
     rules: [{ shop_text: 'cab', category_id: 'uber' }] };
