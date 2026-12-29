@@ -3,7 +3,7 @@
 import path from 'node:path';
 
 const WRITE_AREAS = {
-  jarvis: ['tasks/', 'docs/'],
+  jarvis: ['tasks/', 'docs/', 'src/', 'tests/'],
   friday: ['tasks/'],
   archy: ['docs/DATA-MODEL.md', 'src/server/data/'],
   engy: ['src/server/', 'src/appsscript.json'],
