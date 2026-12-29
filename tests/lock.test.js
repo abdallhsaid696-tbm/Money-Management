@@ -34,6 +34,8 @@ function load() {
   };
   // A page function that needs no Sheet stands in for all of them.
   s.apiCheckSharing = () => s.pageCall_(() => 'data');
+  s.withLock_ = (work) => work();
+  s.loadAll_ = () => 'figures';
   return { s, props, cache, call };
 }
 
@@ -52,7 +54,11 @@ test('with a PIN, data needs a session, directly or through apiRun', () => {
   assert.strictEqual(app.call('apiRun', token, 'apiCheckSharing', null).data, 'data');
   app.call('apiLock', token);
   assert.strictEqual(app.call('apiRun', token, 'apiCheckSharing', null).error, 105);
-  const again = app.call('apiUnlock', { pin: '246810' }).data.token;
+  const wrong = app.call('apiUnlock', { pin: '000000' });
+  assert.ok(!('data' in wrong));
+  const unlocked = app.call('apiUnlock', { pin: '246810' }).data;
+  assert.strictEqual(unlocked.data, 'figures'); // only with the right PIN
+  const again = unlocked.token;
   assert.strictEqual(app.call('apiRun', again, 'apiCheckSharing', null).data, 'data');
 });
 

@@ -347,34 +347,6 @@ function buildSettings(ui) {
     return nodes;
   }
 
-  /* Temporary: see faceid.html. */
-  function startFaceId() { open('faceid', null, { result: '', made: false }); }
-
-  function faceIdForm() {
-    function run(step, label, done) {
-      return button(step === 'create' ? 'secondary' : 'primary', label, function () {
-        faceIdTest(step).then(done, function (error) {
-          view.values.result = 'Blocked at this step: ' + error.name;
-          ui.redraw();
-        });
-      });
-    }
-    var nodes = [el('p', 'note', 'This only checks whether your iPhone lets the app ask for Face ID. It changes nothing.'),
-      run('create', 'Step 1: create a test passkey', function () {
-        view.values.made = true;
-        view.values.result = 'Step 1 worked.';
-        ui.redraw();
-      })];
-    if (view.values.made) {
-      nodes.push(run('use', 'Step 2: use Face ID', function () {
-        view.values.result = 'Step 2 worked. Face ID can be used.';
-        ui.redraw();
-      }));
-    }
-    nodes.push(el('p', 'note', view.values.result));
-    return nodes;
-  }
-
   function startExport() { open('export', null, {}); }
 
   function exportForm() {
@@ -426,7 +398,6 @@ function buildSettings(ui) {
       : (s.sharing_warning ? 'Something is shared' : 'Nothing shared') + ', ' + shortDate(checked.slice(0, 10)),
     ui.checkSharing));
     yours.appendChild(item('App lock', ui.hasPin() ? 'PIN is on' : 'Off', startPin));
-    yours.appendChild(item('Face ID test', 'Temporary', startFaceId));
     yours.appendChild(item('Export', 'Spreadsheet files in your Drive', startExport));
     yours.appendChild(item('Delete all my data', 'Erase the app and start again', startErase));
     return [monthly, other, yours];
@@ -590,9 +561,9 @@ function buildSettings(ui) {
   }
 
   var FORMS = { salary: payForm, category: categoryForm, exception: exceptionForm, bill: billDetail, billForm: billForm,
-    pay: payBill, zakat: zakatForm, prices: pricesForm, erase: eraseForm, export: exportForm, limit: limitForm, forget: forgetForm, pin: pinForm, faceid: faceIdForm };
+    pay: payBill, zakat: zakatForm, prices: pricesForm, erase: eraseForm, export: exportForm, limit: limitForm, forget: forgetForm, pin: pinForm };
   var TITLES = { salary: 'Payday and salary', category: 'Category', exception: 'Payday exception', bill: 'Bill',
-    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices', erase: 'Delete all my data', export: 'Export', limit: 'Large purchases', forget: 'Forget shop', pin: 'App lock', faceid: 'Face ID test' };
+    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices', erase: 'Delete all my data', export: 'Export', limit: 'Large purchases', forget: 'Forget shop', pin: 'App lock' };
 
   return {
     build: function () { return view ? FORMS[view.mode]() : page ? PAGES[page][1]() : menu(); },

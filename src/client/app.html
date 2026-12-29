@@ -374,8 +374,17 @@
     state.loading = quiet !== true;
     state.error = null;
     render();
-    return call('apiLoad').then(function (data) {
+    return call('apiLoad').then(showData, function (failure) {
+      if (failure.number === 105) return true; // the lock screen is up
+      state.loading = false;
+      state.error = failure.number;
+      render();
+    });
+  }
+
+  function showData(data) {
       state.data = data;
+      state.error = null;
       withoutWaiting();
       state.loading = false;
       if (data.settings.theme === 'dark' || data.settings.theme === 'light') {
@@ -383,12 +392,6 @@
         stored('mm_theme', data.settings.theme);
       }
       render();
-    }, function (failure) {
-      if (failure.number === 105) return true; // the lock screen is up
-      state.loading = false;
-      state.error = failure.number;
-      render();
-    });
   }
 
   function toggleTheme() {
@@ -485,9 +488,10 @@
   if (theme === 'dark' || theme === 'light') document.documentElement.setAttribute('data-theme', theme);
   gate = buildGate({
     el: el, call: call, setToken: function (value) { token = value; },
-    load: function () { return load(); }
+    load: function () { return load(); }, show: showData,
+    remember: function (value) { stored('mm_pin', value ? '1' : '0'); }
   });
   render();
-  gate.start();
+  gate.start(stored('mm_pin') === '1');
 })();
 </script>

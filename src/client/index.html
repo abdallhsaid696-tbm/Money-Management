@@ -5,6 +5,17 @@
   <?!= include_('client/styles') ?>
 </head>
 <body>
+  <div id="gate">
+    <div id="gate-bg"></div>
+    <div class="logo" id="gate-logo">
+      <svg class="mark" viewBox="70 125 370 262" aria-hidden="true">
+        <path fill="currentColor" d="M76 382 120 272h62l-44 110z"/>
+        <path fill="#3B82F6" d="M174 382 248 200h62l-74 182z"/>
+        <path fill="#34D399" d="M272 382 374 130h62L334 382z"/>
+      </svg>
+      <div class="name">Money Manager</div>
+    </div>
+  </div>
   <div class="app">
     <header class="top">
       <button type="button" class="icon-button" id="back" aria-label="Back" hidden></button>
@@ -20,20 +31,8 @@
     <nav id="nav" aria-label="Main"></nav>
   </div>
   <div id="toast" role="status" hidden></div>
-  <div id="gate">
-    <div class="logo" id="gate-logo">
-      <svg class="mark" viewBox="70 125 370 262" aria-hidden="true">
-        <path fill="currentColor" d="M76 382 120 272h62l-44 110z"/>
-        <path fill="#3B82F6" d="M174 382 248 200h62l-74 182z"/>
-        <path fill="#34D399" d="M272 382 374 130h62L334 382z"/>
-      </svg>
-      <div class="name">Money Manager</div>
-    </div>
-  </div>
-  <div id="gate-edge" aria-hidden="true" hidden></div>
   <?!= include_('client/amount') ?>
   <?!= include_('client/lock') ?>
-  <?!= include_('client/faceid') ?>
   <?!= include_('client/setup') ?>
   <?!= include_('client/add') ?>
   <?!= include_('client/history') ?>

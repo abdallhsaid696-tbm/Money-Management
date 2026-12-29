@@ -25,3 +25,4 @@ Done in the main chat, one step at a time. Status: approved by the Owner on 29 D
 - Step 3 done: the four invented messages passed, both banks could be chosen; the automation is off until step 6.
 - Step 4 started 29 December: one week with invented data.
 - Asked for during the week: PIN lock with Face ID, and a launch animation (option 1, light edge). PIN lock and animation built; Face ID waits for the test on the iPhone (Settings, Face ID test, temporary). Not yet checked by the Owner.
+- Face ID test on the iPhone: blocked (NotAllowedError), so no Face ID in the app; the test is removed. Launch made faster at the Owner's request.

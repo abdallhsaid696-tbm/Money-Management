@@ -85,7 +85,8 @@ function apiUnlock(request) {
   return ownerCall_(function () {
     var r = only_(request, ['pin']);
     checkPin_(r.pin);
-    return { token: newSession_() };
+    // The figures come in the same reply, which saves the phone a second wait.
+    return { token: newSession_(), data: withLock_(loadAll_) };
   });
 }
 

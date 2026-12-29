@@ -8,36 +8,40 @@ function buildGate(ui) {
   var el = ui.el;
   var gate = document.getElementById('gate');
   var logo = document.getElementById('gate-logo');
-  var edge = document.getElementById('gate-edge');
   var app = document.querySelector('.app');
-  var panel = null, pin = '', busy = false, hasPin = false, started = Date.now(), leaving = 0;
+  var panel = null, pin = '', busy = false, hasPin = false, started = Date.now(), leaving = 0, asking = 0;
 
   function cover() {
     clearTimeout(leaving);
     gate.hidden = false;
     gate.classList.remove('wipe');
-    edge.hidden = true;
     app.setAttribute('inert', '');
   }
 
   /* The edge of light crosses the screen and leaves the app behind it. */
   function reveal() {
-    edge.hidden = false;
     gate.classList.add('wipe');
     app.removeAttribute('inert');
     leaving = setTimeout(function () {
       gate.hidden = true;
-      edge.hidden = true;
       logo.className = 'logo';
-    }, 1000);
+    }, 520);
   }
 
-  function open() {
+  function removePanel() {
     if (panel) { panel.remove(); panel = null; }
-    if (logo.classList.contains('top')) logo.className = 'logo back';
-    ui.load().then(function (locked) {
-      if (locked) ask();
-      else reveal();
+  }
+
+  /* data: what came back with the right PIN; without it, it is asked for now. */
+  function open(data) {
+    clearTimeout(asking);
+    removePanel();
+    logo.className = 'logo';
+    var ready = data ? Promise.resolve(ui.show(data)) : ui.load();
+    ready.then(function (locked) {
+      if (locked) { api.setHasPin(true); return ask(); }
+      // long enough to see the logo once, never longer
+      setTimeout(reveal, Math.max(0, 400 - (Date.now() - started)));
     });
   }
 
@@ -65,7 +69,7 @@ function buildGate(ui) {
     ui.call('apiUnlock', { pin: pin }).then(function (result) {
       busy = false;
       ui.setToken(result.token);
-      open();
+      open(result.data);
     }, function (failure) {
       busy = false;
       pin = '';
@@ -87,7 +91,10 @@ function buildGate(ui) {
 
   function ask() {
     cover();
+    clearTimeout(asking);
     if (panel) return;
+    var wait = 300 - (Date.now() - started); // the logo is seen alone first
+    if (wait > 0) { asking = setTimeout(ask, wait); return; }
     pin = '';
     busy = false;
     logo.className = 'logo top';
@@ -121,18 +128,21 @@ function buildGate(ui) {
     else if (event.key === 'Backspace') erase();
   });
 
-  return {
+  var api = {
     hasPin: function () { return hasPin; },
-    setHasPin: function (value) { hasPin = value; },
+    setHasPin: function (value) { hasPin = value; ui.remember(value); },
     ask: ask,
-    start: function () {
+    /* locked: what the phone remembers. The server decides either way. */
+    start: function (locked) {
       cover();
-      function after(next) { setTimeout(next, Math.max(0, 1100 - (Date.now() - started))); }
-      ui.call('apiLockState').then(function (state) {
-        hasPin = !!state.locked;
-        after(hasPin ? ask : open);
-      }, function () { after(open); }); // the app then says it could not load
+      if (!locked) return open();
+      hasPin = true;
+      ask();
+      ui.call('apiLockState').then(function (state) { // the PIN may have been removed
+        if (!state.locked) { api.setHasPin(false); open(); }
+      }, function () {});
     }
   };
+  return api;
 }
 </script>

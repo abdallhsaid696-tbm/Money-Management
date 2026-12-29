@@ -273,3 +273,5 @@ With a PIN set, the data functions of the page (`pageCall_`) refuse with error 1
 
 Limits: it locks the app, not the Sheet or Drive in the Google account. The editor functions (backup, restore, timers) are behind the Owner check only. No permission added.
 
+
+Changed the same day for speed: `apiUnlock` returns the figures together with the session, only when the PIN is right. The phone remembers that a PIN is set (a yes or no, not the PIN) to show the pad at once; the server still decides.

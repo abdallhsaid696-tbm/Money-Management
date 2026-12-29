@@ -136,18 +136,20 @@
     .top, main { grid-column:2; max-width:720px; width:100%; }
   }
 
-  /* Launch and lock. One logo: in the middle, then above the PIN. A light edge then uncovers the app. */
-  #gate { position:fixed; inset:0; z-index:20; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:flex-end; overflow:auto; }
-  .logo { position:absolute; left:50%; top:50%; width:150px; transform:translate(-50%,-50%); transition:transform .5s cubic-bezier(.7,0,.2,1); pointer-events:none; }
-  .logo.top { top:14%; transform:translate(-50%,-50%) scale(.5); transition:transform .65s cubic-bezier(.65,0,.25,1), top .65s cubic-bezier(.65,0,.25,1); }
-  .logo.back { transition:transform .45s cubic-bezier(.7,0,.2,1), top .45s cubic-bezier(.7,0,.2,1); }
-  .logo .mark { display:block; width:150px; height:112px; overflow:visible; fill:initial; stroke:none; }
-  .logo .mark path { transform-box:fill-box; transform-origin:bottom; animation:rise .7s cubic-bezier(.22,1,.36,1) both; }
-  .logo .mark path:nth-child(2) { animation-delay:.1s; }
-  .logo .mark path:nth-child(3) { animation-delay:.2s; }
-  .logo .name { position:absolute; top:130px; left:50%; width:260px; margin-left:-130px; text-align:center; font-size:24px; font-weight:700; white-space:nowrap; animation:appear .45s ease-out .6s both; }
-  .logo.top .name, .logo.back .name { animation:none; opacity:0; transition:opacity .25s; }
-  .pin-panel { display:flex; flex-direction:column; align-items:center; gap:14px; padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 24px); animation:appear .45s ease-out .25s both; }
+  /* Launch and lock. Only transform and opacity move, so it stays smooth on the phone. */
+  #gate { position:fixed; inset:0; z-index:20; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; }
+  #gate-bg { position:absolute; top:0; bottom:0; left:-30vh; right:-30vh; background:var(--bg); transform:skewX(-22deg); }
+  #gate-bg::before { content:''; position:absolute; top:0; bottom:0; left:0; width:22px; background:linear-gradient(180deg,#34D399,#3B82F6); opacity:0; }
+  .logo { position:absolute; left:50%; top:50%; width:118px; transform:translate(-50%,-50%); transition:transform .35s cubic-bezier(.4,0,.2,1), opacity .18s; pointer-events:none; }
+  .logo.top { transform:translate(-50%,-50%) translateY(-36vh) scale(.6); }
+  .logo .mark { display:block; width:118px; height:88px; overflow:visible; fill:initial; stroke:none; }
+  .logo .mark path { transform-box:fill-box; transform-origin:bottom; animation:rise .36s cubic-bezier(.22,1,.36,1) both; }
+  .logo .mark path:nth-child(2) { animation-delay:.04s; }
+  .logo .mark path:nth-child(3) { animation-delay:.08s; }
+  .logo .name { position:absolute; top:100px; left:50%; width:240px; margin-left:-120px; text-align:center; font-size:20px; font-weight:600; white-space:nowrap; transition:opacity .15s; }
+  .logo.top .name { opacity:0; }
+  .pin-panel { display:flex; flex-direction:column; align-items:center; gap:14px; padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 24px); animation:appear .28s ease-out .18s both; transition:opacity .15s; }
+  .pin-panel { position:relative; }
   .pin-panel .note { min-height:22px; }
   .dots { display:flex; gap:16px; }
   .dot { width:14px; height:14px; border-radius:50%; border:2px solid var(--muted); transition:transform .15s; }
@@ -157,18 +159,13 @@
   .pin-pad button { height:72px; border-radius:50%; border:1px solid var(--line); background:var(--card); font-size:26px; }
   .pin-pad button:active { background:var(--primary); color:#fff; }
   .pin-pad .erase { border:0; background:transparent; font-size:14px; color:var(--muted); }
-  #gate.wipe { animation:wipe .85s cubic-bezier(.76,0,.24,1) .15s both; pointer-events:none; }
-  #gate-edge { position:fixed; inset:0; z-index:21; pointer-events:none; background:linear-gradient(180deg,#34D399,#3B82F6); animation:edge .85s cubic-bezier(.76,0,.24,1) .15s both; }
-  @keyframes wipe {
-    from { clip-path:polygon(0 0, calc(100% + 120vh) 0, calc(100% + 120vh) 100%, -40vh 100%); }
-    to { clip-path:polygon(calc(100% + 40vh) 0, calc(100% + 120vh) 0, calc(100% + 120vh) 100%, 100% 100%); }
-  }
-  @keyframes edge {
-    from { clip-path:polygon(-28px 0, 0 0, -40vh 100%, calc(-40vh - 28px) 100%); }
-    to { clip-path:polygon(calc(100% + 40vh - 28px) 0, calc(100% + 40vh) 0, 100% 100%, calc(100% - 28px) 100%); }
-  }
-  @keyframes rise { from { transform:scaleY(0); opacity:0; } to { transform:scaleY(1); opacity:1; } }
+  #gate.wipe { pointer-events:none; }
+  #gate.wipe .logo { opacity:0; }
+  #gate.wipe #gate-bg { animation:away .5s cubic-bezier(.65,0,.3,1) both; }
+  #gate.wipe #gate-bg::before { opacity:1; }
+  @keyframes away { from { transform:translateX(0) skewX(-22deg); } to { transform:translateX(101%) skewX(-22deg); } }
+  @keyframes rise { from { transform:scaleY(.3); } to { transform:scaleY(1); } }
   @keyframes appear { from { transform:translateY(8px); opacity:0; } to { transform:none; opacity:1; } }
   @keyframes shake { 20%,60% { transform:translateX(-10px); } 40%,80% { transform:translateX(10px); } }
-  @media (prefers-reduced-motion:reduce) { #gate, #gate *, #gate-edge { animation:none !important; transition:none !important; } #gate-edge { display:none; } }
+  @media (prefers-reduced-motion:reduce) { #gate *, #gate-bg::before { animation:none !important; transition:none !important; } }
 </style>
