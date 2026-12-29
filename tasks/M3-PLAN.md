@@ -40,3 +40,5 @@ The main chat does the work; the Owner reviews each step before it is pushed. Sc
 - Step 7 built: Home, and typed gold and currency prices in Settings. The app opens on Home.
 - Step 7 pushed; the Owner checked it on his iPhone.
 - Step 8 built: payday checklist on Home.
+- Step 8 pushed; the Owner checked it. Step 9 done: `docs/M3-CHECK.md`. Waiting for the Owner to accept the milestone.
+- 29 Dec: the Owner accepted milestone 3, with the gaps listed in `docs/M3-CHECK.md`.

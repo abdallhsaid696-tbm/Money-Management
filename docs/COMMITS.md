@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0041 · T-051 · Record milestone 3 check and acceptance
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 18:22
+- Commit: latest
+- Created: `docs/M3-CHECK.md`
+- Updated: `tasks/M3-PLAN.md`
+- Deleted: none
+
 ## C-0040 · T-050 · Add the payday checklist
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 18:16
-- Commit: latest
+- Commit: `35ca2ad`
 - Created: none
 - Updated: `src/client/app.html`, `src/client/home.html`, `src/server/core/cycle.js`, `src/server/core/figures.js`, `tasks/M3-PLAN.md`, `tests/figures.test.js`
 - Deleted: none
