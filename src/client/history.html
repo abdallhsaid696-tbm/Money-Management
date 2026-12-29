@@ -17,7 +17,8 @@ function buildHistory(ui) {
     not_empty: 'This would change the balance of something already closed.',
     same_account: 'Choose two different accounts.',
     no_card: 'A credit card can only be used to buy things, and receives only payments and refunds.',
-    card_number: 'Do not type a full card number.'
+    card_number: 'Do not type a full card number.',
+    already_paid: 'This bill is already paid for that cycle.'
   };
   var query = '', filter = 'all', shown = 100;
   var editing = null; // { record, values, error, saving, confirming, requestId }

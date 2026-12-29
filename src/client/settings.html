@@ -8,9 +8,12 @@ function buildSettings(ui) {
     cycle: 'Pick a month.', too_long: 'Too long.', required: 'Fill this in.',
     card_number: 'Do not type a full card number.', characters: 'Remove unusual characters.',
     far_from_month: 'Pick a day in that month or the month before.',
-    cannot_change: 'This name cannot be changed.', system_record: 'This category cannot be removed.'
+    cannot_change: 'This name cannot be changed.',
+    already_paid: 'This bill is already paid for this cycle.',
+    not_enough: 'Not enough money in this account.', over_limit: 'This passes the card limit.', system_record: 'This category cannot be removed.'
   };
-  var view = null; // { mode, record, values, errors, saving, requestId }
+  var view = null; // an open form: { mode, record, values, errors, saving, requestId }
+  var page = '';   // the open section of the menu, or '' for the menu itself
 
   function data() { return ui.data(); }
   function open(mode, record, values) {
@@ -101,34 +104,165 @@ function buildSettings(ui) {
     return data().exceptions.slice().sort(function (a, b) { return a.cycle.localeCompare(b.cycle); });
   }
 
-  function list() {
+  function shortDate(date) {
+    return new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  }
+
+  function openAccounts() { return data().accounts.filter(function (a) { return a.closed !== true; }); }
+
+  function billStatus(b) {
+    if (b.paid) return 'Paid this cycle';
+    var when = 'due ' + shortDate(b.due_date);
+    return b.due_date < data().today ? 'Overdue, ' + when : 'Not paid, ' + when;
+  }
+
+  function openBills() {
+    return data().bills.filter(function (b) { return b.closed !== true; })
+      .sort(function (a, b) { return a.due_date.localeCompare(b.due_date); });
+  }
+
+  function openCategories() { return data().categories.filter(function (c) { return c.closed !== true; }); }
+
+  function billsPage() {
+    var card = section('Bills', '+ Add', function () { open('billForm', null, {}); });
+    openBills().forEach(function (b) {
+      card.appendChild(line(b.name, billStatus(b), ui.money(b.amount_pt), function () { open('bill', b, {}); }));
+    });
+    if (!openBills().length) card.appendChild(el('p', 'note muted', 'Rent, internet and other monthly payments.'));
+    return [card];
+  }
+
+  function choice(label, key, options) {
+    var box = el('div');
+    box.appendChild(el('div', 'small muted', label));
+    var row = el('div', 'chips');
+    options.forEach(function (o) {
+      var on = view.values[key] === o[0];
+      var chip = button('chip' + (on ? ' on' : ''), (on ? '✓ ' : '') + o[1], function () { change(key, o[0]); ui.redraw(); });
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+      row.appendChild(chip);
+    });
+    box.appendChild(row);
+    box.appendChild(errorNode(key));
+    return box;
+  }
+
+  function billDetail() {
+    var b = view.record;
+    var nodes = [el('p', 'note', ui.money(b.amount_pt) + ' EGP · day ' + b.due_day + ' · ' + billStatus(b))];
+    if (!b.paid) {
+      nodes.push(button('primary', 'Pay', function () {
+        var accounts = openAccounts();
+        var from = accounts.filter(function (a) { return a.id === b.account_id; })[0] ||
+          accounts.filter(function (a) { return a.kind === 'debit'; })[0] || accounts[0];
+        open('pay', b, { amount: String(b.amount_pt / 100), from: from ? from.id : '' });
+      }));
+    }
+    nodes.push(button('secondary', 'Edit', function () {
+      open('billForm', b, { name: b.name, amount: String(b.amount_pt / 100), due: String(b.due_day), from: b.account_id });
+    }));
+    confirmRemove(nodes, 'Close this bill? Past payments stay in History.', 'Close bill', 'Bills', 'Bill closed');
+    return nodes;
+  }
+
+  function payBill() {
+    var b = view.record;
+    return [el('p', 'note muted', 'Paying ' + b.name + '. It is saved as an expense under Bills.'),
+      field('Amount (EGP)', 'amount', 'text', 'decimal'),
+      choice('Pay from', 'from', openAccounts().map(function (a) { return [a.id, a.name]; })), errorNode('form'),
+      button('primary', view.saving ? 'Paying…' : 'Confirm payment', function () {
+        var amount = parseAmount(view.values.amount || '');
+        if (!amount) return fail('amount', 'Type an amount above zero.');
+        send('apiPayBill', { billId: b.id, accountId: view.values.from, amount_pt: amount, requestId: view.requestId },
+          function (saved) {
+            view = null;
+            ui.toast('Paid', 'Undo', function () {
+              ui.call('apiRemove', { tab: 'Transactions', id: saved.id, version: saved.version, requestId: ui.requestId() })
+                .then(function () { ui.toast('Removed'); ui.reload(); },
+                  function (failure) { ui.toast('Not removed (error ' + failure.number + ')'); });
+            });
+            ui.reload();
+          }, { amount_pt: 'amount', from_account_id: 'from' });
+      })];
+  }
+
+  function billForm() {
+    var accounts = [['', 'Ask when paying']].concat(openAccounts().map(function (a) { return [a.id, a.name]; }));
+    if (view.values.from === undefined) view.values.from = '';
+    return [field('Name', 'name', 'text'), field('Usual amount (EGP)', 'amount', 'text', 'decimal'),
+      field('Due day of the month', 'due', 'text', 'numeric'), choice('Usually paid from', 'from', accounts),
+      errorNode('form'), button('primary', view.saving ? 'Saving…' : 'Save', function () {
+        var v = view.values;
+        var input = { name: (v.name || '').trim(), amount_pt: parseAmount(v.amount || ''),
+          due_day: /^\d{1,2}$/.test(v.due || '') ? Number(v.due) : null };
+        if (!input.name) return fail('name', 'Type a name.');
+        if (!input.amount_pt) return fail('amount', 'Type an amount above zero.');
+        if (!input.due_day || input.due_day > 31) return fail('due', 'Type a day from 1 to 31.');
+        if (v.from) input.account_id = v.from;
+        save('Bills', input, { name: 'name', amount_pt: 'amount', due_day: 'due', account_id: 'from' });
+      })];
+  }
+
+  function editSalary() {
     var s = data().settings;
-    var pay = section('Payday and salary');
-    var editPay = function () {
-      open('pay', null, { salary_day: s.salary_day || '25', expected_salary_pt: typed(s.expected_salary_pt),
-        savings_amount_pt: typed(s.savings_amount_pt), zakat_date: s.zakat_date || '' });
-    };
-    pay.appendChild(line('Payday', 'Friday or Saturday moves to Thursday', 'Day ' + (s.salary_day || '25'), editPay));
-    pay.appendChild(line('Usual salary', '', amountText(s.expected_salary_pt), editPay));
-    pay.appendChild(line('Moved to savings', '', amountText(s.savings_amount_pt), editPay));
-    pay.appendChild(line('Zakat date', '', s.zakat_date || 'Not set', editPay));
+    open('salary', null, { salary_day: s.salary_day || '25', expected_salary_pt: typed(s.expected_salary_pt),
+      savings_amount_pt: typed(s.savings_amount_pt) });
+  }
+
+  function salaryPage() {
+    var s = data().settings;
+    var pay = section('Payday and salary', 'Change', editSalary);
+    pay.appendChild(line('Payday', 'Friday or Saturday moves to Thursday', 'Day ' + (s.salary_day || '25'), editSalary));
+    pay.appendChild(line('Usual salary', '', amountText(s.expected_salary_pt), editSalary));
+    pay.appendChild(line('Moved to savings', '', amountText(s.savings_amount_pt), editSalary));
 
     var special = section('Payday exceptions', '+ Add', function () { open('exception', null, {}); });
     exceptions().forEach(function (e) {
-      special.appendChild(line(monthName(e.cycle), 'Salary comes on another day', e.date, function () {
+      special.appendChild(line(monthName(e.cycle), 'Salary comes on another day', shortDate(e.date), function () {
         open('exception', e, { cycle: e.cycle, date: e.date });
       }));
     });
-    if (!data().exceptions.length) special.appendChild(el('p', 'note muted', 'For a holiday, when salary comes on a different day.'));
+    if (!exceptions().length) special.appendChild(el('p', 'note muted', 'For a holiday, when salary comes on a different day.'));
+    return [pay, special];
+  }
 
+  function categoriesPage() {
     var categories = section('Categories and budgets', '+ Add', function () { open('category', null, {}); });
-    data().categories.filter(function (c) { return c.closed !== true; }).forEach(function (c) {
+    openCategories().forEach(function (c) {
       var cap = c.cap_pt === '' ? 'No limit' : ui.money(c.cap_pt);
       categories.appendChild(line(c.name, '', cap, function () {
         open('category', c, { name: c.name, cap: c.cap_pt === '' ? '' : String(c.cap_pt / 100) });
       }));
     });
-    return [pay, special, categories];
+    return [categories];
+  }
+
+  var PAGES = { bills: ['Bills', billsPage], salary: ['Salary and payday', salaryPage],
+    categories: ['Categories and budgets', categoriesPage] };
+
+  /* The menu: one short line for each section, with what matters now. */
+  function menu() {
+    var s = data().settings;
+    function go(name) { return function () { page = name; ui.redraw(); }; }
+    function item(title, sub, onClick) { return line(title, sub, '\u203A', onClick); }
+
+    var unpaid = openBills().filter(function (b) { return !b.paid; });
+    var late = unpaid.filter(function (b) { return b.due_date < data().today; }).length;
+    var monthly = section('Every month');
+    monthly.appendChild(item('Bills', !openBills().length ? 'None yet'
+      : !unpaid.length ? 'All paid this cycle'
+      : unpaid.length + ' not paid' + (late ? ', ' + late + ' overdue' : ''), go('bills')));
+    var limited = openCategories().filter(function (c) { return c.cap_pt > 0; }).length;
+    monthly.appendChild(item('Categories and budgets',
+      openCategories().length + (openCategories().length === 1 ? ' category, ' : ' categories, ') + limited + ' with a limit', go('categories')));
+    monthly.appendChild(item('Salary and payday', 'Day ' + (s.salary_day || '25') +
+      (exceptions().length ? ', ' + exceptions().length + (exceptions().length === 1 ? ' exception' : ' exceptions') : ''), go('salary')));
+
+    var other = section('Other');
+    other.appendChild(item('Zakat date', s.zakat_date || 'Not set', function () {
+      open('zakat', null, { zakat_date: s.zakat_date || '' });
+    }));
+    return [monthly, other];
   }
 
   /* Saves the changed settings one after another; an emptied box clears the setting. */
@@ -144,12 +278,11 @@ function buildSettings(ui) {
       if (amount === null) return fail(keys[i], MESSAGES.type);
       if (String(amount) !== (old[keys[i]] || '')) changes.push({ key: keys[i], value: amount });
     }
-    if ((v.zakat_date || '') !== (old.zakat_date || '')) changes.push({ key: 'zakat_date', value: v.zakat_date || '' });
     function next() {
       var item = changes.shift();
       if (!item) return finish('Saved');
       send('apiSaveSetting', item, next, { salary_day: 'salary_day', expected_salary_pt: 'expected_salary_pt',
-        savings_amount_pt: 'savings_amount_pt', zakat_date: 'zakat_date' });
+        savings_amount_pt: 'savings_amount_pt' });
     }
     next();
   }
@@ -158,8 +291,15 @@ function buildSettings(ui) {
     return [field('Salary day of the month', 'salary_day', 'text', 'numeric'),
       field('Usual salary (EGP, optional)', 'expected_salary_pt', 'text', 'decimal'),
       field('Usual amount you move to savings (EGP, optional)', 'savings_amount_pt', 'text', 'decimal'),
-      field('Zakat date (optional)', 'zakat_date', 'date'), errorNode('form'),
-      button('primary', view.saving ? 'Saving…' : 'Save', savePay)];
+      errorNode('form'), button('primary', view.saving ? 'Saving…' : 'Save', savePay)];
+  }
+
+  function zakatForm() {
+    return [field('Zakat date (empty to clear)', 'zakat_date', 'date'), errorNode('form'),
+      button('primary', view.saving ? 'Saving…' : 'Save', function () {
+        send('apiSaveSetting', { key: 'zakat_date', value: view.values.zakat_date || '' },
+          function () { finish('Saved'); }, { zakat_date: 'zakat_date' });
+      })];
   }
 
   function save(tab, input, errorKeys) {
@@ -172,8 +312,8 @@ function buildSettings(ui) {
     var record = view.record;
     send('apiRemove', { tab: tab, id: record.id, version: record.version, requestId: view.requestId }, function (gone) {
       view = null;
-      // A closed category can be reopened; a deleted exception is simply added again.
-      if (tab === 'Categories') {
+      // A closed bill or category can be reopened; a deleted exception is simply added again.
+      if (tab === 'Categories' || tab === 'Bills') {
         ui.toast(message, 'Undo', function () {
           ui.call('apiRestore', { tab: tab, id: gone.id, version: gone.version, requestId: ui.requestId() })
             .then(function () { ui.toast('Restored'); ui.reload(); },
@@ -243,14 +383,21 @@ function buildSettings(ui) {
     return nodes;
   }
 
-  var FORMS = { pay: payForm, category: categoryForm, exception: exceptionForm };
-  var TITLES = { pay: 'Payday and salary', category: 'Category', exception: 'Payday exception' };
+  var FORMS = { salary: payForm, category: categoryForm, exception: exceptionForm, bill: billDetail, billForm: billForm,
+    pay: payBill, zakat: zakatForm };
+  var TITLES = { salary: 'Payday and salary', category: 'Category', exception: 'Payday exception', bill: 'Bill',
+    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date' };
 
   return {
-    build: function () { return view ? FORMS[view.mode]() : list(); },
-    title: function () { return view ? TITLES[view.mode] : 'Settings'; },
-    editing: function () { return !!view; },
-    close: function () { view = null; }
+    build: function () { return view ? FORMS[view.mode]() : page ? PAGES[page][1]() : menu(); },
+    title: function () { return view ? TITLES[view.mode] : page ? PAGES[page][0] : 'Settings'; },
+    editing: function () { return !!(view || page); },
+    back: function () {
+      if (view) view = null;
+      else page = '';
+      ui.redraw();
+    },
+    close: function () { view = null; page = ''; }
   };
 }
 </script>

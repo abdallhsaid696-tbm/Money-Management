@@ -39,3 +39,10 @@ test('short months, early salary days and every day of two years', () => {
     }
   }
 });
+
+test('a due day lands inside the cycle', () => {
+  const { dueDate_ } = require('../src/server/core/cycle.js');
+  assert.strictEqual(dueDate_(28, '2026-12-24', '2027-01-24'), '2026-12-28');
+  assert.strictEqual(dueDate_(3, '2026-12-24', '2027-01-24'), '2027-01-03');
+  assert.strictEqual(dueDate_(31, '2027-02-25', '2027-03-24'), '2027-02-28');
+});

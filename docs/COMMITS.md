@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0036 · T-046 · Add bills and turn Settings into a menu
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 17:49
+- Commit: latest
+- Created: `src/server/bills-api.js`
+- Updated: `docs/SECURITY-REVIEW.md`, `src/client/app.html`, `src/client/history.html`, `src/client/settings.html`, `src/server/api.js`, `src/server/core/balances.js`, `src/server/core/cycle.js`, `tasks/M3-PLAN.md`, `tests/api.test.js`, `tests/cycle.test.js`
+- Deleted: none
+
 ## C-0035 · T-045 · Add the money rules and count card payments since the statement
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 17:44
-- Commit: latest
+- Commit: `1764626`
 - Created: `src/server/core/figures.js`, `tests/figures.test.js`
 - Updated: `docs/PRD.md`, `tasks/M3-PLAN.md`
 - Deleted: none

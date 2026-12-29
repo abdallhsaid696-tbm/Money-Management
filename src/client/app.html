@@ -251,7 +251,7 @@
   byId('back').addEventListener('click', function () {
     if (state.screen === 'history' && historyView.editing()) { historyView.close(); render(); }
     else if (state.screen === 'money') moneyView.back();
-    else if (state.screen === 'settings' && settingsView.editing()) { settingsView.close(); render(); }
+    else if (state.screen === 'settings' && settingsView.editing()) settingsView.back();
     else go(state.last);
   });
   byId('theme').appendChild(icon('theme'));

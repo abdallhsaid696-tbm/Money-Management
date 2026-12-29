@@ -92,7 +92,7 @@ function forPage_(record) {
 
 function loadAll_(book) {
   var data = {};
-  ['Accounts', 'CardStatements', 'Categories', 'PaydayExceptions', 'People', 'Loans', 'Holdings', 'Transactions'].forEach(function (tab) {
+  ['Accounts', 'CardStatements', 'Categories', 'PaydayExceptions', 'Bills', 'People', 'Loans', 'Holdings', 'Transactions'].forEach(function (tab) {
     data[tab] = readRecords_(book, tab);
   });
   var ledger = ledger_(data);
@@ -101,8 +101,17 @@ function loadAll_(book) {
   function list(tab, add) {
     return data[tab].map(function (r) { return Object.assign(forPage_(r), add ? add(r) : {}); });
   }
+  var today = today_();
+  var cycle = cycleAt_(today, Number(settings.salary_day) || 25, data.PaydayExceptions);
   return {
-    today: today_(),
+    today: today,
+    cycle: cycle,
+    bills: list('Bills', function (b) {
+      var paid = data.Transactions.some(function (t) {
+        return !t.deleted_at && t.bill_id === b.id && t.cycle === cycle.cycle;
+      });
+      return { paid: paid, due_date: dueDate_(b.due_day, cycle.start, cycle.end) };
+    }),
     settings: settings,
     accounts: list('Accounts', function (a) { return { balance_pt: ledger.accounts[a.id] }; }),
     statements: list('CardStatements'),

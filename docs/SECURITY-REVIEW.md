@@ -218,7 +218,7 @@ not tested; `docs/M0-SHORTCUT.md` and the Gmail probe are out of scope.
 | Function | Who calls it | Owner check |
 |---|---|---|
 | doGet | The web page | ownerCall_ |
-| apiLoad, apiSave, apiRemove, apiRestore, apiSaveSetting, apiCorrectBalance, apiSetup, apiAddEntry | The web page | ownerCall_ |
+| apiLoad, apiSave, apiRemove, apiRestore, apiSaveSetting, apiCorrectBalance, apiSetup, apiAddEntry, apiPayBill | The web page | ownerCall_ |
 | setupSheet | The Owner, from the editor | ownerCall_ |
 | checkTextSafety | The Owner, from the editor | ownerCall_ |
 | setupMonthlyBackup, checkBackup, restoreLatestBackup | The Owner, from the editor | ownerCall_ |

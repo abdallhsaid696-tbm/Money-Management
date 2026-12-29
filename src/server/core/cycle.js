@@ -49,4 +49,14 @@ function cycleAt_(today, salaryDay, exceptions) {
   };
 }
 
-if (typeof module !== 'undefined') { module.exports = { paydayOf_: paydayOf_, cycleAt_: cycleAt_, addMonths_: addMonths_ }; }
+/* The date inside a cycle that falls on a day of the month; a short month uses its last day. */
+function dueDate_(day, start, end) {
+  for (var n = dayNumber_(start); n <= dayNumber_(end); n++) {
+    var date = dayText_(n);
+    var last = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 0)).getUTCDate();
+    if (Number(date.slice(8)) === Math.min(day, last)) return date;
+  }
+  return end;
+}
+
+if (typeof module !== 'undefined') { module.exports = { paydayOf_: paydayOf_, dueDate_: dueDate_, cycleAt_: cycleAt_, addMonths_: addMonths_ }; }

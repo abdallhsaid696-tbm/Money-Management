@@ -30,3 +30,5 @@ The main chat does the work; the Owner reviews each step before it is pushed. Sc
 - Step 3 built: `src/server/core/figures.js`; every PRD 5 reference number matches. Screens use it from step 7.
 - Step 5 must also: subtract not-yet-billed installments from a card's free limit (Money screen and limit check), and record the month's installments when a statement is entered (DATA-MODEL).
 - 29 Dec, Owner: card amount due counts payments since the last statement date, not "this cycle". PRD 5 updated.
+- Step 4 built: bills in Settings, with Pay. A bill or installment can be paid once per cycle.
+- 29 Dec, Owner asked for clearer Settings: it is now a short menu that opens one section at a time.

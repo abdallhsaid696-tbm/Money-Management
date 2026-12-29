@@ -69,6 +69,16 @@ function moneyProblems_(data, tab, before, after) {
     if (!problems.some(function (p) { return p.code === code; })) problems.push({ field: field, code: code });
   }
 
+  // A bill or an installment is paid once in a cycle, also after an edit or an Undo.
+  if (tab === 'Transactions' && after && !after.deleted_at) {
+    ['bill_id', 'installment_id'].forEach(function (key) {
+      var twice = after[key] && live_(data.Transactions).some(function (t) {
+        return t.id !== after.id && t[key] === after[key] && t.cycle === after.cycle;
+      });
+      if (twice) add(key, 'already_paid');
+    });
+  }
+
   next.Accounts.forEach(function (a) {
     var b = now.accounts[a.id];
     var p = a.id in was.accounts ? was.accounts[a.id] : 0;

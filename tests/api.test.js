@@ -20,8 +20,8 @@ function load() {
     Utilities: { formatDate: () => '2026-12-29' }
   };
   vm.createContext(s);
-  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'access.js',
-    'data/setup.js', 'data/store.js', 'data/log.js', 'api.js', 'setup-api.js', 'entry-api.js'];
+  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/cycle.js', 'access.js',
+    'data/setup.js', 'data/store.js', 'data/log.js', 'api.js', 'setup-api.js', 'entry-api.js', 'bills-api.js'];
   vm.runInContext(files.map(read).join('\n'), s);
   s.setupSheet();
   // As google.script.run does, only plain data goes in and out.
@@ -211,4 +211,24 @@ test('a payday exception must be near the month it is for', () => {
   assert.strictEqual(save('2026-12-20').ok, true);
   assert.strictEqual(save('2027-02-01').fields[0].code, 'far_from_month');
   assert.strictEqual(save('2026-11-30').ok, false);
+});
+
+test('a bill is paid once per cycle, as an expense under Bills', () => {
+  const { app, bank, data } = ready();
+  const bill = add(app, 'Bills', { name: 'Internet', amount_pt: 500, due_day: 1 }).data;
+  const pay = (id = requestId()) => app.call('apiPayBill', { billId: bill.id, accountId: bank.id, amount_pt: 500, requestId: id });
+  assert.strictEqual(data().bills[0].paid, false);
+  const first = pay('bill-00000000000001');
+  assert.strictEqual(pay('bill-00000000000001').data.id, first.data.id); // a retry
+  assert.strictEqual(pay().fields[0].code, 'already_paid');
+  let d = data();
+  assert.deepStrictEqual([d.transactions.length, d.bills[0].paid, d.accounts[0].balance_pt], [1, true, 99500]);
+  assert.strictEqual(d.categories.find((c) => c.id === d.transactions[0].category_id).name, 'Bills');
+
+  // Delete the payment, pay again, then Undo the delete: refused, or it would be paid twice.
+  const gone = app.call('apiRemove', { tab: 'Transactions', id: first.data.id, version: 1, requestId: requestId() }).data;
+  assert.strictEqual(data().bills[0].paid, false);
+  pay();
+  const back = app.call('apiRestore', { tab: 'Transactions', id: gone.id, version: gone.version, requestId: requestId() });
+  assert.strictEqual(back.fields[0].code, 'already_paid');
 });
