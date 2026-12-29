@@ -19,7 +19,7 @@ function pageFunctions_() {
     apiCorrectBalance: apiCorrectBalance, apiSetup: apiSetup, apiAddEntry: apiAddEntry, apiPayBill: apiPayBill,
     apiPayInstallment: apiPayInstallment, apiAddLoan: apiAddLoan, apiSavePrices: apiSavePrices,
     apiDeleteAll: apiDeleteAll, apiCheckSharing: apiCheckSharing, apiFetchPrices: apiFetchPrices,
-    apiConfirmReview: apiConfirmReview, apiIgnoreReview: apiIgnoreReview, apiExport: apiExport
+    apiConfirmReview: apiConfirmReview, apiDeleteHolding: apiDeleteHolding, apiIgnoreReview: apiIgnoreReview, apiExport: apiExport
   };
 }
 

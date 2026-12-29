@@ -232,6 +232,14 @@ function removeRecord_(tab, id, version, requestId) {
   });
 }
 
+/* Takes out every record that matches. The caller holds the lock. */
+function removeRows_(book, tab, match) {
+  var sheet = openTab_(book, tab);
+  var rows = readRecords_(book, tab).filter(match).map(function (r) { return r.row_; });
+  rows.reverse().forEach(function (row) { sheet.deleteRow(row); });
+  return rows.length;
+}
+
 /** Undo for removeRecord_. */
 function restoreRecord_(tab, id, version, requestId) {
   return changeRecord_('restore', tab, id, version, requestId, function (record) {

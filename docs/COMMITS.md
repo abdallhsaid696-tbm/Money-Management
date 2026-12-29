@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0074 · T-084 · Delete an investment added by mistake
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 23:27
+- Commit: latest
+- Created: none
+- Updated: `docs/SECURITY-REVIEW.md`, `src/client/holdings.html`, `src/server/api.js`, `src/server/data/store.js`, `src/server/import-api.js`, `src/server/lock-api.js`, `tests/api.test.js`
+- Deleted: none
+
 ## C-0073 · T-083 · Show readable error messages
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 23:09
-- Commit: latest
+- Commit: `ebd7552`
 - Created: none
 - Updated: `src/client/add.html`, `src/client/amount.html`, `src/client/app.html`, `src/client/history.html`, `src/client/holdings.html`, `src/client/loans.html`, `src/client/lock.html`, `src/client/money.html`, `src/client/review.html`, `src/client/settings.html`, `src/client/setup.html`, `src/client/things.html`, `tasks/M6-PLAN.md`
 - Deleted: none

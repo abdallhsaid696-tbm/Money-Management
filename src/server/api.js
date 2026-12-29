@@ -28,6 +28,35 @@ function apiRemove(request) {
   });
 }
 
+/**
+ * Deletes an investment added by mistake, with its rates. Refused while History
+ * holds money moved in or out of it, because an account's balance depends on it.
+ */
+function apiDeleteHolding(request) {
+  return pageCall_(function () {
+    var r = only_(request, ['id', 'version']);
+    return withLock_(function (book) {
+      var record = readRecords_(book, 'Holdings').filter(function (h) { return h.id === r.id; })[0];
+      if (!record) return { removed: true }; // already gone: a repeated request
+      if (record.version !== r.version) throw appError_(ERRORS_.OLD_COPY);
+      var entries = readRecords_(book, 'Transactions').filter(function (t) { return t.holding_id === record.id; });
+      if (entries.some(function (t) { return !t.deleted_at; })) refuse_('id', 'has_entries');
+      if (book.getSheetByName('FundRates')) removeRows_(book, 'FundRates', function (f) { return f.holding_id === record.id; });
+      // A deleted entry can still be restored, so then the record stays, closed and empty.
+      if (entries.length) {
+        var empty = Object.assign(publicRecord_(record), { opening_qty_e4: 0, opening_cost_pt: 0, closed: true,
+          version: record.version + 1, updated: new Date().toISOString() });
+        if (record.type === 'stocks') empty.manual_value_pt = 0;
+        writeRow_(openTab_(book, 'Holdings'), tabColumns_().Holdings, record.row_, empty);
+      } else {
+        openTab_(book, 'Holdings').deleteRow(record.row_);
+      }
+      writeLog_(book, 'remove', 'Holdings', record.id);
+      return { removed: true };
+    });
+  });
+}
+
 /** Undo of apiRemove. */
 function apiRestore(request) {
   return pageCall_(function () {

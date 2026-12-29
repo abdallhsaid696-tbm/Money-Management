@@ -6,7 +6,8 @@ function buildHoldings(ui) {
   var NAMES = { gold24: '24K gold', gold21: '21K gold', gold18: '18K gold', usd: 'US dollars', eur: 'Euros', stocks: 'Stocks', fixed: 'Fixed income' };
   var MESSAGES = {
     more_than_held: 'This is more than you hold.', not_enough: 'Not enough money in this account.',
-    range: 'This number is out of range.', date: 'Pick a date.', required: 'Fill this in.'
+    range: 'This number is out of range.',
+    has_entries: 'Money was moved in or out of this. Delete those entries in History first.', date: 'Pick a date.', required: 'Fill this in.'
   };
   var view = null; // { mode, id, values, errors, saving, requestId }
 
@@ -267,12 +268,32 @@ function buildHoldings(ui) {
     return nodes;
   }
 
+  function confirmDelete(h) {
+    return [el('p', 'note', 'Delete ' + (h.type === 'fixed' ? h.name : NAMES[h.type]) + ' for good?'),
+      el('p', 'note muted', 'Use this only for something added by mistake. It cannot be undone.'),
+      errorNode('form'),
+      button('primary', view.saving ? 'Deleting\u2026' : 'Yes, delete it', function () {
+        view.saving = true;
+        ui.redraw();
+        ui.call('apiDeleteHolding', { id: h.id, version: h.version }).then(function () {
+          view = null;
+          ui.toast('Deleted');
+          ui.reload();
+        }, function (failure) {
+          var code = failure.fields && failure.fields[0].code;
+          fail('form', MESSAGES[code] || problem(failure, 'deleted'));
+        });
+      }),
+      button('secondary', 'No, keep it', function () { show('holding', h.id); })];
+  }
+
   return {
     build: function () {
       if (view.mode === 'own') return ownForm();
       var h = find(view.id);
       if (!h) return [el('p', 'muted', 'This is gone.')];
-      return view.mode === 'holding' ? detail(h) : view.mode === 'correct' ? correctForm(h)
+      if (view.mode === 'delete') return confirmDelete(h);
+      return view.mode === 'holding' ? detail(h).concat(button('link', 'Delete (added by mistake)', function () { show('delete', h.id); })) : view.mode === 'correct' ? correctForm(h)
         : view.mode === 'balance' ? balanceForm(h) : view.mode === 'rate' ? rateForm(h) : tradeForm(h);
     },
     title: function () {

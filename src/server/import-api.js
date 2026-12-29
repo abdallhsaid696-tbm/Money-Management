@@ -134,13 +134,6 @@ function balanceOldAccount_(book, transactions, now) {
   }
 }
 
-function removeRows_(book, tab, match) {
-  var sheet = openTab_(book, tab);
-  var rows = readRecords_(book, tab).filter(match).map(function (r) { return r.row_; });
-  rows.reverse().forEach(function (row) { sheet.deleteRow(row); });
-  return rows.length;
-}
-
 /* The categories it added stay; they can be closed in Settings. */
 function removeOldBudget() {
   return report_(ownerCall_(function () {

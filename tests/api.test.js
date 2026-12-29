@@ -378,3 +378,25 @@ test('to review: confirm once, the text goes, the shop and card are remembered; 
   assert.strictEqual(data().review.length, 0);
   assert.ok(!JSON.stringify(app.book.tabs.get('Review').rows).includes('invented message'));
 });
+
+test('an investment added by mistake is deleted with its rates, but not one that money moved through', () => {
+  const app = load();
+  const bank = add(app, 'Accounts', account('cash')).data.id;
+  const fund = (name) => add(app, 'Holdings', { type: 'fixed', name, opening_qty_e4: 0, opening_cost_pt: 500 }).data;
+  const wrong = fund('Demo wrong'), used = fund('Demo used');
+  assert.ok(add(app, 'FundRates', { holding_id: wrong.id, date: '2026-12-29', rate_e4: 2000, value_pt: 500 }).ok);
+  const buy = add(app, 'Transactions', { date: '2026-12-29', type: 'buy', amount_pt: 100, holding_id: used.id, qty_e4: 10000,
+    from_account_id: bank }).data;
+
+  assert.strictEqual(app.call('apiDeleteHolding', { id: used.id, version: used.version }).fields[0].code, 'has_entries');
+  assert.strictEqual(app.call('apiDeleteHolding', { id: wrong.id, version: 9 }).error, 104);
+  assert.ok(app.call('apiDeleteHolding', { id: wrong.id, version: wrong.version }).ok);
+  let data = app.call('apiLoad').data;
+  assert.deepStrictEqual(data.holdings.map((h) => h.id), [used.id]);
+
+  // Its only entry deleted: it can go, but stays as a closed record so that entry can be restored.
+  assert.ok(app.call('apiRemove', { tab: 'Transactions', id: buy.id, version: buy.version, requestId: requestId() }).ok);
+  assert.ok(app.call('apiDeleteHolding', { id: used.id, version: used.version }).ok);
+  data = app.call('apiLoad').data;
+  assert.deepStrictEqual(data.holdings.filter((h) => h.closed !== true), []);
+});
