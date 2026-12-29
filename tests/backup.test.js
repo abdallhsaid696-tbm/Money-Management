@@ -249,3 +249,20 @@ test('the reminder goes only to the Owner, from the timer or the Owner', () => {
   assert.strictEqual(app.run((s) => s.dailyReminder({ triggerUid: 'other' })).ok, false);
   assert.strictEqual(sent.length, 1);
 });
+
+test('a change of structure backs up first, and does not happen if the backup fails', () => {
+  const app = load();
+  assert.strictEqual(app.files.size, 0); // a first set-up has nothing to save
+  addPerson(app, 'Friend');
+  app.book.tabs.delete('Goals');
+  const create = app.s.Drive.Files.create;
+  app.s.Drive.Files.create = () => { throw new Error('Drive is away'); };
+  assert.strictEqual(app.run((s) => s.setupSheet()).ok, false);
+  assert.ok(!app.book.tabs.has('Goals'));
+  app.s.Drive.Files.create = create;
+  assert.strictEqual(app.run((s) => s.setupSheet()).data.backedUp, true);
+  assert.ok(app.book.tabs.has('Goals'));
+  assert.ok([...app.files.values()][0].text.includes('Friend'));
+  assert.strictEqual(app.run((s) => s.setupSheet()).data.backedUp, false); // nothing to change
+  assert.strictEqual(app.files.size, 1);
+});

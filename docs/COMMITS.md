@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0059 · T-069 · Back up before the Sheet structure changes
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 21:15
+- Commit: latest
+- Created: none
+- Updated: `src/server/data/backup.js`, `src/server/data/setup.js`, `tasks/M5-PLAN.md`, `tests/backup.test.js`, `tests/schema.test.js`
+- Deleted: none
+
 ## C-0058 · T-068 · Add hide amounts
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 21:13
-- Commit: latest
+- Commit: `9e7bd2b`
 - Created: none
 - Updated: `src/client/amount.html`, `src/client/app.html`, `src/client/holdings.html`, `src/client/home.html`, `src/client/review.html`, `src/client/styles.html`, `src/client/wealth.html`, `tasks/M5-PLAN.md`, `tests/client.test.js`
 - Deleted: none

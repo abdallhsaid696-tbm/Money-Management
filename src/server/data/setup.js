@@ -26,7 +26,11 @@ function createTabs_() {
     // Nothing is changed while any tab holds something unexpected.
     if (plan.conflicts.length) return { done: false, conflicts: plan.conflicts };
 
-    plan.create.concat(plan.fill).forEach(function (tab) {
+    var changing = plan.create.concat(plan.fill);
+    var backedUp = changing.length > 0 && holdsData_(book, headers);
+    if (backedUp) backUpBeforeChange_(book); // throws, and nothing changes, if it cannot
+
+    changing.forEach(function (tab) {
       var sheet = book.getSheetByName(tab) || book.insertSheet(tab);
       var columns = wanted[tab];
       if (sheet.getMaxColumns() < columns.length) {
@@ -40,10 +44,18 @@ function createTabs_() {
       sheet.setFrozenRows(1);
     });
     writeSchemaVersion_(book.getSheetByName('Settings'));
-    return { done: true, created: plan.create.length, filled: plan.fill.length };
+    return { done: true, created: plan.create.length, filled: plan.fill.length, backedUp: backedUp };
   } finally {
     lock.releaseLock();
   }
+}
+
+/* True when the Owner has recorded anything. Settings alone, as on a first run, does not count. */
+function holdsData_(book, headers) {
+  return Object.keys(headers).some(function (tab) {
+    return tab !== 'Settings' && tab !== 'Log' && headers[tab].length > 0 &&
+      book.getSheetByName(tab).getLastRow() > 1;
+  });
 }
 
 function readHeader_(sheet) {

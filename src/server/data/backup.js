@@ -75,10 +75,9 @@ function snapshot_(book, now) {
   var data = { app: 'money-manager', schema_version: SCHEMA_VERSION_, created: now, tabs: {} };
   backupTabs_().forEach(function (tab) {
     var columns = tabColumns_()[tab];
-    data.tabs[tab] = {
-      columns: columns,
-      rows: readRecords_(book, tab).map(function (r) { return backupValues_(columns, r); })
-    };
+    var sheet = book.getSheetByName(tab);
+    var records = sheet && sheet.getLastRow() > 0 ? readRecords_(book, tab) : []; // not made yet
+    data.tabs[tab] = { columns: columns, rows: records.map(function (r) { return backupValues_(columns, r); }) };
   });
   return data;
 }
@@ -110,6 +109,16 @@ function createBackup_() {
     writeLog_(book, 'backup', 'Backup', '');
     return { backedUp: true, removedOld: old.length };
   });
+}
+
+/*
+ * A backup before an update changes the Sheet's structure (SECURITY K1). It is
+ * read back, so a file that cannot be restored stops the change. The caller
+ * holds the lock.
+ */
+function backUpBeforeChange_(book) {
+  readBackup_(writeBackupFile_(snapshot_(book, new Date().toISOString())));
+  filesToPrune_(listBackups_()).forEach(function (f) { Drive.Files.remove(f.id); });
 }
 
 /* Writes the backup into the tabs named prefix + tab, which must hold no records. */
