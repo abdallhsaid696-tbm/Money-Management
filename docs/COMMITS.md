@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0053 · T-063 · Record M5 decisions and add hide amounts, structure backup and export
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 19:16
+- Commit: latest
+- Created: none
+- Updated: `tasks/M5-PLAN.md`
+- Deleted: none
+
 ## C-0052 · T-062 · Add daily dollar and euro prices
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 19:02
-- Commit: latest
+- Commit: `49c89bf`
 - Created: `src/server/core/rates.js`, `src/server/rates-api.js`
 - Updated: `docs/SECURITY-REVIEW.md`, `src/client/settings.html`, `src/client/wealth.html`, `src/server/core/validate.js`, `src/server/data/backup.js`, `src/server/data/sharing.js`, `src/server/data/store.js`, `src/server/prices-api.js`, `tasks/M5-PLAN.md`, `tests/backup.test.js`
 - Deleted: none

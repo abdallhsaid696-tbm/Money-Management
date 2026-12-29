@@ -12,7 +12,10 @@ Done in the main chat, one step at a time. Invented data only. Status: approved 
 | 5 | **Reminder email** for what is due today or tomorrow, without balances | Tests; the Owner receives one | Send email as the Owner |
 | 6 | **Read bank messages** from the `MM-bank` label only: code messages dropped, fingerprint against duplicates, everything checked | Tests for fake sender, code, duplicate, hostile and unknown text | Read mail |
 | 7 | **To review** screen and shop rules; delete message text within 7 days (D4) | Unknown, refund and over-limit messages reach review; confirm, edit and ignore work on the phone | Change mail, to delete the copies |
-| 8 | Final check: `docs/M5-CHECK.md` | Target met and gaps listed | None |
+| 8 | **Hide amounts** (B7): hidden again after 5 minutes in the background; never called a lock | Tests; the Owner tries it on the phone | None |
+| 9 | **Backup before any change of the data's structure** (K1) | Tests show a structure change cannot run without a fresh backup | None |
+| 10 | **Export** my data as a file, only when asked, with a warning that it is not protected (K4); formulas stay text (V5) | Tests; the Owner opens the file | To decide when built |
+| 11 | Final check: `docs/M5-CHECK.md` | Target met and gaps listed | None |
 
 ## Before step 6, from the Owner
 1. Confirm 2-Step Verification is on with backup codes kept offline (A1), the phone has Face ID (A3), and how to sign a lost phone out (A4).
@@ -26,3 +29,9 @@ The two known gaps in code-message detection (`todo` tests in `tests/redact.test
 - Step 2 built: monthly sharing check with the Owner-approved `drive.metadata.readonly`, warning on Home. Waiting for the Owner's check on the real Sheet settings.
 - Step 2 done: the Owner's check on his Sheet warned when shared.
 - Step 3 built: daily dollar and euro from GOOGLEFINANCE in a `Rates` tab, refused if missing, out of range or more than 15% from the last price. No new permission. Waiting for the Owner's check.
+
+## Decisions, 29 December
+- The Owner confirmed 2-Step Verification with backup codes, Face ID and how to sign a lost phone out (A1, A3, A4).
+- A **separate Google account** for the app (A2), before step 6. The app reads the mail of the account that owns it, so the whole app moves there: Sheet, script, deployment and home screen icon. Do it before any real data.
+- Gold source (step 4): the Owner chose `gramatyapp/egypt-gold-price-api`. Not checked yet: its web address, where its prices come from and its terms.
+- Accepted by the Owner: backups and the Sheet rely on the Google account; the sharing check is monthly or by hand.
