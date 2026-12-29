@@ -30,3 +30,10 @@ Jarvis keeps this up to date. Card format: see AGENTS.md. Full cards are in `tas
 - Posting to a public form is not a fallback. The Drive folder route is the last resort.
 - The Owner approved the M0 plan and its one permission (userinfo.email).
 - Open: Q2. The Owner chose his main account; Jarvis advised a separate one and is waiting for confirmation.
+
+## Owner decisions, 29 December
+
+- No more subagents: Jarvis does the remaining work in the main chat. SECURITY T5 still applies, so the Owner reviews Jarvis's work before it is committed.
+- The office view is dropped.
+- Upload with clasp (3.4.1, pinned) instead of pasting, run by the Owner on his computer.
+- Open: with clasp the probe page is named `client/m0/probe`, so `src/server/m0/probe.js` needs that one-line change first.

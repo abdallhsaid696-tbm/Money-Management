@@ -5,6 +5,17 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0009 · T-010 · Add Shortcut test steps and record Owner decisions
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 14:16
+- Commit: latest
+- Created: `docs/M0-SHORTCUT.md`
+- Updated: `tasks/BOARD.md`
+- Deleted: none
+
 ## C-0008 · T-011 · Add Owner steps for the iPhone test page
 
 - Done by: **Jarvis** on sonnet
