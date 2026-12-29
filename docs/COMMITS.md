@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0048 · T-058 · Record milestone 4 check and acceptance
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 18:50
+- Commit: latest
+- Created: `docs/M4-CHECK.md`
+- Updated: `tasks/M4-PLAN.md`
+- Deleted: none
+
 ## C-0047 · T-057 · Add the Insights wealth view
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 18:47
-- Commit: latest
+- Commit: `8b3571a`
 - Created: none
 - Updated: `src/client/insights.html`, `src/server/api.js`, `src/server/core/insights.js`, `tasks/M4-PLAN.md`, `tests/insights.test.js`
 - Deleted: none

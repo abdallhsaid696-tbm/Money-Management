@@ -31,3 +31,5 @@ The main chat does the work; the Owner reviews each step before it is pushed. Sc
 - Step 5 built: Insights Overview and Spending, up to six cycles. Caps shown are today's, also for earlier cycles.
 - Step 5 pushed; the Owner checked it on his iPhone.
 - Step 6 built: Insights Wealth. Past net worth counts each thing from the day it was added; a point with a missing price or value shows as not known.
+- Step 6 pushed; the Owner checked it. Step 7 done: `docs/M4-CHECK.md`. Waiting for the Owner to accept the milestone.
+- 29 Dec: the Owner accepted milestone 4, with the limits listed in `docs/M4-CHECK.md`.
