@@ -72,3 +72,29 @@ function addStatement_(input, requestId) {
     return statement;
   });
 }
+
+/*
+ * Deletes a statement entered by mistake, with the installment entries it
+ * recorded: their ids come from the statement's own request.
+ */
+function removeStatement_(id, version, requestId) {
+  checkRequest_('CardStatements', requestId);
+  return withLock_(function (book) {
+    var statement = readRecords_(book, 'CardStatements').filter(function (s) { return s.id === id; })[0];
+    if (!statement) return { id: id, removed: true }; // already gone: a repeated request
+    if (statement.version !== version) throw appError_(ERRORS_.OLD_COPY);
+    var made = idPrefixes_().Transactions + '_' + statement.request_id + '-';
+    var now = new Date().toISOString();
+    var columns = tabColumns_().Transactions;
+    var sheet = openTab_(book, 'Transactions');
+    readRecords_(book, 'Transactions').forEach(function (t) {
+      if (t.id.indexOf(made) !== 0 || t.deleted_at) return;
+      writeRow_(sheet, columns, t.row_, Object.assign(publicRecord_(t),
+        { deleted_at: now, updated: now, version: t.version + 1, request_id: requestId }));
+      writeLog_(book, 'remove', 'Transactions', t.id);
+    });
+    openTab_(book, 'CardStatements').deleteRow(statement.row_);
+    writeLog_(book, 'remove', 'CardStatements', id);
+    return { id: id, removed: true };
+  });
+}

@@ -114,7 +114,8 @@ function restoreInto_(book, data, prefix) {
   tabs.forEach(function (tab) {
     var columns = tabColumns_()[tab];
     var sheet = book.getSheetByName(prefix + tab);
-    data.tabs[tab].rows.forEach(function (values, i) {
+    var saved = data.tabs[tab] ? data.tabs[tab].rows : [];
+    saved.forEach(function (values, i) {
       var record = {};
       columns.forEach(function (name, c) { record[name] = values[c]; });
       writeRow_(sheet, columns, i + 2, record);

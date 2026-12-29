@@ -38,6 +38,7 @@ Common columns are not repeated below.
 | Rules | shop_text, category_id |
 | Review | message_id, fingerprint, fingerprint_version, message_text, received, reason, status (pending, automatic, confirmed, ignored), decided_at, guess_amount_pt, guess_shop, guess_date, guess_last4, guess_account_id, guess_category_id, transaction_id |
 | PaydayExceptions | cycle, date |
+| BillSkips | bill_id, cycle |
 | Prices | date, g24_pt, g21_pt, g18_pt, usd_e4, eur_e4, source |
 | Settings | key, value |
 | Log | time, action, record_type, record_id, result |
@@ -100,6 +101,7 @@ Email addresses, the Sheet id and the mail label are **not** in the Sheet. They 
 |---|---|
 | New tabs People, CardStatements, PaydayExceptions | One person can have several loans; statements and exceptions need history |
 | Card statement columns moved out of Accounts | Same reason |
+| New tab BillSkips (M4) | A bill already paid outside the app counts as paid without moving money. A new tab, so no existing tab changes |
 | `request_id`, `version`, `deleted_at`, `cycle`, `is_salary` added | I1, I2, Undo, paying bills once per cycle, G5 |
 | New type `refund` | Owner: a refund is not income |
 | Monthly installment is charged to the card, not paid from an account | Owner: the bank has already taken the installment from the card |

@@ -20,10 +20,11 @@ function balanceOfKinds_(accounts, ledger, kinds) {
     function (a) { return ledger.accounts[a.id]; });
 }
 
-/* Bills not yet paid in this cycle. */
-function unpaidBills_(bills, transactions, cycle) {
+/* Bills not yet paid in this cycle, by an entry or marked as paid elsewhere. */
+function unpaidBills_(bills, transactions, skips, cycle) {
   return open_(bills).filter(function (b) {
-    return !transactions.some(function (t) { return t.bill_id === b.id && t.cycle === cycle; });
+    function forThis(r) { return r.bill_id === b.id && r.cycle === cycle; }
+    return !transactions.some(forThis) && !(skips || []).some(forThis);
   });
 }
 
@@ -134,7 +135,7 @@ function moneyFigures_(data, today) {
   var cards = accounts.filter(function (a) { return a.kind === 'credit'; });
 
   var cash = balanceOfKinds_(accounts, ledger, ['cash', 'debit']);
-  var bills = unpaidBills_(data.Bills, transactions, cycle.cycle);
+  var bills = unpaidBills_(data.Bills, transactions, data.BillSkips, cycle.cycle);
   var installments = open_(data.Installments).map(function (i) {
     return installmentState_(i, transactions, cycle.cycle);
   });

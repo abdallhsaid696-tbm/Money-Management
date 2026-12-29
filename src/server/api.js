@@ -23,7 +23,8 @@ function apiSave(request) {
 function apiRemove(request) {
   return ownerCall_(function () {
     var r = only_(request, ['tab', 'id', 'version', 'requestId']);
-    return forPage_(removeRecord_(r.tab, r.id, r.version, r.requestId));
+    return forPage_(r.tab === 'CardStatements' ? removeStatement_(r.id, r.version, r.requestId)
+      : removeRecord_(r.tab, r.id, r.version, r.requestId));
   });
 }
 
@@ -95,8 +96,9 @@ function forPage_(record) {
 
 function loadAll_(book) {
   var data = {};
-  ['Accounts', 'CardStatements', 'Categories', 'PaydayExceptions', 'Bills', 'Installments', 'People', 'Loans', 'Holdings', 'Assets', 'Prices', 'Transactions'].forEach(function (tab) {
-    data[tab] = readRecords_(book, tab);
+  // A tab added by an update is empty until setupSheet has been run once.
+  ['Accounts', 'CardStatements', 'Categories', 'PaydayExceptions', 'Bills', 'Installments', 'BillSkips', 'People', 'Loans', 'Holdings', 'Assets', 'Prices', 'Transactions'].forEach(function (tab) {
+    data[tab] = tab === 'BillSkips' && !book.getSheetByName(tab) ? [] : readRecords_(book, tab);
   });
   var ledger = ledger_(data);
   var settings = {};
@@ -116,10 +118,9 @@ function loadAll_(book) {
     today: today,
     cycle: cycle,
     bills: list('Bills', function (b) {
-      var paid = data.Transactions.some(function (t) {
-        return !t.deleted_at && t.bill_id === b.id && t.cycle === cycle.cycle;
-      });
-      return { paid: paid, due_date: dueDate_(b.due_day, cycle.start, cycle.end) };
+      function forThis(r) { return !r.deleted_at && r.bill_id === b.id && r.cycle === cycle.cycle; }
+      var skip = data.BillSkips.filter(forThis)[0];
+      return { paid: !!skip || data.Transactions.some(forThis), skip: skip ? forPage_(skip) : null, due_date: dueDate_(b.due_day, cycle.start, cycle.end) };
     }),
     settings: settings,
     accounts: list('Accounts', function (a) {

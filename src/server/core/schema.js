@@ -29,6 +29,7 @@ function tabColumns_() {
       'status', 'decided_at', 'guess_amount_pt', 'guess_shop', 'guess_date', 'guess_last4',
       'guess_account_id', 'guess_category_id', 'transaction_id']),
     PaydayExceptions: row(['cycle', 'date']),
+    BillSkips: row(['bill_id', 'cycle']),
     Prices: ['date', 'g24_pt', 'g21_pt', 'g18_pt', 'usd_e4', 'eur_e4', 'source'],
     Settings: ['key', 'value'],
     Log: ['time', 'action', 'record_type', 'record_id', 'result']

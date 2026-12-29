@@ -147,6 +147,7 @@ function schema_() {
       ['link_type', oneOf_(['account', 'holding']), req], ['link_id', text_(64), req]],
     Rules: [['shop_text', text_(100), req], ['category_id', ref_('categories'), req]],
     PaydayExceptions: [['cycle', cycle_, req], ['date', date_, req]],
+    BillSkips: [['bill_id', ref_('bills'), req], ['cycle', cycle_, req]],
     Prices: [['date', date_, req], ['g24_pt', AMOUNT_, req], ['g21_pt', AMOUNT_], ['g18_pt', AMOUNT_],
       ['usd_e4', QTY_, req], ['eur_e4', QTY_, req], ['source', text_(60)]]
   };

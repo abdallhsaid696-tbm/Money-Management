@@ -139,7 +139,19 @@ function buildMoney(ui) {
         .sort(function (x, y) { return (y.statement_date + y.created).localeCompare(x.statement_date + x.created); })[0];
       nodes.push(el('p', 'note muted', last
         ? 'Last statement ' + ui.money(last.amount_pt) + ' on ' + last.statement_date
-        : 'No statement entered yet.'));
+        : 'No statement entered yet.'), message());
+      if (last && view.confirming) {
+        var choice = el('div', 'buttons');
+        choice.appendChild(button('secondary', 'Keep it', function () { show('account', a.id); }));
+        choice.appendChild(button('danger', 'Delete statement', function () {
+          send('apiRemove', { tab: 'CardStatements', id: last.id, version: last.version, requestId: view.requestId },
+            function () { finish('Statement deleted', 'account', a.id); });
+        }));
+        nodes.push(el('p', 'note', 'Delete this statement? Installment months it recorded are removed too. ' +
+          'To undo, enter it again.'), choice);
+      } else if (last) {
+        nodes.push(button('link', 'Delete this statement', function () { view.confirming = true; ui.redraw(); }));
+      }
     }
     nodes.push(button('primary', 'Correct balance', function () { show('correct', a.id); }));
     if (card) nodes.push(button('secondary', 'Enter a statement', function () { show('statement', a.id, { date: ui.data().today }); }));

@@ -3,6 +3,7 @@
  * Pure functions only, see redact.js.
  */
 var BACKUPS_KEPT_ = 12;
+var ADDED_TABS_ = ['BillSkips']; // added later: an older backup may not have them
 var BACKUP_NAME_ = /^money-manager-backup-\d{4}-\d{2}-\d{2}T\d{6}Z\.json$/;
 
 function backupName_(isoTime) {
@@ -33,7 +34,8 @@ function isUsableBackup_(data) {
   var columns = tabColumns_();
   return backupTabs_().every(function (tab) {
     var saved = data.tabs[tab];
-    return !!saved && Array.isArray(saved.columns) && saved.columns.join('\n') === columns[tab].join('\n') &&
+    if (!saved) return ADDED_TABS_.indexOf(tab) >= 0;
+    return Array.isArray(saved.columns) && saved.columns.join('\n') === columns[tab].join('\n') &&
       Array.isArray(saved.rows) && saved.rows.every(function (row) {
         return Array.isArray(row) && row.length === columns[tab].length &&
           row.every(function (v) { return ['string', 'number', 'boolean'].indexOf(typeof v) >= 0; });

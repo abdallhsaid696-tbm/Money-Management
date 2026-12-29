@@ -13,7 +13,7 @@ function idPrefixes_() {
   return {
     Transactions: 'tx', Accounts: 'ac', CardStatements: 'cs', Categories: 'ct', Bills: 'bl',
     Installments: 'in', People: 'pe', Loans: 'ln', Holdings: 'ho', Assets: 'as', Goals: 'gl',
-    Rules: 'ru', PaydayExceptions: 'px'
+    Rules: 'ru', PaydayExceptions: 'px', BillSkips: 'bs'
   };
 }
 

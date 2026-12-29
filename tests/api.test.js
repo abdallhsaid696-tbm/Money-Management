@@ -307,3 +307,35 @@ test('Home figures come with the load, and typed prices value the gold', () => {
   d = data();
   assert.deepStrictEqual([d.figures.unpriced_holding_ids.length, d.figures.net_worth_pt], [0, 50000 + 70000]);
 });
+
+test('a bill paid elsewhere counts as paid without moving money, and can be unmarked', () => {
+  const { app, data } = ready();
+  const bill = add(app, 'Bills', { name: 'Internet', amount_pt: 500, due_day: 1 }).data;
+  const skip = add(app, 'BillSkips', { bill_id: bill.id, cycle: data().cycle.cycle }).data;
+  let d = data();
+  assert.deepStrictEqual([d.bills[0].paid, d.figures.unpaid_bills_pt, d.transactions.length, d.accounts[0].balance_pt],
+    [true, 0, 0, 100000]);
+  app.call('apiRemove', { tab: 'BillSkips', id: skip.id, version: 1, requestId: requestId() });
+  d = data();
+  assert.deepStrictEqual([d.bills[0].paid, d.figures.unpaid_bills_pt], [false, 500]);
+  assert.strictEqual(add(app, 'BillSkips', { bill_id: 'bl_nothing', cycle: '2027-01' }).ok, false);
+});
+
+test('deleting a statement also removes the installment months it recorded, and only those', () => {
+  const { app, data } = ready();
+  const card = add(app, 'Accounts', account('credit', { opening_pt: 0, limit_pt: 10000, due_day: 1 })).data;
+  const item = add(app, 'Installments', { item: 'Fridge', card_account_id: card.id, monthly_pt: 1000, months: 6,
+    paid_before: 0, due_day: 5, start_cycle: data().cycle.cycle }).data;
+  add(app, 'Transactions', { date: data().today, type: 'expense', amount_pt: 200, from_account_id: card.id,
+    category_id: data().categories[0].id });
+  add(app, 'CardStatements', { account_id: card.id, statement_date: data().today, amount_pt: 1200 });
+  const statement = data().statements[0];
+  assert.strictEqual(data().transactions.length, 2);
+  const gone = app.call('apiRemove', { tab: 'CardStatements', id: statement.id, version: 1, requestId: requestId() });
+  assert.strictEqual(gone.ok, true);
+  const d = data();
+  const shown = d.accounts.find((a) => a.id === card.id);
+  assert.deepStrictEqual([d.statements.length, d.transactions.length, shown.balance_pt, shown.unbilled_pt, shown.due_pt],
+    [0, 1, 200, 6000, 0]);
+  assert.strictEqual(d.installments.find((i) => i.id === item.id).left, 6);
+});

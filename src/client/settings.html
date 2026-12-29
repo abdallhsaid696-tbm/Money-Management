@@ -111,7 +111,7 @@ function buildSettings(ui) {
   function openAccounts() { return data().accounts.filter(function (a) { return a.closed !== true; }); }
 
   function billStatus(b) {
-    if (b.paid) return 'Paid this cycle';
+    if (b.paid) return b.skip ? 'Marked as paid this cycle' : 'Paid this cycle';
     var when = 'due ' + shortDate(b.due_date);
     return b.due_date < data().today ? 'Overdue, ' + when : 'Not paid, ' + when;
   }
@@ -159,7 +159,18 @@ function buildSettings(ui) {
     var nodes = [el('p', 'note', ui.money(b.amount_pt) + ' EGP · day ' + b.due_day + ' · ' + billStatus(b))];
     if (!b.paid) {
       nodes.push(button('primary', 'Pay', function () { startPay(b); }));
+      nodes.push(el('p', 'note small muted', 'Already paid outside the app? Mark it, and no balance changes.'),
+        button('secondary', 'Already paid', function () {
+          send('apiSave', { tab: 'BillSkips', input: { bill_id: b.id, cycle: data().cycle.cycle }, requestId: view.requestId },
+            function () { finish('Marked as paid'); });
+        }));
+    } else if (b.skip) {
+      nodes.push(button('secondary', 'Mark as not paid', function () {
+        send('apiRemove', { tab: 'BillSkips', id: b.skip.id, version: b.skip.version, requestId: view.requestId },
+          function () { finish('Marked as not paid'); });
+      }));
     }
+    nodes.push(errorNode('form'));
     nodes.push(button('secondary', 'Edit', function () {
       open('billForm', b, { name: b.name, amount: String(b.amount_pt / 100), due: String(b.due_day), from: b.account_id });
     }));

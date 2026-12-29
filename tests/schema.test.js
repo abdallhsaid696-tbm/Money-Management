@@ -68,8 +68,8 @@ test('money is a number, everything typed as text is plain text', () => {
 
 test('setup creates every tab, and a second run changes nothing', () => {
   const book = fakeBook();
-  assert.deepStrictEqual(run(book), { ok: true, data: { done: true, created: 17, filled: 0 } });
-  assert.strictEqual(book.tabs.size, 17);
+  assert.deepStrictEqual(run(book), { ok: true, data: { done: true, created: 18, filled: 0 } });
+  assert.strictEqual(book.tabs.size, 18);
   assert.deepStrictEqual([...book.tabs.get('Settings').rows[1]], ['schema_version', '1']);
   const titleColumn = tabColumns_().Transactions.indexOf('title') + 1;
   assert.strictEqual(book.tabs.get('Transactions').formats[titleColumn], '@');
