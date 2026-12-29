@@ -143,32 +143,21 @@
     }).filter(Boolean);
   }
 
-  function historyScreen(data) {
-    if (!data.transactions.length) return [empty('Nothing yet', 'What you add appears here.')];
-    var names = {};
-    data.categories.concat(data.accounts).forEach(function (r) { names[r.id] = r.name; });
-    var WORDS = { expense: 'Expense', income: 'Income', refund: 'Refund', transfer: 'Transfer', buy: 'Invested',
-      sell: 'Sold', lend: 'Lent', borrow: 'Borrowed', repay_in: 'Repaid to you', repay_out: 'You repaid', correction: 'Balance correction' };
-    var newest = data.transactions.slice().sort(function (a, b) {
-      return (b.date + b.created).localeCompare(a.date + a.created);
-    }).slice(0, 100);
-    return [card('Latest entries', newest.map(function (t) {
-      var account = names[t.from_account_id] || names[t.to_account_id] || '';
-      return row('money', t.title || names[t.category_id] || WORDS[t.type], [t.date, account, t.note].filter(Boolean).join(' · '),
-        money(t.amount_pt), 'EGP');
-    }))];
-  }
-
   var SCREENS = {
     home: { title: 'Money Manager', build: function () { return [empty('Home', 'Safe to spend, bills and budgets arrive in milestone 3.')]; } },
     money: { title: 'Money', build: moneyScreen },
     add: { title: 'Add', build: function (data) { return addScreen(data); } },
     wealth: { title: 'Wealth', build: function () { return [empty('Wealth', 'Arrives in milestone 4.')]; } },
     insights: { title: 'Insights', build: function () { return [empty('Insights', 'Arrives in milestone 4.')]; } },
-    history: { title: 'History', build: historyScreen }
+    history: { title: 'History', build: function () { return historyView.build(); } }
   };
 
   var setup = null;
+  var historyView = buildHistory({
+    el: el, call: call, money: money, requestId: requestId, toast: toast,
+    redraw: function () { render(); }, reload: function () { load(true); },
+    data: function () { return state.data; }
+  });
   var addScreen = buildAdd({
     el: el, call: call, requestId: requestId, redraw: function () { render(); },
     data: function () { return state.data; },
@@ -189,12 +178,14 @@
       });
     }
     var adding = !settingUp && state.screen === 'add' && !state.loading && state.error === null;
-    byId('nav').hidden = !!settingUp || adding;
-    byId('history').hidden = !!settingUp || adding;
-    byId('back').hidden = !adding;
+    var editingEntry = !settingUp && state.screen === 'history' && historyView.editing();
+    byId('nav').hidden = !!settingUp || adding || editingEntry;
+    byId('history').hidden = !!settingUp || adding || editingEntry;
+    byId('back').hidden = !(adding || state.screen === 'history' && !settingUp);
     byId('screen').className = adding ? 'adding' : '';
     var screen = settingUp ? { title: 'Welcome', build: setup } : SCREENS[state.screen];
-    byId('title').textContent = screen.title;
+    var title = editingEntry ? 'Edit entry' : screen.title;
+    byId('title').textContent = title;
     byId('subtitle').textContent = state.data && state.screen === 'home' ? state.data.today : '';
 
     var content;
@@ -204,11 +195,12 @@
         state.error === 0 ? 'Check your connection.' : 'Error ' + state.error + '.', 'Try again', function () { load(); })];
     } else content = screen.build(state.data);
     var main = byId('screen');
-    var sameStep = main.getAttribute('data-title') === screen.title + (content[0] ? content[0].textContent : '');
+    var key = title + (content[0] ? content[0].textContent : '');
+    var sameStep = main.getAttribute('data-title') === key;
     var scroll = main.scrollTop;
     var middle = main.querySelector('.add-middle');
     var middleScroll = middle ? middle.scrollTop : 0; // kept, so a tap does not jump to the top
-    main.setAttribute('data-title', screen.title + (content[0] ? content[0].textContent : ''));
+    main.setAttribute('data-title', key);
     main.textContent = '';
     content.forEach(function (node) { main.appendChild(node); });
     main.scrollTop = sameStep ? scroll : 0;
@@ -224,7 +216,8 @@
   }
 
   function go(screen) {
-    if (screen === 'add' && state.screen !== 'add') state.last = state.screen;
+    if ((screen === 'add' || screen === 'history') && state.screen !== 'add' && state.screen !== 'history') state.last = state.screen;
+    historyView.close();
     state.screen = screen;
     render();
     byId('screen').focus();
@@ -274,7 +267,10 @@
     byId('nav').appendChild(button);
   });
   byId('back').appendChild(icon('back'));
-  byId('back').addEventListener('click', function () { go(state.last); });
+  byId('back').addEventListener('click', function () {
+    if (state.screen === 'history' && historyView.editing()) { historyView.close(); render(); }
+    else go(state.last);
+  });
   byId('theme').appendChild(icon('theme'));
   byId('theme').addEventListener('click', toggleTheme);
   var history = byId('history');

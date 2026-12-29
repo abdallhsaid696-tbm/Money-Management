@@ -24,3 +24,4 @@ Home, bills, installments, cards and loans lists are M3.
 ## Progress, 29 Dec
 - Steps 1 to 3 done and pushed. The Owner checked step 3 on his iPhone: it loads and saves; no banner covers the page.
 - Step 4 done and pushed. The Owner completed setup with invented numbers and the Money screen showed them.
+- Step 5 done and pushed. The Owner saved an entry and undid it on his iPhone.

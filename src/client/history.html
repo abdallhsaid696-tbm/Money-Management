@@ -1,0 +1,247 @@
+<script>
+'use strict';
+/* History: search, filters, edit and delete. Stored text is shown with textContent only. */
+function buildHistory(ui) {
+  var el = ui.el;
+  var WORDS = { expense: 'Expense', income: 'Income', refund: 'Refund', transfer: 'Transfer', buy: 'Invested',
+    sell: 'Sold', lend: 'Lent', borrow: 'Borrowed', repay_in: 'Repaid to you', repay_out: 'You repaid',
+    correction: 'Balance correction' };
+  var FILTERS = [['all', 'All'], ['expense', 'Expenses', ['expense', 'refund']], ['income', 'Income', ['income']],
+    ['moves', 'Moves', ['transfer', 'buy', 'sell', 'correction']],
+    ['loans', 'Loans', ['lend', 'borrow', 'repay_in', 'repay_out']], ['automatic', 'Automatic']];
+  var MESSAGES = {
+    not_enough: 'This would leave an account below zero.',
+    over_limit: 'This would pass the card limit.',
+    more_than_owed: 'This would be more than is owed.',
+    more_than_held: 'This would sell more than you hold.',
+    not_empty: 'This would change the balance of something already closed.',
+    same_account: 'Choose two different accounts.',
+    no_card: 'A credit card can only be used to buy things, and receives only payments and refunds.',
+    card_number: 'Do not type a full card number.'
+  };
+  var query = '', filter = 'all', shown = 100;
+  var editing = null; // { record, values, error, saving, confirming, requestId }
+
+  function names() {
+    var map = {}, data = ui.data();
+    data.categories.concat(data.accounts, data.people).forEach(function (r) { map[r.id] = r.name; });
+    data.loans.forEach(function (l) { map[l.id] = map[l.person_id] || ''; });
+    return map;
+  }
+
+  function day(date) {
+    return new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB',
+      { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  function describe(t, map) {
+    var account = [map[t.from_account_id], map[t.to_account_id]].filter(Boolean).join(' → ');
+    var title = t.title || map[t.category_id] || (t.loan_id ? WORDS[t.type] + ' · ' + map[t.loan_id] : WORDS[t.type]);
+    if (t.type === 'refund') title = 'Refund · ' + title;
+    return { title: title, sub: [day(t.date), account, t.note].filter(Boolean).join(' · ') };
+  }
+
+  function matching() {
+    var map = names();
+    var wanted = FILTERS.filter(function (f) { return f[0] === filter; })[0][2];
+    var needle = query.trim().toLowerCase().replace(/,/g, '');
+    return ui.data().transactions.filter(function (t) {
+      if (filter === 'automatic' && t.automatic !== true) return false;
+      if (wanted && wanted.indexOf(t.type) < 0) return false;
+      if (!needle) return true;
+      var d = describe(t, map);
+      return (d.title + ' ' + d.sub + ' ' + WORDS[t.type] + ' ' + t.amount_pt / 100).toLowerCase().indexOf(needle) >= 0;
+    }).sort(function (a, b) { return (b.date + b.created).localeCompare(a.date + a.created); });
+  }
+
+  function fillList(box) {
+    box.textContent = '';
+    var all = matching(), map = names();
+    if (!all.length) {
+      var none = el('div', 'empty');
+      none.appendChild(el('p', 'muted', ui.data().transactions.length ? 'Nothing matches.' : 'What you add appears here.'));
+      box.appendChild(none);
+      return;
+    }
+    var card = el('section', 'card');
+    all.slice(0, shown).forEach(function (t) {
+      var d = describe(t, map);
+      var line = el('button', 'row entry');
+      line.type = 'button';
+      var text = el('span', 'text');
+      text.appendChild(el('span', 'strong block', d.title));
+      text.appendChild(el('span', 'small muted block', d.sub));
+      line.appendChild(text);
+      line.appendChild(el('span', 'amount', ui.money(t.amount_pt)));
+      line.addEventListener('click', function () { open(t); });
+      card.appendChild(line);
+    });
+    box.appendChild(card);
+    if (all.length > shown) {
+      var more = el('button', 'link', 'Show more');
+      more.type = 'button';
+      more.addEventListener('click', function () { shown += 100; fillList(box); });
+      box.appendChild(more);
+    }
+  }
+
+  function list() {
+    var search = el('label', 'field');
+    search.appendChild(el('span', 'small muted', 'Search shop, category, account or amount'));
+    var input = el('input');
+    input.type = 'search';
+    input.value = query;
+    var results = el('div', 'results');
+    input.addEventListener('input', function () { query = input.value; shown = 100; fillList(results); });
+    search.appendChild(input);
+    var chips = el('div', 'chips');
+    FILTERS.forEach(function (f) {
+      chips.appendChild(chip(f[1], filter === f[0], function () { filter = f[0]; shown = 100; ui.redraw(); }));
+    });
+    fillList(results);
+    return [search, chips, results];
+  }
+
+  function chip(label, on, onClick) {
+    var button = el('button', 'chip' + (on ? ' on' : ''), (on ? '✓ ' : '') + label);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  function open(t) {
+    var v = {};
+    Object.keys(t).forEach(function (k) { v[k] = t[k]; });
+    v.amount = String(t.amount_pt / 100);
+    v.quantity = t.qty_e4 ? String(t.qty_e4 / 10000) : '';
+    editing = { record: t, values: v, error: '', saving: false, confirming: false, requestId: ui.requestId() };
+    ui.redraw();
+  }
+
+  /* Any change gets a new request id, so a retry never stands for different values. */
+  function change(key, value, redraw) {
+    editing.values[key] = value;
+    editing.requestId = ui.requestId();
+    editing.error = '';
+    if (redraw) ui.redraw();
+  }
+
+  function fail(message) { editing.saving = false; editing.error = message; ui.redraw(); }
+
+  function failed(failure) {
+    var code = failure.fields && failure.fields[0].code;
+    if (failure.number === 104) return fail('This entry changed meanwhile. Go back and open it again.');
+    fail(MESSAGES[code] || (failure.number ? 'Not done (error ' + failure.number + ').' : 'No connection. Try again.'));
+  }
+
+  function save() {
+    var v = editing.values, record = editing.record;
+    var amount = parseAmount(v.amount);
+    if (!amount) return fail('Type an amount above zero.');
+    var input = { date: v.date, type: record.type, amount_pt: amount };
+    ['from_account_id', 'to_account_id', 'category_id', 'title', 'note', 'loan_id', 'holding_id', 'bill_id',
+      'installment_id', 'cycle'].forEach(function (k) { if (v[k]) input[k] = v[k]; });
+    if (v.is_salary === true) input.is_salary = true;
+    if (record.qty_e4) {
+      input.qty_e4 = v.quantity === String(record.qty_e4 / 10000) ? record.qty_e4 : parseQuantity(v.quantity);
+      if (!input.qty_e4) return fail('Type a quantity above zero.');
+    }
+    editing.saving = true;
+    ui.redraw();
+    ui.call('apiSave', { tab: 'Transactions', id: record.id, version: record.version, input: input,
+      requestId: editing.requestId }).then(function () {
+      editing = null;
+      ui.toast('Saved');
+      ui.reload();
+    }, failed);
+  }
+
+  function remove() {
+    var record = editing.record;
+    editing.saving = true;
+    ui.redraw();
+    ui.call('apiRemove', { tab: 'Transactions', id: record.id, version: record.version, requestId: editing.requestId })
+      .then(function (gone) {
+        editing = null;
+        ui.toast('Deleted', 'Undo', function () {
+          ui.call('apiRestore', { tab: 'Transactions', id: gone.id, version: gone.version, requestId: ui.requestId() })
+            .then(function () { ui.toast('Restored'); ui.reload(); },
+              function (failure) { ui.toast('Not restored (error ' + failure.number + ')'); });
+        });
+        ui.reload();
+      }, function (failure) { editing.confirming = false; failed(failure); });
+  }
+
+  function field(label, key, type, mode) {
+    var wrap = el('label', 'field');
+    wrap.appendChild(el('span', 'small muted', label));
+    var input = el('input');
+    input.type = type;
+    if (mode) input.inputMode = mode;
+    input.autocomplete = 'off';
+    input.value = editing.values[key] || '';
+    input.addEventListener('input', function () { change(key, input.value); });
+    wrap.appendChild(input);
+    return wrap;
+  }
+
+  function choices(label, key, records) {
+    var box = el('div');
+    box.appendChild(el('div', 'small muted', label));
+    var row = el('div', 'chips');
+    records.filter(function (r) { return r.closed !== true || r.id === editing.record[key]; }).forEach(function (r) {
+      row.appendChild(chip(r.name, editing.values[key] === r.id, function () { change(key, r.id, true); }));
+    });
+    box.appendChild(row);
+    return box;
+  }
+
+  function button(className, label, onClick) {
+    var b = el('button', className, label);
+    b.type = 'button';
+    b.disabled = editing.saving;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function form() {
+    var t = editing.record, v = editing.values, data = ui.data();
+    var accounts = data.accounts;
+    if (t.installment_id) accounts = accounts.filter(function (a) { return a.id === t.from_account_id; });
+    var nodes = [el('div', 'small muted', WORDS[t.type]), field('Amount (EGP)', 'amount', 'text', 'decimal'),
+      field('Date', 'date', 'date')];
+    if (t.category_id) nodes.push(choices('Category', 'category_id', data.categories));
+    if (t.from_account_id) nodes.push(choices('From', 'from_account_id', accounts));
+    if (t.to_account_id) nodes.push(choices(t.from_account_id ? 'To' : 'Into', 'to_account_id', accounts));
+    if (t.qty_e4) nodes.push(field('Quantity', 'quantity', 'text', 'decimal'));
+    if (t.type === 'income') {
+      var salary = el('div', 'chips');
+      salary.appendChild(chip('This is my salary', v.is_salary === true, function () { change('is_salary', v.is_salary !== true, true); }));
+      nodes.push(salary);
+    }
+    nodes.push(field('Note (optional)', 'note', 'text'));
+    var message = el('div', 'small error', editing.error);
+    message.setAttribute('role', 'alert');
+    message.hidden = !editing.error;
+    nodes.push(message);
+    if (editing.confirming) {
+      nodes.push(el('p', 'note', 'Delete this entry? Balances change back. You can undo right after.'));
+      var buttons = el('div', 'buttons');
+      buttons.appendChild(button('secondary', 'Keep it', function () { editing.confirming = false; ui.redraw(); }));
+      buttons.appendChild(button('danger', editing.saving ? 'Deleting…' : 'Delete entry', remove));
+      nodes.push(buttons);
+    } else {
+      nodes.push(button('primary', editing.saving ? 'Saving…' : 'Save changes', save));
+      nodes.push(button('danger outline', 'Delete', function () { editing.confirming = true; ui.redraw(); }));
+    }
+    return nodes;
+  }
+
+  return {
+    build: function () { return editing ? form() : list(); },
+    editing: function () { return !!editing; },
+    close: function () { editing = null; }
+  };
+}
+</script>

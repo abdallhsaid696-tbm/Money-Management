@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0030 · T-040 · Add history with search, edit and delete
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 17:20
+- Commit: latest
+- Created: `src/client/history.html`
+- Updated: `src/client/app.html`, `src/client/index.html`, `src/client/styles.html`, `tasks/M2-PLAN.md`
+- Deleted: none
+
 ## C-0029 · T-039 · Add the Add screen
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 17:11
-- Commit: latest
+- Commit: `0d404e9`
 - Created: `src/client/add.html`, `src/server/entry-api.js`
 - Updated: `docs/SECURITY-REVIEW.md`, `src/client/amount.html`, `src/client/app.html`, `src/client/index.html`, `src/client/styles.html`, `tasks/M2-PLAN.md`, `tests/api.test.js`, `tests/client.test.js`
 - Deleted: none
