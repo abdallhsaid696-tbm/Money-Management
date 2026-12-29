@@ -124,7 +124,7 @@ function buildSettings(ui) {
   function openCategories() { return data().categories.filter(function (c) { return c.closed !== true; }); }
 
   function billsPage() {
-    var card = section('Bills', '+ Add', function () { open('billForm', null, {}); });
+    var card = section('Every month', '+ Add', function () { open('billForm', null, {}); });
     openBills().forEach(function (b) {
       card.appendChild(line(b.name, billStatus(b), ui.money(b.amount_pt), function () { open('bill', b, {}); }));
     });
@@ -240,7 +240,7 @@ function buildSettings(ui) {
   }
 
   function categoriesPage() {
-    var categories = section('Categories and budgets', '+ Add', function () { open('category', null, {}); });
+    var categories = section('Spending limits', '+ Add', function () { open('category', null, {}); });
     openCategories().forEach(function (c) {
       var cap = c.cap_pt === '' ? 'No limit' : ui.money(c.cap_pt);
       categories.appendChild(line(c.name, '', cap, function () {
@@ -271,7 +271,7 @@ function buildSettings(ui) {
 
   /* Shops whose purchases are added by themselves. */
   function shopsPage() {
-    var card = section('Remembered shops');
+    var card = section('Remembered');
     data().rules.forEach(function (r) {
       var category = data().categories.filter(function (c) { return c.id === r.category_id; })[0];
       card.appendChild(line(r.shop_text, category ? category.name : 'Removed category', 'Forget', function () {
@@ -370,7 +370,10 @@ function buildSettings(ui) {
   function pinForm() {
     var on = ui.hasPin();
     var nodes = [el('p', 'note', 'A 6-digit PIN is asked for when the app opens and after 5 minutes away.'),
-      el('p', 'note small muted', 'It locks this app, not the Sheet in your Google account. Forgotten? Delete PIN_HASH in the Apps Script project settings, under Script properties.')];
+      el('p', 'note small muted', 'It locks this app, not the Sheet in your Google account.'), button('link', 'Forgot your PIN?', function () { view.forgot = !view.forgot; ui.redraw(); })];
+    if (view.forgot) {
+      nodes.push(el('p', 'note small muted', 'Open the Apps Script editor, then Project Settings, then Script properties, and delete PIN_HASH. The app then opens without a PIN.'));
+    }
     if (on) nodes.push(field('Current PIN', 'current', 'password', 'numeric'));
     nodes.push(field('New PIN', 'pin', 'password', 'numeric'), field('New PIN again', 'again', 'password', 'numeric'),
       errorNode('form'), button('primary', view.saving ? 'Saving\u2026' : on ? 'Change PIN' : 'Turn the lock on', function () {

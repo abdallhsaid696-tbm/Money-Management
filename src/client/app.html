@@ -186,7 +186,7 @@
   /* The gold source asks to be named wherever its prices show (CC BY 4.0). */
   function goldCredit() {
     if (!state.data || state.data.settings.gold_price_source !== 'gramaty') return null;
-    var box = el('p', 'note small muted center');
+    var box = el('p', 'note small muted');
     var link = el('a', 'link', 'Gold price source: Gramaty (gramaty.app)');
     link.href = 'https://gramaty.app/prices';
     link.target = '_blank';
@@ -301,14 +301,10 @@
     var key = title + (content[0] ? content[0].textContent : '');
     var sameStep = main.getAttribute('data-title') === key;
     var scroll = main.scrollTop;
-    var middle = main.querySelector('.add-middle');
-    var middleScroll = middle ? middle.scrollTop : 0; // kept, so a tap does not jump to the top
     main.setAttribute('data-title', key);
     main.textContent = '';
     content.forEach(function (node) { main.appendChild(node); });
     main.scrollTop = sameStep ? scroll : 0;
-    middle = main.querySelector('.add-middle');
-    if (middle) middle.scrollTop = middleScroll;
     var wrong = main.querySelector('[aria-invalid="true"]');
     if (wrong) wrong.scrollIntoView({ block: 'center' });
 
@@ -327,7 +323,7 @@
     insightsView.close();
     reviewView.close();
     state.returnTo = '';
-    if (screen === 'add') byId('toast').hidden = true; // it would cover the number pad
+    if (screen === 'add') byId('toast').hidden = true; // it would cover the Save button
     historyView.close();
     moneyView.close();
     state.screen = screen;

@@ -300,7 +300,7 @@ function buildMoney(ui) {
   }
 
   function installmentDetail(i) {
-    var nodes = [el('p', 'note', ui.money(i.monthly_pt) + ' EGP a month on ' + i.card_name),
+    var nodes = [(function () { var w = el('div', 'amount-big'); w.appendChild(el('span', 'small muted', 'Each month on ' + i.card_name)); var n = el('div', 'figure'); n.appendChild(el('span', 'currency muted', 'EGP')); n.appendChild(el('span', '', ui.money(i.monthly_pt))); w.appendChild(n); return w; })(),
       el('p', 'note muted', progress(i) + ' · ' + ui.money(i.remaining_pt) + ' left · ' + monthStatus(i)), message()];
     if (i.due_pt) {
       nodes.push(el('p', 'note small muted', 'Recording adds this month to the card as an expense. You pay it with your card payment.'),

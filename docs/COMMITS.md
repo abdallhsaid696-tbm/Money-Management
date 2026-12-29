@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0077 · T-087 · Align the screens and use the phone keyboard for amounts
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 30 Dec 2026, 00:11
+- Commit: latest
+- Created: none
+- Updated: `docs/PRD.md`, `src/client/add.html`, `src/client/app.html`, `src/client/holdings.html`, `src/client/insights.html`, `src/client/loans.html`, `src/client/money.html`, `src/client/settings.html`, `src/client/styles.html`
+- Deleted: none
+
 ## C-0076 · T-086 · Fix the blank Delete button and make the confirmation red
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 23:36
-- Commit: latest
+- Commit: `63bbdc3`
 - Created: none
 - Updated: `src/client/holdings.html`, `src/client/styles.html`
 - Deleted: none

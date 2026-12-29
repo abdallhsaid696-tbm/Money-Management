@@ -40,7 +40,7 @@ function buildInsights(ui) {
 
   function tabs() {
     var row = el('div', 'chips');
-    [['overview', 'Overview'], ['spending', 'Spending'], ['wealth', 'Wealth']].forEach(function (t) {
+    [['overview', 'Overview'], ['spending', 'Spending'], ['wealth', 'Net worth']].forEach(function (t) {
       var on = tab === t[0];
       var chip = button('chip' + (on ? ' on' : ''), (on ? '\u2713 ' : '') + t[1], function () { tab = t[0]; ui.redraw(); });
       chip.setAttribute('aria-pressed', on ? 'true' : 'false');

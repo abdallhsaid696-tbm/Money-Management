@@ -100,8 +100,8 @@ function buildHoldings(ui) {
   }
 
   function fundDetail(h) {
-    return [el('p', 'note', 'Worth ' + ui.money(value(h) || 0) + ' EGP \u00B7 ' + percent(h.rate_e4 || 0) + ' a year'),
-      el('p', 'note muted', 'Interest earned here ' + ui.money(h.earned_pt || 0) + ' EGP. It is added each working day; Thursday also pays Friday and Saturday.'),
+    return [(function () { var w = el('div', 'amount-big'); w.appendChild(el('span', 'small muted', 'Worth now')); var n = el('div', 'figure'); n.appendChild(el('span', 'currency muted', 'EGP')); n.appendChild(el('span', '', ui.money(value(h) || 0))); w.appendChild(n); return w; })(), el('p', 'note', percent(h.rate_e4 || 0) + ' a year'),
+      el('p', 'note muted', 'Interest earned here EGP ' + ui.money(h.earned_pt || 0) + '. It is added each working day; Thursday also pays Friday and Saturday.'),
       button('primary', 'Add money', function () { trade('buy', h); }),
       button('secondary', 'Withdraw', function () { trade('sell', h); }),
       button('secondary', 'Correct balance', function () { show('balance', h.id, { value: typed(value(h)) }); }),
@@ -167,9 +167,8 @@ function buildHoldings(ui) {
     if (h.type === 'fixed') return fundDetail(h);
     var stocks = h.type === 'stocks';
     var now = value(h);
-    var nodes = [el('p', 'note', (stocks ? '' : quantity(h.qty_e4) + ' ' + unit(h.type) + ' \u00B7 ') +
-      (now == null ? 'no price yet' : 'worth ' + ui.money(now) + ' EGP')),
-      el('p', 'note muted', 'Cost ' + ui.money(h.cost_pt) + (stocks && h.manual_value_pt === '' ? '. No value typed yet, so it counts at cost.' : ''))];
+    var nodes = [now == null ? el('p', 'note', 'No price yet') : (function () { var w = el('div', 'amount-big'); w.appendChild(el('span', 'small muted', 'Worth now')); var n = el('div', 'figure'); n.appendChild(el('span', 'currency muted', 'EGP')); n.appendChild(el('span', '', ui.money(now))); w.appendChild(n); return w; })(),
+      el('p', 'note muted', (stocks ? '' : quantity(h.qty_e4) + ' ' + unit(h.type) + ' \u00B7 ') + 'Cost EGP ' + ui.money(h.cost_pt))];
     nodes.push(button('primary', stocks ? 'Add money' : 'Buy more', function () { trade('buy', h); }),
       button('secondary', stocks ? 'Withdraw' : 'Sell', function () { trade('sell', h); }));
     if (stocks) nodes.push(button('secondary', 'Update value', function () { correct(h); }));
@@ -293,7 +292,7 @@ function buildHoldings(ui) {
       var h = find(view.id);
       if (!h) return [el('p', 'muted', 'This is gone.')];
       if (view.mode === 'delete') return confirmDelete(h);
-      return view.mode === 'holding' ? detail(h).concat(button('link danger', 'Delete', function () { show('delete', h.id); })) : view.mode === 'correct' ? correctForm(h)
+      return view.mode === 'holding' ? detail(h).concat(button('danger outline', 'Delete', function () { show('delete', h.id); })) : view.mode === 'correct' ? correctForm(h)
         : view.mode === 'balance' ? balanceForm(h) : view.mode === 'rate' ? rateForm(h) : tradeForm(h);
     },
     title: function () {

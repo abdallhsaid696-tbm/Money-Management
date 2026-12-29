@@ -126,7 +126,7 @@ The layout, colors and wording follow the design. Dark and light modes are both 
 
 ### 6.2 Add
 - One form for expense, income, transfer, invest, lend and borrow, showing only the fields needed
-- Number pad, category and account buttons; date and note are optional
+- Amount typed with the phone's number keyboard, then category and account buttons; date and note are optional
 - Lend and borrow have an optional due date
 - Gold and currency use quantity and today's price. The Owner can change the total paid, since shops charge a different price.
 

@@ -122,7 +122,7 @@ function buildLoans(ui) {
 
   function detail(l) {
     var mine = l.direction === 'owed_to_me';
-    var nodes = [el('p', 'note', (mine ? nameOf(l) + ' owes you ' : 'You owe ' + nameOf(l) + ' ') + ui.money(l.remaining_pt) + ' EGP'),
+    var nodes = [(function () { var w = el('div', 'amount-big'); w.appendChild(el('span', 'small muted', mine ? nameOf(l) + ' owes you' : 'You owe ' + nameOf(l))); var n = el('div', 'figure'); n.appendChild(el('span', 'currency muted', 'EGP')); n.appendChild(el('span', '', ui.money(l.remaining_pt))); w.appendChild(n); return w; })(),
       el('p', 'note muted', status(l))];
     if (l.remaining_pt > 0) {
       nodes.push(button('primary', mine ? 'Record money received' : 'Record a repayment', function () {
