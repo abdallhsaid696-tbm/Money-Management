@@ -141,7 +141,7 @@
   /* The form open on Wealth, if any. */
   function wealthForm() { return holdingsView.editing() ? holdingsView : thingsView.editing() ? thingsView : null; }
   var wealthScreen = buildWealth({
-    el: el, money: money, holdings: holdingsView, things: thingsView,
+    el: el, money: money, holdings: holdingsView, things: thingsView, credit: goldCredit,
     buy: function () { addScreen.start('buy'); go('add'); },
     loan: function (id) { visit('money', function () { loansView.open(id); }); },
     account: function (id) { visit('money', function () { moneyView.openAccount(id); }); },
@@ -153,6 +153,17 @@
       toast(result.warning ? 'Something is shared. See Home.' : 'Nothing is shared');
       load(true);
     }, function (failure) { toast('Not checked (error ' + failure.number + ')'); });
+  }
+  /* The gold source asks to be named wherever its prices show (CC BY 4.0). */
+  function goldCredit() {
+    if (!state.data || state.data.settings.gold_price_source !== 'gramaty') return null;
+    var box = el('p', 'note small muted center');
+    var link = el('a', 'link', 'Gold price source: Gramaty (gramaty.app)');
+    link.href = 'https://gramaty.app/prices';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    box.appendChild(link);
+    return box;
   }
   var homeScreen = buildHome({
     el: el, money: money, checkSharing: checkSharing,
@@ -188,6 +199,7 @@
     data: function () { return state.data; }
   });
   var settingsView = buildSettings({
+    credit: function () { return goldCredit() || el('span'); },
     checkSharing: checkSharing,
     el: el, call: call, money: money, requestId: requestId, toast: toast,
     redraw: function () { render(); }, reload: reloadFrom,

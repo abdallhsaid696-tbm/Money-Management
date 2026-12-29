@@ -191,7 +191,8 @@ An iPhone web app cannot read SMS. The planned route:
 This route must be proven on the Owner's phone before anything is built on it (milestone 0).
 
 ### 7.2 Prices
-- Gold 24K, USD and EUR are updated daily; 21K and 18K are calculated from 24K.
+- Gold 24K, 21K, 18K, USD and EUR are updated daily.
+- Gold comes from Gramaty (`api.gramaty.app`, data CC BY 4.0, credited in the app), using the price a shop pays you.
 - USD and EUR can use the free `GOOGLEFINANCE` function in the Sheet, if testing shows it is reliable.
 - The gold source is chosen and tested in milestone 5, including whether its terms allow it.
 - If an update fails or a price moves more than 15% in a day, the last price stays and a warning shows.

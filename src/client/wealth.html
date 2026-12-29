@@ -90,9 +90,9 @@ function buildWealth(ui) {
       from = null;
     });
     if (d.prices) {
-      var gold = goldDate(d);
-      box.appendChild(el('div', 'hero-muted small center', !gold || gold === d.prices.date ? 'Prices from ' + day(d.prices.date)
-        : 'Currency from ' + day(d.prices.date) + ', gold from ' + day(gold)));
+      var gold = goldDate(d), currency = currencyDate(d);
+      box.appendChild(el('div', 'hero-muted small center', !gold || gold === currency ? 'Prices from ' + day(currency)
+        : 'Currency from ' + day(currency) + ', gold from ' + day(gold)));
     }
     paint();
     return box;
@@ -104,6 +104,8 @@ function buildWealth(ui) {
     return d.settings.gold_price_date || d.prices.date;
   }
 
+  function currencyDate(d) { return d.settings.currency_price_date || d.prices.date; }
+
   function warning(d) {
     function holds(gold) {
       return open(d.holdings).some(function (h) {
@@ -111,10 +113,12 @@ function buildWealth(ui) {
       });
     }
     function age(date) { return (Date.parse(d.today) - Date.parse(date)) / 86400000; }
-    var refused = d.settings.price_warning;
+    var refused = (d.settings.price_warning || '').split(',');
     var words = !d.prices ? (holds(true) || holds(false) ? 'No prices yet, so gold and currency are not counted.' : '')
-      : holds(false) && refused ? 'A new currency price looked wrong or did not arrive, so the old one stays.'
-      : holds(false) && age(d.prices.date) > OLD_AFTER_DAYS ? 'Currency prices are ' + age(d.prices.date) + ' days old.'
+      : holds(false) && (refused.indexOf('usd') >= 0 || refused.indexOf('eur') >= 0)
+        ? 'A new currency price looked wrong or did not arrive, so the old one stays.'
+      : holds(true) && refused.indexOf('gold') >= 0 ? 'A new gold price looked wrong or did not arrive, so the old one stays.'
+      : holds(false) && age(currencyDate(d)) > OLD_AFTER_DAYS ? 'Currency prices are ' + age(currencyDate(d)) + ' days old.'
       : holds(true) && goldDate(d) && age(goldDate(d)) > OLD_AFTER_DAYS ? 'The gold price is ' + age(goldDate(d)) + ' days old.' : '';
     if (!words) return null;
     var box = el('div', 'banner');
@@ -192,7 +196,7 @@ function buildWealth(ui) {
     var buttons = el('div', 'buttons');
     buttons.appendChild(button('primary', 'Buy', ui.buy));
     buttons.appendChild(button('secondary', 'Add what you own', ui.holdings.own));
-    return [carousel(d), warning(d), buttons].concat(lists(d)).filter(Boolean);
+    return [carousel(d), warning(d), buttons].concat(lists(d), [ui.credit()]).filter(Boolean);
   };
 }
 </script>

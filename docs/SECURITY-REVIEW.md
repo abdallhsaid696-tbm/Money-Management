@@ -229,3 +229,5 @@ Permission added with the Owner's yes: `spreadsheets.currentonly` (only the Shee
 Also added with the Owner's yes on 29 Dec: `drive.file` (only files this app creates), `script.scriptapp` (the monthly timer) and the advanced Drive service they are used through.
 
 Added with the Owner's yes in M5 step 2: `drive.metadata.readonly` (names and sharing settings of Drive files, not their contents), for the sharing check. The code asks only about the Sheet and its own backups.
+
+Added with the Owner's yes in M5 step 4: `script.external_request`, limited by `urlFetchWhitelist` to `https://api.gramaty.app/v1/`, for the daily gold price. The request holds nothing about the Owner. The reply is checked as untrusted (P5). Data licence CC BY 4.0: the app credits Gramaty.

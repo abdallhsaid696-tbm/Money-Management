@@ -33,5 +33,6 @@ The two known gaps in code-message detection (`todo` tests in `tests/redact.test
 ## Decisions, 29 December
 - The Owner confirmed 2-Step Verification with backup codes, Face ID and how to sign a lost phone out (A1, A3, A4).
 - A **separate Google account** for the app (A2), before step 6. The app reads the mail of the account that owns it, so the whole app moves there: Sheet, script, deployment and home screen icon. Do it before any real data.
-- Gold source (step 4): the Owner chose `gramatyapp/egypt-gold-price-api`. Not checked yet: its web address, where its prices come from and its terms.
+- Gold source (step 4): the Owner chose `gramatyapp/egypt-gold-price-api`. Address `api.gramaty.app`, data CC BY 4.0. Built; its real reply has not been seen yet, so the field names for 24K and 18K are assumed.
+- Step 3 done: the Owner saw the real dollar price.
 - Accepted by the Owner: backups and the Sheet rely on the Google account; the sharing check is monthly or by hand.

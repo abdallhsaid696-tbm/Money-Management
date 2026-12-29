@@ -12,7 +12,9 @@ test('screens never build HTML from data or load anything from outside (V3, V4, 
   for (const file of client) {
     const source = read('client/' + file).replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(source, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/, file);
-    assert.doesNotMatch(source.replace(/http:\/\/www\.w3\.org\/2000\/svg/g, ''), /https?:\/\/|@import|<link/, file);
+    assert.doesNotMatch(source.replace(/http:\/\/www\.w3\.org\/2000\/svg/g, '')
+      // a plain link the Owner may tap, to credit the gold price source; nothing is loaded
+      .replace("'https://gramaty.app/prices'", ''), /https?:\/\/|@import|<link/, file);
   }
 });
 

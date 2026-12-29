@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0054 · T-064 · Add the daily gold price from Gramaty
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 19:21
+- Commit: latest
+- Created: none
+- Updated: `docs/PRD.md`, `docs/SECURITY-REVIEW.md`, `src/appsscript.json`, `src/client/app.html`, `src/client/settings.html`, `src/client/wealth.html`, `src/server/core/rates.js`, `src/server/prices-api.js`, `src/server/rates-api.js`, `tasks/M5-PLAN.md`, `tests/backup.test.js`, `tests/client.test.js`, `tests/manifest.test.js`
+- Deleted: none
+
 ## C-0053 · T-063 · Record M5 decisions and add hide amounts, structure backup and export
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 19:16
-- Commit: latest
+- Commit: `f8c5901`
 - Created: none
 - Updated: `tasks/M5-PLAN.md`
 - Deleted: none

@@ -176,6 +176,8 @@ test('daily prices: bad or jumping values are refused, gold and typed rows are k
   const app = load();
   let rates = [50, 55];
   app.s.Utilities.sleep = () => {};
+  let gold = null; // no reply from the gold source
+  app.s.UrlFetchApp = { fetch: () => ({ getResponseCode: () => (gold === null ? 500 : 200), getContentText: () => gold }) };
   app.s.Utilities.formatDate = () => '2026-12-29';
   const insert = app.book.insertSheet;
   app.book.insertSheet = (name) => (name === 'Rates'
@@ -188,16 +190,34 @@ test('daily prices: bad or jumping values are refused, gold and typed rows are k
     { date: '2026-12-20', g24_pt: 500000, usd_e4: 490000, eur_e4: 540000, source: 'typed' });
 
   assert.strictEqual(fetch().updated, true);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(prices()[1])), ['2026-12-29', 500000, 500000, 550000, 'google']);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(prices()[1])), ['2026-12-29', 500000, 500000, 550000, 'auto']);
   assert.strictEqual(settings().gold_price_date, '2026-12-20');
 
   rates = [60, '#N/A']; // a 20% jump and a missing value
-  assert.deepStrictEqual(fetch().refused.map((r) => r.problem), ['jump', 'missing']);
+  assert.deepStrictEqual(fetch().refused.map((r) => r.problem), ['jump', 'missing', 'missing']);
   assert.strictEqual(prices()[1][2], 500000);
-  assert.strictEqual(settings().price_warning, 'usd,eur');
+  assert.strictEqual(settings().price_warning, 'usd,eur,gold');
 
   rates = [0.5, 55];
-  assert.deepStrictEqual(fetch().refused.map((r) => r.problem), ['range']);
+  assert.deepStrictEqual(fetch().refused.map((r) => r.problem), ['range', 'missing']);
+
+  const reply = (k24, k21, k18, checked_at = '2026-12-29T10:00:00Z') => JSON.stringify({ currency: 'EGP', unit: 'gram', checked_at,
+    prices: { 24: { buy: 1, sell: k24 }, 21: { buy: 1, sell: k21 }, 18: { buy: 1, sell: k18 } } });
+  rates = [50, 55];
+  const goldOnly = () => fetch().refused.map((r) => r.problem);
+  for (const [text, problem] of [['<html>', 'missing'], [reply(5100, 4400, '3800'), 'missing'],
+    [reply(6000, 5250, 4500), 'jump'], [reply(4400, 5100, 3800), 'range'],
+    [reply(5100, 4400, 3800, '2026-12-01T10:00:00Z'), 'stale']]) {
+    gold = text;
+    assert.deepStrictEqual(goldOnly(), [problem], text);
+  }
+  assert.strictEqual(prices()[1][1], 500000);
+  gold = reply(5100, 4462.5, 3825);
+  assert.deepStrictEqual(goldOnly(), []);
+  assert.deepStrictEqual(prices()[1].slice(1, 3), [510000, 500000]);
+  assert.strictEqual(settings().gold_price_date, '2026-12-29');
+  assert.strictEqual(settings().gold_price_source, 'gramaty');
+  gold = null;
 
   assert.strictEqual(app.run((s) => s.apiSavePrices({ usd_e4: 480000, eur_e4: 530000 })).ok, true);
   assert.strictEqual(settings().price_warning, '');

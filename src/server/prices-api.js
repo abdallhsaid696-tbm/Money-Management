@@ -8,7 +8,8 @@ function apiSavePrices(request) {
       var found = readRecords_(book, 'Prices').filter(function (p) { return p.date === today; })[0];
       var sheet = openTab_(book, 'Prices');
       writeRow_(sheet, tabColumns_().Prices, found ? found.row_ : sheet.getLastRow() + 1, value);
-      writeServerSettings_(book, [['price_warning', '']].concat(value.g24_pt ? [['gold_price_date', today]] : []));
+      writeServerSettings_(book, [['price_warning', ''], ['currency_price_date', today]]
+        .concat(value.g24_pt ? [['gold_price_date', today], ['gold_price_source', 'typed']] : []));
       writeLog_(book, 'setting', 'Prices', today);
       return value;
     });

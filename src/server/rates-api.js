@@ -1,11 +1,12 @@
 /**
- * Dollar and euro prices, once a day, from GOOGLEFINANCE inside the Owner's own
- * Sheet. Nothing about the Owner is sent anywhere (SECURITY P4). Gold is carried
- * over from the last row, and gold_price_date remembers how old it is.
+ * Today's prices, once a day. Dollar and euro come from GOOGLEFINANCE inside the
+ * Owner's own Sheet; gold from api.gramaty.app (data CC BY 4.0, so the app
+ * credits it). The request carries nothing about the Owner (SECURITY P3, P4).
  *
  * Run setupDailyPrices once from the editor to start the daily run.
  */
 var RATES_SHEET_ = 'Rates';
+var GOLD_URL_ = 'https://api.gramaty.app/v1/latest.json';
 var RATE_PAIRS_ = [['usd_e4', 'CURRENCY:USDEGP'], ['eur_e4', 'CURRENCY:EUREGP']];
 
 function setupDailyPrices() {
@@ -54,8 +55,19 @@ function readRates_() {
   return values;
 }
 
+/* The reply as text, or null when the source cannot be reached. */
+function readGold_() {
+  try {
+    var reply = UrlFetchApp.fetch(GOLD_URL_, { muteHttpExceptions: true, followRedirects: false });
+    return reply.getResponseCode() === 200 ? reply.getContentText() : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function updatePrices_(askedNow) {
-  var values = readRates_(); // before the lock: it can take seconds
+  var values = readRates_(); // both before the lock: they can take seconds
+  var gold = readGold_();
   return withLock_(function (book) {
     var today = today_();
     var rows = readRecords_(book, 'Prices').sort(function (a, b) { return a.date.localeCompare(b.date); });
@@ -63,7 +75,7 @@ function updatePrices_(askedNow) {
     var found = rows.filter(function (p) { return p.date === today; })[0];
     if (!askedNow && found && found.source === 'typed') return { updated: false, kept: true, refused: [] };
 
-    var next = { date: today, source: 'google' };
+    var next = { date: today, source: 'auto' };
     ['g24_pt', 'g21_pt', 'g18_pt'].forEach(function (k) { if (last && last[k]) next[k] = last[k]; });
     var refused = [], fresh = 0;
     RATE_PAIRS_.forEach(function (pair, i) {
@@ -74,14 +86,26 @@ function updatePrices_(askedNow) {
       if (last && last[key]) next[key] = last[key];
     });
 
+    var currencies = fresh;
+    var checkedGold = acceptGold_(gold, last, today);
+    if (checkedGold.prices) {
+      Object.assign(next, checkedGold.prices);
+      fresh++;
+    } else refused.push({ unit: 'gold', problem: checkedGold.problem });
+
     var settings = [['price_warning', refused.map(function (r) { return r.unit; }).join(',')]];
     var updated = fresh > 0 && !!next.usd_e4 && !!next.eur_e4;
     if (updated) {
       var sheet = openTab_(book, 'Prices');
       var value = checked_('Prices', next, {});
       writeRow_(sheet, tabColumns_().Prices, found ? found.row_ : sheet.getLastRow() + 1, value);
-      var goldDated = readRecords_(book, 'Settings').some(function (s) { return s.key === 'gold_price_date' && s.value; });
-      if (!goldDated && last && last.g24_pt) settings.push(['gold_price_date', last.date]);
+      // When a part was not refreshed, its own date says how old it is.
+      var saved = {};
+      readRecords_(book, 'Settings').forEach(function (r) { saved[r.key] = r.value; });
+      if (checkedGold.prices) settings.push(['gold_price_date', today], ['gold_price_source', 'gramaty']);
+      else if (!saved.gold_price_date && last && last.g24_pt) settings.push(['gold_price_date', last.date]);
+      if (currencies === RATE_PAIRS_.length) settings.push(['currency_price_date', today]);
+      else if (!saved.currency_price_date && last) settings.push(['currency_price_date', last.date]);
       writeLog_(book, 'setting', 'Prices', today);
     }
     writeServerSettings_(book, settings);
