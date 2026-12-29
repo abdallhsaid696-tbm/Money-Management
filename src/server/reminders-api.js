@@ -31,11 +31,12 @@ function sendReminder_() {
     var read = readData_(book);
     read.Settings = {};
     readRecords_(book, 'Settings').forEach(function (s) { read.Settings[s.key] = s.value; });
+    read.Review = readRecords_(book, 'Review');
     return read;
   });
   var today = today_();
   var items = dueSoon_(data, today);
-  var mail = reminderMail_(items, today);
+  var mail = reminderMail_(items, today, tidyMail_(data.Review, today));
   if (mail) {
     MailApp.sendEmail({ to: PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL'),
       subject: mail.subject, body: mail.body });

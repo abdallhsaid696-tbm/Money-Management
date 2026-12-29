@@ -1,0 +1,239 @@
+<script>
+'use strict';
+/* To review (PRD 6.3). Message text is shown with textContent only. */
+function buildReview(ui) {
+  var el = ui.el;
+  var WHY = {
+    unknown_card: 'The app does not know this card.', unknown_shop: 'A shop it has not seen before.',
+    over_limit: 'Above your review limit.', odd_date: 'The date looks unusual.',
+    foreign_currency: 'Paid in another currency.', unknown_format: 'Wording it has not seen before.',
+    refused: 'It did not fit your balances.', refund: 'A refund.', salary: 'Looks like your salary.',
+    transfer_in: 'Money coming in.', transfer_out: 'Money sent.', card_payment: 'A card payment.',
+    cash_withdrawal: 'Cash taken out.'
+  };
+  var TYPES = [['expense', 'Spent'], ['income', 'Received'], ['refund', 'Refund'], ['transfer', 'Moved']];
+  var MESSAGES = {
+    not_enough: 'Not enough money in this account.', over_limit: 'This passes the card limit.',
+    more_than_owed: 'This is more than the card owes.', same_account: 'Choose two different accounts.',
+    no_card: 'A credit card can only buy things and receive payments and refunds.',
+    card_number: 'Do not type a full card number.', range: 'This number is out of range.',
+    required: 'Fill in every box.', date: 'Pick a date.', too_long: 'The title is too long.'
+  };
+  var view = null; // { item, values, error, saving, confirming, requestId }
+
+  function data() { return ui.data(); }
+  function accounts() { return data().accounts.filter(function (a) { return a.closed !== true; }); }
+  function categories() { return data().categories.filter(function (c) { return c.closed !== true; }); }
+  function day(date) {
+    return new Date(String(date).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB',
+      { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  }
+
+  /* The best guess. An account the app could not tell is left unchosen. */
+  function guess(item) {
+    var v = { type: 'expense', from: '', to: '', category: item.category_id || '', title: item.shop || '',
+      amount: item.amount_pt && (!item.currency || item.currency === 'EGP') ? String(item.amount_pt / 100) : '',
+      date: item.date || String(item.received).slice(0, 10), salary: false, shop: false, card: true };
+    var found = accounts().filter(function (a) { return a.id === item.account_id; })[0];
+    var id = found ? found.id : '';
+    if (item.kind === 'refund') { v.type = 'refund'; v.to = id; }
+    else if (item.kind === 'salary') { v.type = 'income'; v.salary = true; v.title = 'Salary'; v.to = id; }
+    else if (item.kind === 'transfer_in') { v.type = 'income'; v.to = id; }
+    else if (item.kind === 'card_payment') {
+      v.type = 'transfer';
+      v.title = 'Card payment';
+      if (found && found.kind === 'credit') v.to = id; else v.from = id;
+    } else if (item.kind === 'cash_withdrawal') {
+      v.type = 'transfer';
+      v.title = 'Cash withdrawal';
+      v.from = id;
+      var cash = accounts().filter(function (a) { return a.kind === 'cash'; })[0];
+      v.to = cash ? cash.id : '';
+    } else v.from = id;
+    return v;
+  }
+
+  function open(item) {
+    view = { item: item, values: guess(item), error: '', saving: false, confirming: false, requestId: ui.requestId() };
+    ui.redraw();
+  }
+  function change(key, value) {
+    view.values[key] = value;
+    view.requestId = ui.requestId();
+    view.error = '';
+  }
+  function fail(message) { view.saving = false; view.error = message; ui.redraw(); }
+
+  function button(className, label, onClick) {
+    var b = el('button', className, label);
+    b.type = 'button';
+    b.disabled = !!(view && view.saving);
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function send(name, request, done) {
+    view.saving = true;
+    ui.redraw();
+    ui.call(name, request).then(done, function (failure) {
+      var code = failure.fields && failure.fields[0].code;
+      if (failure.number === 104) return fail('This was already handled. Go back.');
+      fail(MESSAGES[code] || (failure.number ? 'Not saved (error ' + failure.number + ').' : 'No connection. Try again.'));
+    });
+  }
+
+  function message(item) {
+    var box = el('p', 'note message', item.text);
+    box.setAttribute('dir', 'auto');
+    return box;
+  }
+
+  function list() {
+    var items = data().review;
+    if (!items.length) return [el('p', 'note muted', 'Nothing to check.')];
+    return items.map(function (item) {
+      var card = el('section', 'card');
+      card.appendChild(el('div', 'strong', WHY[item.reason] || 'Please check this.'));
+      card.appendChild(el('div', 'small muted', 'Arrived ' + day(item.received)));
+      card.appendChild(message(item));
+      card.appendChild(button('secondary', 'Check this', function () { open(item); }));
+      return card;
+    });
+  }
+
+  function field(label, key, type, mode) {
+    var wrap = el('label', 'field');
+    wrap.appendChild(el('span', 'small muted', label));
+    var input = el('input');
+    input.type = type;
+    if (mode) input.inputMode = mode;
+    input.autocomplete = 'off';
+    input.value = view.values[key] || '';
+    input.addEventListener('input', function () { change(key, input.value); });
+    wrap.appendChild(input);
+    return wrap;
+  }
+
+  function chips(label, key, options) {
+    var box = el('div');
+    box.appendChild(el('div', 'small muted', label));
+    var row = el('div', 'chips');
+    options.forEach(function (o) {
+      var on = view.values[key] === o[0];
+      var chip = button('chip' + (on ? ' on' : ''), (on ? '\u2713 ' : '') + o[1], function () { change(key, o[0]); ui.redraw(); });
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+      row.appendChild(chip);
+    });
+    box.appendChild(row);
+    return box;
+  }
+
+  function toggle(label, key) {
+    var on = view.values[key];
+    var chip = button('chip' + (on ? ' on' : ''), (on ? '\u2713 ' : '') + label, function () { change(key, !on); ui.redraw(); });
+    chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var row = el('div', 'chips');
+    row.appendChild(chip);
+    return row;
+  }
+
+  /* An entry of the same amount within two days: perhaps this was already recorded. */
+  function twin() {
+    var amount = parseAmount(view.values.amount || '');
+    var when = Date.parse(view.values.date);
+    return data().transactions.filter(function (t) {
+      return t.amount_pt === amount && Math.abs(Date.parse(t.date) - when) <= 2 * 86400000;
+    })[0];
+  }
+
+  function done(text, saved) {
+    view = null;
+    if (saved) {
+      ui.toast(text, 'Undo', function () {
+        ui.call('apiRemove', { tab: 'Transactions', id: saved.id, version: saved.version, requestId: ui.requestId() })
+          .then(function () { ui.toast('Entry removed'); ui.reload(); },
+            function (failure) { ui.toast('Not removed (error ' + failure.number + ')'); });
+      });
+    } else ui.toast(text);
+    ui.reload();
+  }
+
+  function save() {
+    var v = view.values;
+    var amount = parseAmount(v.amount || '');
+    var from = v.type === 'expense' || v.type === 'transfer', to = v.type !== 'expense';
+    var spend = v.type === 'expense' || v.type === 'refund';
+    if (!amount) return fail('Type the amount in pounds.');
+    if (from && !v.from) return fail('Choose the account it came from.');
+    if (to && !v.to) return fail('Choose the account it went to.');
+    if (spend && !v.category) return fail('Choose a category.');
+    send('apiConfirmReview', {
+      id: view.item.id, version: view.item.version, requestId: view.requestId, type: v.type, amount_pt: amount,
+      date: v.date, from_account_id: from ? v.from : '', to_account_id: to ? v.to : '',
+      category_id: spend ? v.category : '', title: (v.title || '').trim().slice(0, 60),
+      is_salary: v.type === 'income' && v.salary === true,
+      remember_shop: v.type === 'expense' && v.shop === true,
+      remember_card: (v.type === 'expense' || v.type === 'refund') && v.card === true
+    }, function (saved) { done('Saved', saved); });
+  }
+
+  function form() {
+    var item = view.item, v = view.values;
+    var choices = accounts().map(function (a) { return [a.id, a.name]; });
+    var nodes = [el('p', 'note', WHY[item.reason] || 'Please check this.'), message(item),
+      chips('What happened', 'type', TYPES)];
+    if (item.currency && item.currency !== 'EGP') {
+      nodes.push(el('p', 'note small', item.currency + ' ' + item.amount_pt / 100 + ': type what it cost in pounds.'));
+    }
+    nodes.push(field('Amount (EGP)', 'amount', 'text', 'decimal'), field('Date', 'date', 'date'));
+    if (v.type === 'expense' || v.type === 'transfer') nodes.push(chips('From', 'from', choices));
+    if (v.type !== 'expense') nodes.push(chips(v.type === 'transfer' ? 'To' : 'Into', 'to', choices));
+    if (v.type === 'expense' || v.type === 'refund') {
+      nodes.push(chips('Category', 'category', categories().map(function (c) { return [c.id, c.name]; })));
+    }
+    if (v.type === 'income') nodes.push(toggle('This is my salary', 'salary'));
+    nodes.push(field('Title (optional)', 'title', 'text'));
+    if (v.type === 'expense' && item.shop) nodes.push(toggle('Remember this category for this shop', 'shop'));
+    var chosen = accounts().filter(function (a) { return a.id === (v.type === 'refund' ? v.to : v.from); })[0];
+    if ((v.type === 'expense' || v.type === 'refund') && item.last4 && chosen && chosen.last4 !== item.last4) {
+      nodes.push(toggle('Card ' + item.last4 + ' belongs to ' + chosen.name, 'card'));
+    }
+    var same = twin();
+    if (same) {
+      nodes.push(el('p', 'note small error', 'An entry of this amount on ' + day(same.date) +
+        ' already exists. If this is the same payment, ignore this message.'));
+    }
+    if (view.error) {
+      var box = el('div', 'small error', view.error);
+      box.setAttribute('role', 'alert');
+      box.setAttribute('aria-invalid', 'true');
+      nodes.push(box);
+    }
+    nodes.push(button('primary', view.saving ? 'Saving\u2026' : 'Save', save));
+    if (!view.confirming) {
+      nodes.push(button('danger outline', 'Ignore this message', function () { view.confirming = true; ui.redraw(); }));
+    } else {
+      var buttons = el('div', 'buttons');
+      buttons.appendChild(button('secondary', 'Keep it', function () { view.confirming = false; ui.redraw(); }));
+      buttons.appendChild(button('danger', 'Ignore', function () {
+        send('apiIgnoreReview', { id: item.id, version: item.version }, function () { done('Ignored'); });
+      }));
+      nodes.push(el('p', 'note', 'Ignore it? Its text is deleted and it cannot be brought back.'), buttons);
+    }
+    return nodes;
+  }
+
+  return {
+    build: function () { return view ? form() : list(); },
+    title: function () { return view ? 'Check message' : 'To review'; },
+    editing: function () { return !!view; },
+    back: function () {
+      if (!view) return false;
+      view = null;
+      ui.redraw();
+      return true;
+    },
+    close: function () { view = null; }
+  };
+}
+</script>

@@ -122,6 +122,8 @@ function loadAll_(book) {
   var insights = insights_(everything, today);
   insights.net_worth = netWorthHistory_(everything, insights.cycles, today);
   return {
+    review: reviewList_(book),
+    rules: readRecords_(book, 'Rules').map(forPage_),
     insights: insights,
     figures: figures,
     prices: prices ? forPage_(prices) : null,

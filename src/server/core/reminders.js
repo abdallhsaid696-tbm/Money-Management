@@ -29,16 +29,25 @@ function dueSoon_(data, today) {
   return items;
 }
 
-/* The email, as plain text; null when nothing is due. */
-function reminderMail_(items, today) {
-  if (!items.length) return null;
+/* On Fridays, after bank messages this week: the app can only read mail, not delete it (D4). */
+function tidyMail_(reviewRows, today) {
+  var friday = new Date(today + 'T00:00:00Z').getUTCDay() === 5;
+  return friday && reviewRows.some(function (r) {
+    return dayNumber_(today) - dayNumber_(String(r.received).slice(0, 10)) < 7;
+  });
+}
+
+/* The email, as plain text; null when there is nothing to say. */
+function reminderMail_(items, today, tidy) {
+  if (!items.length && !tidy) return null;
   function part(title, list) {
     return list.length ? [title].concat(list.map(function (i) { return '- ' + i.what; }), ['']) : [];
   }
   return {
-    subject: 'Money Manager: ' + items.length + ' to pay soon',
+    subject: items.length ? 'Money Manager: ' + items.length + ' to pay soon' : 'Money Manager: tidy your bank emails',
     body: part('Due today', items.filter(function (i) { return i.date === today; }))
       .concat(part('Due tomorrow', items.filter(function (i) { return i.date !== today; })),
-        ['Open the app to see the amounts.']).join('\n')
+        items.length ? ['Open the app to see the amounts.'] : [],
+        tidy ? ['Delete this week\u2019s bank message emails, also in Sent, then empty the bin.'] : []).join('\n')
   };
 }

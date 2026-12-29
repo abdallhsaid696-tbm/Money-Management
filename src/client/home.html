@@ -56,6 +56,15 @@ function buildHome(ui) {
     return [box];
   }
 
+  function toCheck(d) {
+    var count = d.review.length;
+    if (!count) return [];
+    var box = el('div', 'banner');
+    box.appendChild(el('span', 'text', count + (count === 1 ? ' bank message' : ' bank messages') + ' to check.'));
+    box.appendChild(button('pill-button', 'Review', function () { ui.review(); }));
+    return [box];
+  }
+
   function hero(d) {
     var f = d.figures;
     var box = el('section', 'hero');
@@ -209,7 +218,7 @@ function buildHome(ui) {
     var buttons = el('div', 'buttons');
     buttons.appendChild(button('primary', '\u2212 Add expense', function () { ui.add('expense'); }));
     buttons.appendChild(button('secondary', '+ Add income', function () { ui.add('income'); }));
-    return sharing(d).concat(reminders(d)).concat([hero(d), buttons, checklist(d), due(d), loans(d), budget(d)]).filter(Boolean);
+    return sharing(d).concat(toCheck(d), reminders(d)).concat([hero(d), buttons, checklist(d), due(d), loans(d), budget(d)]).filter(Boolean);
   };
 }
 </script>

@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0057 · T-067 · Add the To review screen and shop rules
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 21:03
+- Commit: latest
+- Created: `src/client/review.html`, `src/server/review-api.js`
+- Updated: `docs/SECURITY-REVIEW.md`, `src/client/app.html`, `src/client/home.html`, `src/client/index.html`, `src/client/settings.html`, `src/client/styles.html`, `src/server/api.js`, `src/server/core/reminders.js`, `src/server/reminders-api.js`, `tasks/M5-PLAN.md`, `tests/api.test.js`, `tests/reminders.test.js`
+- Deleted: none
+
 ## C-0056 · T-066 · Read bank messages from the MM-bank label
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 20:13
-- Commit: latest
+- Commit: `e0ce7c2`
 - Created: `src/server/core/bank.js`, `src/server/mail-api.js`, `tests/bank.test.js`, `tests/mail.test.js`
 - Updated: `docs/SECURITY-REVIEW.md`, `src/appsscript.json`, `src/server/core/redact.js`, `tasks/M5-PLAN.md`, `tests/manifest.test.js`, `tests/redact.test.js`
 - Deleted: none

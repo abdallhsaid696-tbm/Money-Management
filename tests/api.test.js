@@ -20,13 +20,13 @@ function load() {
     Utilities: { formatDate: () => '2026-12-29' }
   };
   vm.createContext(s);
-  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/cycle.js', 'core/figures.js', 'core/insights.js', 'access.js',
+  const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/cycle.js', 'core/figures.js', 'core/insights.js', 'core/bank.js', 'review-api.js', 'access.js',
     'data/setup.js', 'data/store.js', 'data/log.js', 'api.js', 'setup-api.js', 'entry-api.js', 'bills-api.js', 'loans-api.js', 'prices-api.js'];
   vm.runInContext(files.map(read).join('\n'), s);
   s.setupSheet();
   // As google.script.run does, only plain data goes in and out.
   const call = (name, arg) => JSON.parse(JSON.stringify(s[name](arg === undefined ? undefined : JSON.parse(JSON.stringify(arg)))));
-  return { book, state, call };
+  return { book, state, call, s };
 }
 
 let n = 0;
@@ -352,4 +352,29 @@ test('assets count in net worth; a goal follows a savings account or a holding, 
   assert.strictEqual(data().figures.net_worth_pt, 130000);
   app.call('apiRestore', { tab: 'Assets', id: car.id, version: gone.version, requestId: requestId() });
   assert.strictEqual(data().figures.net_worth_pt, 630000);
+});
+
+test('to review: confirm once, the text goes, the shop and card are remembered; ignore deletes the text', () => {
+  const { app, bank, data } = ready();
+  const category = data().categories[0] || add(app, 'Categories', { name: 'Rides' }).data;
+  const waiting = (n, text) => app.s.writeRow_(app.book.tabs.get('Review'), app.s.tabColumns_().Review, n + 1, {
+    id: 'rv_' + n, version: 1, message_id: 'm' + n, fingerprint: 'f' + n, message_text: text, status: 'pending',
+    reason: 'unknown_shop', received: '2026-12-27T10:00:00Z', guess_amount_pt: 500, guess_shop: 'Test Cab', guess_last4: '9999' });
+  waiting(1, 'invented message one');
+  waiting(2, 'invented message two');
+  assert.strictEqual(data().review.length, 2);
+  const request = { id: 'rv_1', version: 1, requestId: requestId(), type: 'expense', amount_pt: 500, date: data().today,
+    from_account_id: bank.id, category_id: category.id, title: 'Test Cab', remember_shop: true, remember_card: true };
+  assert.strictEqual(app.call('apiConfirmReview', Object.assign({}, request, { amount_pt: 999999999 })).ok, false);
+  assert.strictEqual(data().review.length, 2); // nothing changes when the entry is refused
+  const first = app.call('apiConfirmReview', request);
+  assert.strictEqual(first.ok, true);
+  assert.strictEqual(app.call('apiConfirmReview', request).data.id, first.data.id); // a retry adds nothing
+  assert.strictEqual(app.call('apiConfirmReview', Object.assign({}, request, { requestId: requestId() })).ok, false);
+  let now = data();
+  assert.deepStrictEqual([now.transactions.length, now.transactions[0].automatic, now.review.length], [1, true, 1]);
+  assert.deepStrictEqual([now.rules[0].shop_text, now.settings.alias_9999], ['Test Cab', bank.id]);
+  assert.strictEqual(app.call('apiIgnoreReview', { id: 'rv_2', version: 1 }).ok, true);
+  assert.strictEqual(data().review.length, 0);
+  assert.ok(!JSON.stringify(app.book.tabs.get('Review').rows).includes('invented message'));
 });

@@ -39,3 +39,11 @@ test('a paid bill is left out, and nothing due means no email', () => {
   assert.ok(!core.dueSoon_(d, '2026-12-27').some((i) => i.what === 'Bill: Internet'));
   assert.strictEqual(core.reminderMail_(core.dueSoon_(data(), '2027-01-10'), '2027-01-10'), null);
 });
+
+test('on Fridays after bank messages, asks the Owner to delete the emails', () => {
+  const rows = [{ received: '2026-12-28T10:00:00Z' }];
+  assert.strictEqual(core.tidyMail_(rows, '2027-01-01'), true); // a Friday
+  assert.strictEqual(core.tidyMail_(rows, '2027-01-02'), false);
+  assert.strictEqual(core.tidyMail_(rows, '2027-01-08'), false);
+  assert.match(core.reminderMail_([], '2027-01-01', true).body, /also in Sent/);
+});
