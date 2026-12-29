@@ -25,3 +25,5 @@ The main chat does the work; the Owner reviews each step before it is pushed. Sc
 - Step 2 built: the Wealth screen. Prices older than 7 days are flagged.
 - Step 2 pushed; the Owner checked it on his iPhone.
 - Step 3 built: add what you own, buy, sell, withdraw and stock values. Stocks count at cost until a value is typed, then money added or withdrawn afterwards moves that value.
+- Step 3 pushed; the Owner checked it on his iPhone.
+- Step 4 built: assets and goals on Wealth.

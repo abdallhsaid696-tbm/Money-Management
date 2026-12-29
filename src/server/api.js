@@ -97,7 +97,7 @@ function forPage_(record) {
 function loadAll_(book) {
   var data = {};
   // A tab added by an update is empty until setupSheet has been run once.
-  ['Accounts', 'CardStatements', 'Categories', 'PaydayExceptions', 'Bills', 'Installments', 'BillSkips', 'People', 'Loans', 'Holdings', 'Assets', 'Prices', 'Transactions'].forEach(function (tab) {
+  ['Accounts', 'CardStatements', 'Categories', 'PaydayExceptions', 'Bills', 'Installments', 'BillSkips', 'People', 'Loans', 'Holdings', 'Assets', 'Goals', 'Prices', 'Transactions'].forEach(function (tab) {
     data[tab] = tab === 'BillSkips' && !book.getSheetByName(tab) ? [] : readRecords_(book, tab);
   });
   var ledger = ledger_(data);
@@ -143,6 +143,10 @@ function loadAll_(book) {
     people: list('People'),
     loans: list('Loans', function (l) { return { remaining_pt: ledger.loans[l.id] }; }),
     assets: list('Assets'),
+    goals: list('Goals', function (g) {
+      var line = figures.goals.filter(function (x) { return x.id === g.id; })[0];
+      return { current_pt: line ? line.current_pt : null };
+    }),
     holdings: list('Holdings', function (h) {
       return { qty_e4: ledger.holdings[h.id].qty, cost_pt: ledger.holdings[h.id].cost };
     }),

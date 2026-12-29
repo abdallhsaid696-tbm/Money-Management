@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0045 · T-055 · Add assets and goals
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 18:41
+- Commit: latest
+- Created: `src/client/things.html`
+- Updated: `src/client/app.html`, `src/client/index.html`, `src/client/styles.html`, `src/client/wealth.html`, `src/server/api.js`, `src/server/core/figures.js`, `tasks/M4-PLAN.md`, `tests/api.test.js`
+- Deleted: none
+
 ## C-0044 · T-054 · Add buying, selling and stock values
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 18:39
-- Commit: latest
+- Commit: `95f837d`
 - Created: `src/client/holdings.html`
 - Updated: `src/client/app.html`, `src/client/index.html`, `src/client/wealth.html`, `src/server/core/balances.js`, `src/server/core/figures.js`, `tasks/M4-PLAN.md`, `tests/balances.test.js`
 - Deleted: none

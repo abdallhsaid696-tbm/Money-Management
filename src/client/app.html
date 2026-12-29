@@ -107,7 +107,7 @@
     home: { title: 'Money Manager', build: function (data) { return homeScreen(data); } },
     money: { title: 'Money', build: function () { return moneyView.build(); } },
     add: { title: 'Add', build: function (data) { return addScreen(data); } },
-    wealth: { title: 'Wealth', build: function (data) { return holdingsView.editing() ? holdingsView.build() : wealthScreen(data); } },
+    wealth: { title: 'Wealth', build: function (data) { return wealthForm() ? wealthForm().build() : wealthScreen(data); } },
     insights: { title: 'Insights', build: function () { return [empty('Insights', 'Arrives in milestone 4.')]; } },
     history: { title: 'History', build: function () { return historyView.build(); } },
     settings: { title: 'Settings', build: function () { return settingsView.build(); } }
@@ -130,8 +130,15 @@
     redraw: function () { render(); }, reload: reloadFrom,
     data: function () { return state.data; }
   });
+  var thingsView = buildThings({
+    el: el, call: call, money: money, requestId: requestId, toast: toast,
+    redraw: function () { render(); }, reload: function () { load(true); },
+    data: function () { return state.data; }
+  });
+  /* The form open on Wealth, if any. */
+  function wealthForm() { return holdingsView.editing() ? holdingsView : thingsView.editing() ? thingsView : null; }
   var wealthScreen = buildWealth({
-    el: el, money: money, holdings: holdingsView,
+    el: el, money: money, holdings: holdingsView, things: thingsView,
     buy: function () { addScreen.start('buy'); go('add'); },
     loan: function (id) { visit('money', function () { loansView.open(id); }); },
     account: function (id) { visit('money', function () { moneyView.openAccount(id); }); },
@@ -199,7 +206,7 @@
     var inAccount = !settingUp && state.screen === 'money' && !state.loading && state.error === null && moneyView.editing();
     var inSettings = !settingUp && state.screen === 'settings';
     var editingSetting = inSettings && settingsView.editing();
-    var inHolding = !settingUp && state.screen === 'wealth' && !state.loading && state.error === null && holdingsView.editing();
+    var inHolding = !settingUp && state.screen === 'wealth' && !state.loading && state.error === null && !!wealthForm();
     var inForm = !!settingUp || adding || editingEntry || inAccount || editingSetting || inHolding;
     byId('nav').hidden = inForm;
     byId('history').hidden = inForm;
@@ -207,7 +214,7 @@
     byId('back').hidden = !(adding || inAccount || inSettings || inHolding || state.screen === 'history' && !settingUp);
     byId('screen').className = adding ? 'adding' : '';
     var screen = settingUp ? { title: 'Welcome', build: setup } : SCREENS[state.screen];
-    var title = editingEntry ? 'Edit entry' : inAccount ? moneyView.title() : inSettings ? settingsView.title() : inHolding ? holdingsView.title() : screen.title;
+    var title = editingEntry ? 'Edit entry' : inAccount ? moneyView.title() : inSettings ? settingsView.title() : inHolding ? wealthForm().title() : screen.title;
     byId('title').textContent = title;
     byId('subtitle').textContent = state.data && state.screen === 'home' && !settingUp
       ? new Date(state.data.today + 'T00:00:00Z').toLocaleDateString('en-GB',
@@ -246,6 +253,7 @@
     if (aside.indexOf(screen) >= 0 && aside.indexOf(state.screen) < 0) state.last = state.screen;
     settingsView.close();
     holdingsView.close();
+    thingsView.close();
     state.returnTo = '';
     if (screen === 'add') byId('toast').hidden = true; // it would cover the number pad
     historyView.close();
@@ -303,7 +311,7 @@
     if (state.returnTo) go(state.returnTo);
     else if (state.screen === 'history' && historyView.editing()) { historyView.close(); render(); }
     else if (state.screen === 'money') moneyView.back();
-    else if (state.screen === 'wealth') holdingsView.back();
+    else if (state.screen === 'wealth' && wealthForm()) wealthForm().back();
     else if (state.screen === 'settings' && settingsView.editing()) settingsView.back();
     else go(state.last);
   });

@@ -156,12 +156,7 @@ function buildWealth(ui) {
     if (!held.some(function (h) { return !currency(h); })) investments.appendChild(el('p', 'note muted', 'No gold or stocks yet.'));
 
     var result = [savings, investments];
-    var assets = open(d.assets);
-    if (assets.length) {
-      var box = card('Assets');
-      assets.forEach(function (a) { box.appendChild(line(a.name, '', ui.money(a.value_pt), '')); });
-      result.push(box);
-    }
+    result = result.concat(ui.things.cards());
     [['owed_to_me', 'People who owe you'], ['i_owe', 'People you owe']].forEach(function (side) {
       var mine = open(d.loans).filter(function (l) { return l.direction === side[0] && l.remaining_pt > 0; });
       if (!mine.length) return;

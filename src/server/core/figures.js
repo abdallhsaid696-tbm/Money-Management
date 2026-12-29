@@ -115,6 +115,18 @@ function holdingValue_(holding, held, price) {
   return rate > 0 ? Math.round(qty * rate / 1000000) : null;
 }
 
+/* What each goal has so far: a savings balance or a holding's value. null when it cannot be told. */
+function goals_(goals, accounts, ledger, values) {
+  return open_(goals).map(function (g) {
+    var current = null;
+    if (g.link_type === 'account') {
+      var account = accounts.filter(function (a) { return a.id === g.link_id && a.closed !== true; })[0];
+      if (account) current = ledger.accounts[account.id];
+    } else if (g.link_id in values) current = values[g.link_id];
+    return { id: g.id, current_pt: current };
+  });
+}
+
 /* Rounded down to whole pounds; nothing when there is nothing to spend. */
 function safePerDay_(available, days) {
   return available > 0 ? Math.floor(available / days / 100) * 100 : 0;
@@ -196,6 +208,7 @@ function moneyFigures_(data, today) {
     investments_pt: investments,
     investments_cost_pt: investmentsCost,
     holding_values: values,
+    goals: goals_(data.Goals, accounts, ledger, values),
     assets_pt: assets,
     owed_to_me_pt: owedToMe,
     cards_pt: onCards,

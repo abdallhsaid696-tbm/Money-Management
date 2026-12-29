@@ -339,3 +339,17 @@ test('deleting a statement also removes the installment months it recorded, and 
     [0, 1, 200, 6000, 0]);
   assert.strictEqual(d.installments.find((i) => i.id === item.id).left, 6);
 });
+
+test('assets count in net worth; a goal follows a savings account or a holding, never another account', () => {
+  const { app, bank, data } = ready();
+  const saved = add(app, 'Accounts', account('savings', { opening_pt: 30000 })).data;
+  const car = add(app, 'Assets', { name: 'Car', value_pt: 500000 }).data;
+  assert.strictEqual(data().figures.net_worth_pt, 630000);
+  assert.strictEqual(add(app, 'Goals', { name: 'Trip', target_pt: 60000, link_type: 'account', link_id: saved.id }).ok, true);
+  assert.strictEqual(add(app, 'Goals', { name: 'No', target_pt: 1, link_type: 'account', link_id: bank.id }).ok, false);
+  assert.strictEqual(data().goals[0].current_pt, 30000);
+  const gone = app.call('apiRemove', { tab: 'Assets', id: car.id, version: 1, requestId: requestId() }).data;
+  assert.strictEqual(data().figures.net_worth_pt, 130000);
+  app.call('apiRestore', { tab: 'Assets', id: car.id, version: gone.version, requestId: requestId() });
+  assert.strictEqual(data().figures.net_worth_pt, 630000);
+});

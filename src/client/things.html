@@ -1,0 +1,201 @@
+<script>
+'use strict';
+/* Assets and goals on the Wealth screen. */
+function buildThings(ui) {
+  var el = ui.el;
+  var view = null; // { mode: 'asset' | 'goal', record, values, errors, confirming, saving, requestId }
+
+  function data() { return ui.data(); }
+  function open(list) { return list.filter(function (r) { return r.closed !== true; }); }
+  function show(mode, record, values) {
+    view = { mode: mode, record: record, values: values, errors: {}, confirming: false, saving: false,
+      requestId: ui.requestId() };
+    ui.redraw();
+  }
+  function change(key, value) {
+    view.values[key] = value;
+    view.requestId = ui.requestId();
+    view.errors = {};
+  }
+  function fail(key, message) { view.saving = false; view.errors = {}; view.errors[key] = message; ui.redraw(); }
+
+  function send(name, request, done) {
+    view.saving = true;
+    ui.redraw();
+    ui.call(name, request).then(done, function (failure) {
+      if (failure.number === 104) return fail('form', 'This changed meanwhile. Go back and open it again.');
+      var code = failure.fields && failure.fields[0].code;
+      fail('form', code === 'card_number' ? 'Do not type a full card number.'
+        : failure.number ? 'Not saved (error ' + failure.number + ').' : 'No connection. Try again.');
+    });
+  }
+
+  function button(className, label, onClick) {
+    var b = el('button', className, label);
+    b.type = 'button';
+    b.disabled = !!(view && view.saving);
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function errorNode(key) {
+    var box = el('div', 'small error', view.errors[key] || '');
+    box.setAttribute('role', 'alert');
+    box.hidden = !view.errors[key];
+    if (view.errors[key]) box.setAttribute('aria-invalid', 'true');
+    return box;
+  }
+
+  function field(label, key, mode) {
+    var wrap = el('label', 'field');
+    wrap.appendChild(el('span', 'small muted', label));
+    var input = el('input');
+    input.type = 'text';
+    if (mode) input.inputMode = mode;
+    input.autocomplete = 'off';
+    input.value = view.values[key] || '';
+    input.addEventListener('input', function () { change(key, input.value); });
+    wrap.appendChild(input);
+    wrap.appendChild(errorNode(key));
+    return wrap;
+  }
+
+  function card(title, addLabel, onAdd) {
+    var box = el('section', 'card');
+    var head = el('div', 'card-title');
+    head.appendChild(el('h2', '', title));
+    head.appendChild(button('link', addLabel, onAdd));
+    box.appendChild(head);
+    return box;
+  }
+
+  function assetsCard() {
+    var box = card('Assets', '+ Add asset', function () { show('asset', null, {}); });
+    var list = open(data().assets);
+    list.forEach(function (a) {
+      var row = button('row entry', '', function () { show('asset', a, { name: a.name, value: String(a.value_pt / 100) }); });
+      row.appendChild(el('span', 'text strong', a.name));
+      row.appendChild(el('span', 'amount', ui.money(a.value_pt)));
+      box.appendChild(row);
+    });
+    if (!list.length) box.appendChild(el('p', 'note muted', 'A car, a laptop or other things you own.'));
+    return box;
+  }
+
+  function goalsCard() {
+    var box = card('Goals', '+ Add goal', function () { show('goal', null, { link: '' }); });
+    var list = open(data().goals);
+    list.forEach(function (g) {
+      var row = button('row entry goal', '', function () {
+        show('goal', g, { name: g.name, target: String(g.target_pt / 100), link: g.link_type + ':' + g.link_id });
+      });
+      var text = el('span', 'text');
+      text.appendChild(el('span', 'strong block', g.name));
+      var percent = g.current_pt === null ? 0 : Math.round(100 * g.current_pt / g.target_pt);
+      text.appendChild(el('span', 'small muted block', g.current_pt === null
+        ? 'Linked money is closed or has no price'
+        : ui.money(g.current_pt) + ' of ' + ui.money(g.target_pt) + ' (' + percent + '%)'));
+      var bar = el('span', 'bar block');
+      bar.setAttribute('aria-hidden', 'true');
+      var fill = el('span');
+      fill.style.width = Math.max(0, Math.min(100, percent)) + '%';
+      bar.appendChild(fill);
+      text.appendChild(bar);
+      row.appendChild(text);
+      box.appendChild(row);
+    });
+    if (!list.length) box.appendChild(el('p', 'note muted', 'A target for your savings, gold or currency.'));
+    return box;
+  }
+
+  /* What a goal can follow: savings accounts and holdings. */
+  function links() {
+    return open(data().accounts).filter(function (a) { return a.kind === 'savings'; })
+      .map(function (a) { return ['account:' + a.id, a.name]; })
+      .concat(open(data().holdings).map(function (h) { return ['holding:' + h.id, h.name]; }));
+  }
+
+  function linkChips() {
+    var box = el('div');
+    box.appendChild(el('div', 'small muted', 'Saved in'));
+    var row = el('div', 'chips');
+    links().forEach(function (o) {
+      var on = view.values.link === o[0];
+      var chip = button('chip' + (on ? ' on' : ''), (on ? '\u2713 ' : '') + o[1], function () { change('link', o[0]); ui.redraw(); });
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+      row.appendChild(chip);
+    });
+    box.appendChild(row);
+    if (!links().length) box.appendChild(el('p', 'note muted', 'Add a savings account, gold or currency first.'));
+    box.appendChild(errorNode('link'));
+    return box;
+  }
+
+  function save(tab, input) {
+    var request = { tab: tab, input: input, requestId: view.requestId };
+    if (view.record) { request.id = view.record.id; request.version = view.record.version; }
+    send('apiSave', request, function () { view = null; ui.toast('Saved'); ui.reload(); });
+  }
+
+  function removal(nodes, tab, question, label) {
+    if (!view.record) return nodes;
+    if (!view.confirming) {
+      nodes.push(button('danger outline', label, function () { view.confirming = true; ui.redraw(); }));
+      return nodes;
+    }
+    var record = view.record;
+    var buttons = el('div', 'buttons');
+    buttons.appendChild(button('secondary', 'Keep it', function () { view.confirming = false; ui.redraw(); }));
+    buttons.appendChild(button('danger', label, function () {
+      send('apiRemove', { tab: tab, id: record.id, version: record.version, requestId: view.requestId }, function (gone) {
+        view = null;
+        ui.toast('Removed', 'Undo', function () {
+          ui.call('apiRestore', { tab: tab, id: gone.id, version: gone.version, requestId: ui.requestId() })
+            .then(function () { ui.toast('Restored'); ui.reload(); },
+              function (failure) { ui.toast('Not restored (error ' + failure.number + ')'); });
+        });
+        ui.reload();
+      });
+    }));
+    nodes.push(el('p', 'note', question), buttons);
+    return nodes;
+  }
+
+  function assetForm() {
+    var nodes = [field('What is it?', 'name'), field('What it is worth today (EGP)', 'value', 'decimal'), errorNode('form'),
+      button('primary', view.saving ? 'Saving\u2026' : 'Save', function () {
+        var name = (view.values.name || '').trim();
+        var value = parseAmount(view.values.value || '');
+        if (!name) return fail('name', 'Type a name.');
+        if (value === null) return fail('value', 'Type a number. It can be 0.');
+        save('Assets', { name: name, value_pt: value });
+      })];
+    return removal(nodes, 'Assets', 'Remove this asset? Your net worth drops by its value.', 'Remove asset');
+  }
+
+  function goalForm() {
+    var nodes = [field('What are you saving for?', 'name'), field('Target (EGP)', 'target', 'decimal'), linkChips(),
+      errorNode('form'), button('primary', view.saving ? 'Saving\u2026' : 'Save', function () {
+        var name = (view.values.name || '').trim();
+        var target = parseAmount(view.values.target || '');
+        var link = (view.values.link || '').split(':');
+        if (!name) return fail('name', 'Type a name.');
+        if (!target) return fail('target', 'Type an amount above zero.');
+        if (!link[1] || !links().some(function (o) { return o[0] === view.values.link; })) {
+          return fail('link', 'Choose where the money is saved.');
+        }
+        save('Goals', { name: name, target_pt: target, link_type: link[0], link_id: link[1] });
+      })];
+    return removal(nodes, 'Goals', 'Remove this goal? Your money is not touched.', 'Remove goal');
+  }
+
+  return {
+    cards: function () { return [assetsCard(), goalsCard()]; },
+    build: function () { return view.mode === 'asset' ? assetForm() : goalForm(); },
+    title: function () { return (view.record ? 'Edit ' : 'Add ') + view.mode; },
+    editing: function () { return !!view; },
+    back: function () { view = null; ui.redraw(); },
+    close: function () { view = null; }
+  };
+}
+</script>
