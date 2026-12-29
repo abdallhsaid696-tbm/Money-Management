@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0032 · T-042 · Record milestone 2 check and acceptance
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 17:32
+- Commit: latest
+- Created: `docs/M2-CHECK.md`
+- Updated: `tasks/M2-PLAN.md`
+- Deleted: none
+
 ## C-0031 · T-041 · Add account management to the Money screen
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 17:24
-- Commit: latest
+- Commit: `f91e764`
 - Created: `src/client/money.html`
 - Updated: `src/client/add.html`, `src/client/app.html`, `src/client/index.html`, `src/server/api.js`, `tests/api.test.js`
 - Deleted: none

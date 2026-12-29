@@ -25,3 +25,6 @@ Home, bills, installments, cards and loans lists are M3.
 - Steps 1 to 3 done and pushed. The Owner checked step 3 on his iPhone: it loads and saves; no banner covers the page.
 - Step 4 done and pushed. The Owner completed setup with invented numbers and the Money screen showed them.
 - Step 5 done and pushed. The Owner saved an entry and undid it on his iPhone.
+- Steps 6 and 7 done and pushed; the Owner checked both on his iPhone.
+- Step 8 done: `docs/M2-CHECK.md`. Waiting for the Owner to accept the milestone.
+- 29 Dec: the Owner accepted milestone 2, with the gaps listed in `docs/M2-CHECK.md`.
