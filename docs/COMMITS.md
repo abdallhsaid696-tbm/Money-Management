@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0023 · T-033 · Accept milestone 1 and plan milestone 2
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 16:34
+- Commit: latest
+- Created: `tasks/M2-PLAN.md`
+- Updated: `tasks/M1-PLAN.md`
+- Deleted: none
+
 ## C-0022 · T-032 · Add the milestone 1 security check
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 16:31
-- Commit: latest
+- Commit: `781c3e1`
 - Created: `docs/M1-SECURITY-CHECK.md`
 - Updated: `tasks/M1-PLAN.md`
 - Deleted: none

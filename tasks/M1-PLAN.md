@@ -27,3 +27,6 @@ No import of the 2026 spreadsheet (PRD Q3): the app starts fresh with opening ba
 | 5 | Done. Proven by the Owner in Google: `checkTextSafety` returned unchanged 7 of 7, formulas 0, so formula-like text stays text (V5) |
 | 6 | Done. Tested with a pretend Sheet |
 | 7 | Done. Proven by the Owner in Google: `checkBackup` matched and `setupMonthlyBackup` scheduled. Gaps are in `docs/M1-SECURITY-CHECK.md` |
+
+## Accepted
+29 Dec: the Owner accepted M1 with the gaps in `docs/M1-SECURITY-CHECK.md`, and confirmed A1 (2-Step Verification, backup codes), A3 (passcode, Face ID) and A4 (signing a lost phone out).
