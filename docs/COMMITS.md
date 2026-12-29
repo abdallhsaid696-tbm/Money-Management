@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0058 · T-068 · Add hide amounts
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 21:13
+- Commit: latest
+- Created: none
+- Updated: `src/client/amount.html`, `src/client/app.html`, `src/client/holdings.html`, `src/client/home.html`, `src/client/review.html`, `src/client/styles.html`, `src/client/wealth.html`, `tasks/M5-PLAN.md`, `tests/client.test.js`
+- Deleted: none
+
 ## C-0057 · T-067 · Add the To review screen and shop rules
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 21:03
-- Commit: latest
+- Commit: `07372bb`
 - Created: `src/client/review.html`, `src/server/review-api.js`
 - Updated: `docs/SECURITY-REVIEW.md`, `src/client/app.html`, `src/client/home.html`, `src/client/index.html`, `src/client/settings.html`, `src/client/styles.html`, `src/server/api.js`, `src/server/core/reminders.js`, `src/server/reminders-api.js`, `tasks/M5-PLAN.md`, `tests/api.test.js`, `tests/reminders.test.js`
 - Deleted: none

@@ -68,3 +68,16 @@ test('only the Owner is sent the screens', () => {
   run('owner@example.com');
   assert.deepStrictEqual(made, ['<p>Not available (error 101)</p>', 'client/index']);
 });
+
+test('hide amounts: digits are masked, and hidden again after 5 minutes away once used', () => {
+  const s = {};
+  vm.createContext(s);
+  vm.runInContext(read('client/amount.html').replace(/<\/?script>/g, ''), s);
+  const minute = 60000;
+  for (const [saved, away, hidden] of [[null, 60, false], ['hidden', 0, true], ['shown', 4, false], ['shown', 6, true]]) {
+    assert.strictEqual(s.hiddenAfter(saved, away ? 1000 * minute : 0, (1000 + away) * minute), hidden, saved + ' ' + away);
+  }
+  vm.runInContext('amountsHidden = true', s);
+  assert.strictEqual(s.mask('1,000'), '\u2022\u2022\u2022');
+  assert.strictEqual(s.maskDigits('EGP 12.5 و ٣'), 'EGP \u2022\u2022.\u2022 و \u2022');
+});

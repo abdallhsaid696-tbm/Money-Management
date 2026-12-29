@@ -41,3 +41,5 @@ The two known gaps in code-message detection (`todo` tests in `tests/redact.test
 - Step 6 built with `gmail.readonly` (the Owner's choice). The wording of the patterns follows the Owner's HSBC and Banque Misr messages; all values in tests are invented. Only a purchase with a known card and shop is added by itself.
 - For step 7: link a debit card's digits to its account (setting `alias_<digits>`); shop rules; one card payment arrives as two messages and must be recorded once; review rows keep no transaction type, so read it again from the message; the Shortcut needs both bank senders and the Arabic code words; remind the Owner weekly to delete the message emails (D4).
 - Step 7 built: To review screen (Home banner), confirm or ignore, remember shop and card, Settings → Shops, a same-amount warning, and a Friday line in the reminder email to delete the message emails. Waiting for the Owner's check.
+- Step 7 done: the Owner confirmed a message and the next one was added by itself.
+- Step 8 built: eye button in the Safe to spend card; kept on the phone; hidden again after 5 minutes away once used.

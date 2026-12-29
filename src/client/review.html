@@ -83,7 +83,7 @@ function buildReview(ui) {
   }
 
   function message(item) {
-    var box = el('p', 'note message', item.text);
+    var box = el('p', 'note message', maskDigits(item.text));
     box.setAttribute('dir', 'auto');
     return box;
   }
@@ -183,7 +183,7 @@ function buildReview(ui) {
     var nodes = [el('p', 'note', WHY[item.reason] || 'Please check this.'), message(item),
       chips('What happened', 'type', TYPES)];
     if (item.currency && item.currency !== 'EGP') {
-      nodes.push(el('p', 'note small', item.currency + ' ' + item.amount_pt / 100 + ': type what it cost in pounds.'));
+      nodes.push(el('p', 'note small', item.currency + ' ' + mask(item.amount_pt / 100) + ': type what it cost in pounds.'));
     }
     nodes.push(field('Amount (EGP)', 'amount', 'text', 'decimal'), field('Date', 'date', 'date'));
     if (v.type === 'expense' || v.type === 'transfer') nodes.push(chips('From', 'from', choices));

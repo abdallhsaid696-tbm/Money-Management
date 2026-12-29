@@ -77,7 +77,7 @@ function buildHoldings(ui) {
     return box;
   }
 
-  function quantity(e4) { return (e4 / 10000).toLocaleString('en-US', { maximumFractionDigits: 4 }); }
+  function quantity(e4) { return mask((e4 / 10000).toLocaleString('en-US', { maximumFractionDigits: 4 })); }
   function unit(type) { return type === 'usd' ? 'USD' : type === 'eur' ? 'EUR' : 'grams'; }
   function typed(pt) { return pt || pt === 0 ? String(pt / 100) : ''; }
   function value(h) { return data().figures.holding_values[h.id]; }

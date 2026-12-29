@@ -68,7 +68,10 @@ function buildHome(ui) {
   function hero(d) {
     var f = d.figures;
     var box = el('section', 'hero');
-    box.appendChild(el('div', 'hero-muted', 'Safe to spend per day'));
+    var top = el('div', 'hero-top');
+    top.appendChild(el('div', 'hero-muted', 'Safe to spend per day'));
+    top.appendChild(ui.hideButton());
+    box.appendChild(top);
     box.appendChild(el('div', 'figure', egp(f.safe_per_day_pt)));
     box.appendChild(el('div', 'hero-muted', f.short_pt
       ? 'You are ' + egp(f.short_pt) + ' short of what is due before payday.'

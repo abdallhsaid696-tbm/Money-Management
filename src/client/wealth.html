@@ -150,7 +150,7 @@ function buildWealth(ui) {
   function holdingLine(d, h) {
     var value = d.figures.holding_values[h.id];
     var units = h.type === 'usd' ? ' USD' : h.type === 'eur' ? ' EUR' : ' g';
-    var sub = (h.type === 'stocks' ? '' : (h.qty_e4 / 10000).toLocaleString('en-US', { maximumFractionDigits: 4 }) + units +
+    var sub = (h.type === 'stocks' ? '' : mask((h.qty_e4 / 10000).toLocaleString('en-US', { maximumFractionDigits: 4 })) + units +
       ' \u00B7 ') + 'cost ' + ui.money(h.cost_pt);
     function openIt() { ui.holdings.open(h.id); }
     return value === null || value === undefined

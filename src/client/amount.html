@@ -21,4 +21,24 @@ function parseQuantity(text) {
   if (!parts) return null;
   return Number(parts[1]) * 10000 + Number(((parts[2] || '') + '0000').slice(0, 4));
 }
+
+/*
+ * "Hide amounts" (SECURITY B7). It keeps numbers from people nearby and is not
+ * a lock. Once used, amounts are hidden again after 5 minutes away.
+ */
+var HIDE_AFTER_MS = 5 * 60 * 1000;
+var amountsHidden = false;
+
+function mask(text) { return amountsHidden ? '\u2022\u2022\u2022' : text; }
+
+/* Message text keeps its words and loses its digits. */
+function maskDigits(text) {
+  return amountsHidden ? String(text).replace(/[0-9\u0660-\u0669]/g, '\u2022') : text;
+}
+
+/* saved: 'hidden', 'shown', or nothing when the button was never used. */
+function hiddenAfter(saved, leftAt, now) {
+  if (saved === 'hidden') return true;
+  return saved === 'shown' && leftAt > 0 && now - leftAt > HIDE_AFTER_MS;
+}
 </script>
