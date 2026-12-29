@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0062 · T-072 · Add milestone 6 plan
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 21:27
+- Commit: latest
+- Created: `tasks/M6-PLAN.md`
+- Updated: none
+- Deleted: none
+
 ## C-0061 · T-071 · Close two review gaps and record milestone 5 check
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 21:26
-- Commit: latest
+- Commit: `8d4cccc`
 - Created: `docs/M5-CHECK.md`
 - Updated: `src/client/settings.html`, `src/server/core/bank.js`, `tasks/M5-PLAN.md`, `tests/bank.test.js`
 - Deleted: none
