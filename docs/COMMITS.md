@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0012 · T-022 · Remove the M0 test page and record the mail decision
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 15:29
+- Commit: latest
+- Created: none
+- Updated: `docs/M0-RESULTS.md`
+- Deleted: `src/client/m0/probe.html`, `src/server/m0/probe.js`
+
 ## C-0011 · T-021 · Record milestone 0 test results
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 15:20
-- Commit: latest
+- Commit: `c47e23e`
 - Created: `docs/M0-RESULTS.md`
 - Updated: none
 - Deleted: none

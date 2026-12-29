@@ -25,9 +25,14 @@ Date: 29 Dec 2026. Code uploaded with clasp 3.4.1 on the same day. Tested by the
 | Runs and sends the email with no tap | Passed |
 | A message with the word `code` sends nothing | Passed |
 | Works with the phone locked | Passed |
-| The email holds the whole message | Not confirmed yet |
+| The email holds the whole message | Passed |
 
 Not tested: the Arabic words in the filter, and real bank senders. The known gaps in code detection (two `todo` tests) must be closed before M5.
 
 ## Not done
-The Gmail reading test waits for the Owner's choice between his main account and a separate one.
+The Gmail filter works: the Owner confirmed the test emails appear under `MM-bank`.
+
+The Gmail reading test (the server reading that mail) is not done yet.
+
+## Owner's decision on the mail account
+Bank messages go to the Owner's **main** account, with a Gmail filter that labels them `MM-bank`. This departs from SECURITY A2 (a SHOULD): the reading permission covers all mail in that account. Before M5: the code reads only that label, A1 (2-Step Verification) is confirmed, the Gmail reading test's plan (T-017, written for a separate account) is checked again, and the sent copies are deleted as well as the labelled ones (D4).
