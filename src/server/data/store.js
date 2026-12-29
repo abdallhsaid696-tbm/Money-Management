@@ -1,0 +1,221 @@
+/**
+ * The only code that reads and writes records. Every function here ends with "_":
+ * the page reaches it only through a public function wrapped in ownerCall_.
+ *
+ * - One lock around every change (I1).
+ * - The id is made from the request id, so a repeated request adds nothing (I2).
+ * - A change must name the version it read (I1).
+ * - Values are checked by validateRecord_ and only known columns are written (V1, V6).
+ * - Nothing is logged here.
+ */
+function idPrefixes_() {
+  return {
+    Transactions: 'tx', Accounts: 'ac', CardStatements: 'cs', Categories: 'ct', Bills: 'bl',
+    Installments: 'in', People: 'pe', Loans: 'ln', Holdings: 'ho', Assets: 'as', Goals: 'gl',
+    Rules: 'ru', PaydayExceptions: 'px'
+  };
+}
+
+/* Fields that other records depend on, so they never change after creation. */
+function fixedFields_() {
+  return { Accounts: ['kind'], Holdings: ['type'], Loans: ['direction'] };
+}
+
+function withLock_(work) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw appError_(ERRORS_.BUSY);
+  try {
+    var result = work(SpreadsheetApp.getActiveSpreadsheet());
+    SpreadsheetApp.flush(); // written before the next save may start
+    return result;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** The tab, only if its columns are the expected ones. */
+function openTab_(book, tab) {
+  var sheet = book.getSheetByName(tab);
+  if (!sheet || readHeader_(sheet).join('\n') !== tabColumns_()[tab].join('\n')) {
+    throw appError_(ERRORS_.UNEXPECTED);
+  }
+  return sheet;
+}
+
+/** Every record of a tab, each with its row number in "row_". */
+function readRecords_(book, tab) {
+  var sheet = openTab_(book, tab);
+  var columns = tabColumns_()[tab];
+  var count = sheet.getLastRow() - 1;
+  if (count < 1) return [];
+  return sheet.getRange(2, 1, count, columns.length).getValues().map(function (values, i) {
+    var record = { row_: i + 2 };
+    columns.forEach(function (name, c) { record[name] = values[c]; });
+    return record;
+  });
+}
+
+/*
+ * A leading apostrophe makes the Sheet keep text as text, so it never runs as a
+ * formula (V5). The Sheet does not return the apostrophe when the cell is read.
+ */
+function cell_(value) {
+  if (value === undefined || value === null) return '';
+  return typeof value === 'string' && /^[=+\-@'\t\r\n]/.test(value) ? "'" + value : value;
+}
+
+function writeRow_(sheet, columns, row, record) {
+  if (row > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), row - sheet.getMaxRows());
+  columns.forEach(function (name, i) {
+    if (isTextColumn_(name)) sheet.getRange(row, i + 1).setNumberFormat('@');
+  });
+  sheet.getRange(row, 1, 1, columns.length).setValues([columns.map(function (name) { return cell_(record[name]); })]);
+}
+
+function publicRecord_(record) {
+  var copy = {};
+  Object.keys(record).forEach(function (k) { if (k !== 'row_') copy[k] = record[k]; });
+  return copy;
+}
+
+function readLinks_(book) {
+  var sources = {
+    accounts: 'Accounts', categories: 'Categories', bills: 'Bills', installments: 'Installments',
+    loans: 'Loans', holdings: 'Holdings', people: 'People'
+  };
+  var links = {};
+  Object.keys(sources).forEach(function (name) {
+    var map = Object.create(null);
+    readRecords_(book, sources[name]).forEach(function (r) {
+      map[r.id] = Object.assign({}, r, { closed: r.closed === true });
+    });
+    links[name] = map;
+  });
+  return links;
+}
+
+/* An edit may keep pointing at a record that was closed after it was saved. */
+function allowOwnReferences_(links, record) {
+  Object.keys(links).forEach(function (name) {
+    Object.keys(record).forEach(function (field) {
+      var target = links[name][record[field]];
+      if (/_id$/.test(field) && target) target.closed = false;
+    });
+  });
+  return links;
+}
+
+function checkRequest_(tab, requestId) {
+  if (!Object.prototype.hasOwnProperty.call(idPrefixes_(), tab)) throw appError_(ERRORS_.REFUSED, [{ field: 'tab', code: 'not_allowed' }]);
+  if (typeof requestId !== 'string' || !/^[A-Za-z0-9-]{16,40}$/.test(requestId)) {
+    throw appError_(ERRORS_.REFUSED, [{ field: 'request_id', code: 'type' }]);
+  }
+}
+
+function checked_(tab, input, links) {
+  var result = validateRecord_(tab, input, links);
+  if (!result.ok) throw appError_(ERRORS_.REFUSED, result.errors);
+  return result.value;
+}
+
+function createRecord_(tab, input, requestId) {
+  checkRequest_(tab, requestId);
+  return withLock_(function (book) {
+    var id = idPrefixes_()[tab] + '_' + requestId;
+    var records = readRecords_(book, tab);
+    var existing = records.filter(function (r) { return r.id === id; })[0];
+    if (existing) return publicRecord_(existing);
+
+    var columns = tabColumns_()[tab];
+    var now = new Date().toISOString();
+    var record = Object.assign(checked_(tab, input, readLinks_(book)),
+      { id: id, request_id: requestId, version: 1, created: now, updated: now });
+    ['closed', 'system', 'automatic'].forEach(function (name) {
+      if (columns.indexOf(name) >= 0) record[name] = false;
+    });
+    var sheet = openTab_(book, tab);
+    writeRow_(sheet, columns, sheet.getLastRow() + 1, record);
+    return record;
+  });
+}
+
+/*
+ * Finds the record, checks the version and writes what change(record, book) returns.
+ * A repeat of the last request returns the saved record without writing.
+ */
+function changeRecord_(tab, id, version, requestId, change) {
+  checkRequest_(tab, requestId);
+  return withLock_(function (book) {
+    var record = readRecords_(book, tab).filter(function (r) { return r.id === id; })[0];
+    if (!record) throw appError_(ERRORS_.REFUSED, [{ field: 'id', code: 'missing_record' }]);
+    if (record.request_id === requestId) return publicRecord_(record);
+    if (record.version !== version) throw appError_(ERRORS_.OLD_COPY);
+
+    var next = Object.assign(publicRecord_(record), change(record, book),
+      { request_id: requestId, version: record.version + 1, updated: new Date().toISOString() });
+    writeRow_(openTab_(book, tab), tabColumns_()[tab], record.row_, next);
+    return next;
+  });
+}
+
+function refuse_(field, code) {
+  throw appError_(ERRORS_.REFUSED, [{ field: field, code: code }]);
+}
+
+/** input holds every field a person may type, not only the changed ones. */
+function updateRecord_(tab, id, version, input, requestId) {
+  return changeRecord_(tab, id, version, requestId, function (record, book) {
+    if (record.closed === true || record.deleted_at) refuse_('id', 'closed_record');
+    var value = checked_(tab, input, allowOwnReferences_(readLinks_(book), record));
+    (fixedFields_()[tab] || []).forEach(function (name) {
+      if (value[name] !== record[name]) refuse_(name, 'cannot_change');
+    });
+    return value;
+  });
+}
+
+/*
+ * Transactions are marked deleted and can be restored. Records that history
+ * depends on are closed. Whether an account still holds money is checked in M2.
+ */
+function removeRecord_(tab, id, version, requestId) {
+  checkRequest_(tab, requestId);
+  var columns = tabColumns_()[tab];
+  var flag = columns.indexOf('deleted_at') >= 0 ? 'deleted_at' : columns.indexOf('closed') >= 0 ? 'closed' : '';
+  if (flag) {
+    return changeRecord_(tab, id, version, requestId, function (record) {
+      if (record.system === true) refuse_('id', 'system_record');
+      var change = {};
+      change[flag] = flag === 'closed' ? true : new Date().toISOString();
+      return change;
+    });
+  }
+  return withLock_(function (book) {
+    var record = readRecords_(book, tab).filter(function (r) { return r.id === id; })[0];
+    if (!record) return { id: id, removed: true }; // already gone: a repeated request
+    if (record.version !== version) throw appError_(ERRORS_.OLD_COPY);
+    openTab_(book, tab).deleteRow(record.row_);
+    return { id: id, removed: true };
+  });
+}
+
+/** Undo for removeRecord_. */
+function restoreRecord_(tab, id, version, requestId) {
+  return changeRecord_(tab, id, version, requestId, function (record) {
+    if (record.deleted_at) return { deleted_at: '' };
+    if (record.closed === true) return { closed: false };
+    return refuse_('id', 'not_removed');
+  });
+}
+
+function saveSetting_(key, raw) {
+  var result = validateSetting_(key, raw);
+  if (!result.ok) throw appError_(ERRORS_.REFUSED, result.errors);
+  return withLock_(function (book) {
+    var sheet = openTab_(book, 'Settings');
+    var found = readRecords_(book, 'Settings').filter(function (r) { return r.key === key; })[0];
+    writeRow_(sheet, tabColumns_().Settings, found ? found.row_ : sheet.getLastRow() + 1,
+      { key: key, value: String(result.value.value) });
+    return result.value;
+  });
+}

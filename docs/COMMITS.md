@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0018 · T-028 · Add safe reading and writing of records
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 16:06
+- Commit: latest
+- Created: `src/server/data/check.js`, `src/server/data/store.js`, `tests/store.test.js`
+- Updated: `docs/SECURITY-REVIEW.md`
+- Deleted: none
+
 ## C-0017 · T-027 · Add Sheet setup and the permission for its own Sheet only
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 15:43
-- Commit: latest
+- Commit: `36d3480`
 - Created: `src/server/core/schema.js`, `src/server/data/setup.js`, `src/server/web.js`, `tests/schema.test.js`
 - Updated: `docs/SECURITY-REVIEW.md`, `src/appsscript.json`, `tests/manifest.test.js`
 - Deleted: none

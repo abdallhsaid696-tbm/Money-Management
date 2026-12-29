@@ -219,5 +219,6 @@ not tested; `docs/M0-SHORTCUT.md` and the Gmail probe are out of scope.
 |---|---|---|
 | doGet | The web page | ownerCall_ |
 | setupSheet | The Owner, from the editor | ownerCall_ |
+| checkTextSafety | The Owner, from the editor | ownerCall_ |
 
 Permission added with the Owner's yes: `spreadsheets.currentonly` (only the Sheet the script is attached to).
