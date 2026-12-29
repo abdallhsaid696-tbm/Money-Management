@@ -1,7 +1,8 @@
 'use strict';
 
-// Locks src/appsscript.json to the approved M0 permissions (T-012; SECURITY B1, B4,
-// P1). Changing it needs Shield's approval first, then this test.
+// Locks src/appsscript.json to the approved permissions (SECURITY B1, B4, P1).
+// The Owner approved spreadsheets.currentonly on 29 Dec (M1 step 4). Any change
+// needs his yes and a review first, then this test.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -14,6 +15,9 @@ test('manifest is exactly the approved permission set', () => {
     timeZone: 'Africa/Cairo',
     runtimeVersion: 'V8',
     webapp: { executeAs: 'USER_DEPLOYING', access: 'MYSELF' },
-    oauthScopes: ['https://www.googleapis.com/auth/userinfo.email']
+    oauthScopes: [
+      'https://www.googleapis.com/auth/userinfo.email',
+      'https://www.googleapis.com/auth/spreadsheets.currentonly'
+    ]
   });
 });

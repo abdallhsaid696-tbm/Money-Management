@@ -212,3 +212,12 @@ C4: a new, empty throwaway project, so one account is acceptable for this page; 
 Check 4b should name Safari and a forced reload, since the home-screen page can be cached.
 Not checked: nothing is deployed, so the consent screen, the refusals and iOS behaviour are read,
 not tested; `docs/M0-SHORTCUT.md` and the Gmail probe are out of scope.
+
+## M1: public functions (B3), listed by Jarvis on 29 Dec, not reviewed by Shield
+
+| Function | Who calls it | Owner check |
+|---|---|---|
+| doGet | The web page | ownerCall_ |
+| setupSheet | The Owner, from the editor | ownerCall_ |
+
+Permission added with the Owner's yes: `spreadsheets.currentonly` (only the Sheet the script is attached to).

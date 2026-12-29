@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0017 · T-027 · Add Sheet setup and the permission for its own Sheet only
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 15:43
+- Commit: latest
+- Created: `src/server/core/schema.js`, `src/server/data/setup.js`, `src/server/web.js`, `tests/schema.test.js`
+- Updated: `docs/SECURITY-REVIEW.md`, `src/appsscript.json`, `tests/manifest.test.js`
+- Deleted: none
+
 ## C-0016 · T-026 · Add the Owner check for every server call
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 15:41
-- Commit: latest
+- Commit: `1ae9107`
 - Created: `src/server/access.js`, `src/server/core/access.js`, `tests/access.test.js`
 - Updated: none
 - Deleted: none
