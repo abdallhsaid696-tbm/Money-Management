@@ -112,8 +112,11 @@ function loadAll_(book) {
   var cardDue = {};
   figures.card_dues.forEach(function (c) { cardDue[c.id] = c.due_pt; });
   var prices = data.Prices.slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).pop();
+  var everything = Object.assign({}, data, { Settings: settings });
+  var insights = insights_(everything, today);
+  insights.net_worth = netWorthHistory_(everything, insights.cycles, today);
   return {
-    insights: insights_(Object.assign({}, data, { Settings: settings }), today),
+    insights: insights,
     figures: figures,
     prices: prices ? forPage_(prices) : null,
     today: today,

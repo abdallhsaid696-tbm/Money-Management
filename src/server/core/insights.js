@@ -61,3 +61,52 @@ function insights_(data, today) {
     spending_change_pt: before ? now.spending_pt - before.spending_pt : null
   };
 }
+
+/*
+ * The records as they stood at the end of a past day. Each thing counts from the
+ * day it was added to the app, or from its first entry if that is earlier; a
+ * value nobody gave the app is never filled in.
+ */
+function asOf_(data, date) {
+  var transactions = live_(data.Transactions).filter(function (t) { return t.date <= date; });
+  function known(key) {
+    return function (r) {
+      return String(r.created || '').slice(0, 10) <= date ||
+        (key && transactions.some(function (t) { return t[key] === r.id; }));
+    };
+  }
+  return Object.assign({}, data, {
+    Transactions: transactions,
+    Accounts: data.Accounts.filter(function (a) { return a.opening_date <= date; }),
+    Loans: data.Loans.filter(known('loan_id')),
+    Holdings: data.Holdings.filter(known('holding_id')),
+    Assets: (data.Assets || []).filter(known()),
+    Installments: (data.Installments || []).filter(known('installment_id')),
+    Prices: (data.Prices || []).filter(function (p) { return p.date <= date; })
+  });
+}
+
+/*
+ * Net worth at the end of each cycle shown, oldest first; the last one is today's
+ * and equals Home. net_worth_pt is null when it cannot be told.
+ */
+function netWorthHistory_(data, cycles, today) {
+  var start = data.Accounts.reduce(function (min, a) {
+    return !min || a.opening_date < min ? a.opening_date : min;
+  }, '');
+  return cycles.map(function (c, index) {
+    var now = index === cycles.length - 1;
+    var date = now ? today : c.end;
+    var value = null;
+    if (start && date >= start) {
+      var then = now ? data : asOf_(data, date);
+      var figures = moneyFigures_(then, date);
+      // A stock value typed after that day says nothing about that day.
+      var typedLater = !now && open_(then.Holdings).some(function (h) {
+        return h.type === 'stocks' && typeof h.manual_value_pt === 'number' && String(h.updated).slice(0, 10) > date;
+      });
+      if (!figures.unpriced_holding_ids.length && !typedLater) value = figures.net_worth_pt;
+    }
+    return { cycle: c.cycle, date: date, net_worth_pt: value };
+  });
+}

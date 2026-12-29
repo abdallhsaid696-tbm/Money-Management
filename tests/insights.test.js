@@ -32,3 +32,25 @@ test('shows at most six cycles, and nothing to compare before the first entry', 
   assert.deepStrictEqual([fresh.cycles.length, fresh.before, fresh.spending_change_pt], [1, null, null]);
   assert.strictEqual(run([]).cycles.length, 1);
 });
+
+test('net worth over time: each thing from the day it was added, unknown rather than guessed', () => {
+  const data = () => ({
+    Accounts: [{ id: 'a', kind: 'debit', opening_pt: 100000, opening_date: '2026-11-01' }],
+    Loans: [], Holdings: [], Assets: [{ id: 'car', value_pt: 5000, created: '2026-12-25T10:00:00Z' }],
+    Transactions: [spend('2026-12-01', 1000), spend('2026-12-26', 2000)].map((t, i) =>
+      Object.assign(t, { id: 't' + i, from_account_id: 'a', created: t.date })),
+    Settings: { salary_day: '25' }
+  });
+  const history = (d) => Array.from(core.netWorthHistory_(d, core.insights_(d, '2026-12-27').cycles, '2026-12-27'),
+    (p) => [p.cycle, p.net_worth_pt]);
+  assert.deepStrictEqual(history(data()), [['2026-12', 99000], ['2027-01', 102000]]);
+
+  const gold = data(); // held, but no price was typed before the earlier cycle ended
+  gold.Holdings.push({ id: 'g', type: 'gold21', opening_qty_e4: 10000, created: '2026-11-02' });
+  gold.Prices = [{ date: '2026-12-25', g21_pt: 300 }];
+  assert.deepStrictEqual(history(gold), [['2026-12', null], ['2027-01', 102300]]);
+
+  const late = data(); // nothing was in the app before 24 December
+  late.Accounts[0].opening_date = '2026-12-24';
+  assert.strictEqual(history(late)[0][1], null);
+});

@@ -29,3 +29,5 @@ The main chat does the work; the Owner reviews each step before it is pushed. Sc
 - Step 4 built: assets and goals on Wealth.
 - Step 4 pushed; the Owner checked it on his iPhone.
 - Step 5 built: Insights Overview and Spending, up to six cycles. Caps shown are today's, also for earlier cycles.
+- Step 5 pushed; the Owner checked it on his iPhone.
+- Step 6 built: Insights Wealth. Past net worth counts each thing from the day it was added; a point with a missing price or value shows as not known.

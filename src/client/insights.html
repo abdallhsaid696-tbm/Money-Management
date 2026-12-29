@@ -1,6 +1,6 @@
 <script>
 'use strict';
-/* Insights: Overview and Spending. Each view opens with one plain sentence (PRD 6.7). */
+/* Insights: Overview, Spending and Wealth. Each view opens with one plain sentence (PRD 6.7). */
 function buildInsights(ui) {
   var el = ui.el;
   var tab = 'overview';
@@ -40,7 +40,7 @@ function buildInsights(ui) {
 
   function tabs() {
     var row = el('div', 'chips');
-    [['overview', 'Overview'], ['spending', 'Spending']].forEach(function (t) {
+    [['overview', 'Overview'], ['spending', 'Spending'], ['wealth', 'Wealth']].forEach(function (t) {
       var on = tab === t[0];
       var chip = button('chip' + (on ? ' on' : ''), (on ? '\u2713 ' : '') + t[1], function () { tab = t[0]; ui.redraw(); });
       chip.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -154,6 +154,71 @@ function buildInsights(ui) {
     return [navigator(c), sentence(words), byCategory(c), trend()];
   }
 
+  function signed(piastres) { return (piastres < 0 ? '\u2212' : '') + egp(Math.abs(piastres)); }
+
+  function history(points) {
+    var highest = points.reduce(function (max, p) { return Math.max(max, Math.abs(p.net_worth_pt || 0)); }, 1);
+    var box = card('Net worth at the end of each cycle');
+    points.forEach(function (p, index) {
+      var known = p.net_worth_pt !== null;
+      var row = el('div', 'budget');
+      var top = el('div', 'hero-line');
+      top.appendChild(el('span', '', month(p.cycle) + (index === points.length - 1 ? ', today' : '')));
+      top.appendChild(el('span', known ? 'strong' : 'muted', known ? signed(p.net_worth_pt) : 'Not known'));
+      row.appendChild(top);
+      if (known) {
+        var bar = el('div', 'bar' + (p.net_worth_pt < 0 ? ' over' : ''));
+        bar.setAttribute('aria-hidden', 'true');
+        var fill = el('span');
+        fill.style.width = 100 * Math.abs(p.net_worth_pt) / highest + '%';
+        bar.appendChild(fill);
+        row.appendChild(bar);
+      }
+      box.appendChild(row);
+    });
+    if (points.some(function (p) { return p.net_worth_pt === null; })) {
+      box.appendChild(el('p', 'note small muted', 'Not known: before you started, or no price was typed by then.'));
+    }
+    return box;
+  }
+
+  function rows(title, lines) {
+    var box = card(title);
+    lines.forEach(function (line) {
+      var row = el('div', 'row');
+      row.appendChild(el('span', 'text strong', line[0]));
+      row.appendChild(el('span', 'amount', line[1]));
+      box.appendChild(row);
+    });
+    return box;
+  }
+
+  function wealth() {
+    var d = ui.data(), f = d.figures, points = d.insights.net_worth;
+    var now = f.net_worth_pt;
+    var before = points.length > 1 ? points[points.length - 2].net_worth_pt : null;
+    var words = 'Your net worth is ' + signed(now) + (before === null
+      ? '. There is no earlier figure to compare yet.'
+      : now === before ? ', the same as at the end of last cycle.'
+      : ', ' + egp(Math.abs(now - before)) + (now > before ? ' higher' : ' lower') + ' than at the end of last cycle.');
+    var made = rows('What it is made of', [['Cash and bank', egp(f.cash_debit_pt + f.savings_pt)],
+      ['Investments', egp(f.investments_pt)], ['Assets', egp(f.assets_pt)], ['Owed to you', egp(f.owed_to_me_pt)],
+      ['\u2212 What you owe', egp(f.total_owed_pt)], ['= Net worth', signed(now)]]);
+    var gains = d.holdings.filter(function (h) {
+      var value = f.holding_values[h.id];
+      return h.closed !== true && value !== null && value !== undefined && (value || h.cost_pt);
+    }).map(function (h) {
+      var gain = f.holding_values[h.id] - h.cost_pt;
+      return [h.name, !gain ? 'No change' : (gain > 0 ? '\u25B2 Gain ' : '\u25BC Loss ') + ui.money(Math.abs(gain))];
+    });
+    var result = [sentence(words), history(points), made];
+    if (gains.length) result.push(rows('Gains and losses', gains));
+    if (f.unpriced_holding_ids.length) {
+      result.push(el('p', 'note small muted', 'Some holdings have no price and are left out.'));
+    }
+    return result;
+  }
+
   function entries() {
     var c = shown();
     var box = card(month(c.cycle) + ': ' + egp(c.by_category[category] || 0));
@@ -174,7 +239,7 @@ function buildInsights(ui) {
   }
 
   return {
-    build: function () { return category ? entries() : [tabs()].concat(tab === 'overview' ? overview() : spending()); },
+    build: function () { return category ? entries() : [tabs()].concat({ overview: overview, spending: spending, wealth: wealth }[tab]()); },
     title: function () { return category ? nameOf(category) : 'Insights'; },
     editing: function () { return !!category; },
     back: function () { category = ''; ui.redraw(); },
