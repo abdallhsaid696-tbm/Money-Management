@@ -94,12 +94,18 @@ function forPage_(record) {
   return copy;
 }
 
-function loadAll_(book) {
+/* Every tab the figures are worked out from. */
+function readData_(book) {
   var data = {};
   // A tab added by an update is empty until setupSheet has been run once.
   ['Accounts', 'CardStatements', 'Categories', 'PaydayExceptions', 'Bills', 'Installments', 'BillSkips', 'People', 'Loans', 'Holdings', 'Assets', 'Goals', 'Prices', 'Transactions'].forEach(function (tab) {
     data[tab] = tab === 'BillSkips' && !book.getSheetByName(tab) ? [] : readRecords_(book, tab);
   });
+  return data;
+}
+
+function loadAll_(book) {
+  var data = readData_(book);
   var ledger = ledger_(data);
   var settings = {};
   readRecords_(book, 'Settings').forEach(function (s) { settings[s.key] = s.value; });

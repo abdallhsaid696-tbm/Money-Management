@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0055 · T-065 · Add the daily reminder email
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 19:57
+- Commit: latest
+- Created: `src/server/core/reminders.js`, `src/server/reminders-api.js`, `tests/reminders.test.js`
+- Updated: `docs/SECURITY-REVIEW.md`, `src/appsscript.json`, `src/server/api.js`, `tasks/M5-PLAN.md`, `tests/backup.test.js`, `tests/manifest.test.js`
+- Deleted: none
+
 ## C-0054 · T-064 · Add the daily gold price from Gramaty
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 19:21
-- Commit: latest
+- Commit: `df67e0a`
 - Created: none
 - Updated: `docs/PRD.md`, `docs/SECURITY-REVIEW.md`, `src/appsscript.json`, `src/client/app.html`, `src/client/settings.html`, `src/client/wealth.html`, `src/server/core/rates.js`, `src/server/prices-api.js`, `src/server/rates-api.js`, `tasks/M5-PLAN.md`, `tests/backup.test.js`, `tests/client.test.js`, `tests/manifest.test.js`
 - Deleted: none

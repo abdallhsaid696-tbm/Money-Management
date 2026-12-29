@@ -42,7 +42,8 @@ function load(user = 'owner@example.com') {
   vm.createContext(s);
   const sources = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/backup.js', 'access.js',
     'data/setup.js', 'data/store.js', 'data/log.js', 'data/backup.js', 'data/sharing.js', 'api.js', 'erase-api.js',
-    'core/rates.js', 'prices-api.js', 'rates-api.js'];
+    'core/rates.js', 'prices-api.js', 'rates-api.js',
+    'core/cycle.js', 'core/figures.js', 'core/insights.js', 'core/reminders.js', 'reminders-api.js'];
   vm.runInContext(sources.map(read).join('\n'), s);
   s.setupSheet();
   const run = (fn) => JSON.parse(JSON.stringify(fn(s) ?? null));
@@ -229,4 +230,22 @@ test('daily prices: bad or jumping values are refused, gold and typed rows are k
   assert.strictEqual(prices()[1][4], 'typed'); // the timer leaves what was typed today
   app.state.user = 'someone@example.com';
   assert.strictEqual(app.run((s) => s.dailyPrices({ triggerUid: 'other' })).ok, false);
+});
+
+test('the reminder goes only to the Owner, from the timer or the Owner', () => {
+  const app = load();
+  const sent = [];
+  app.s.MailApp = { sendEmail: (m) => sent.push(m) };
+  app.s.Utilities.formatDate = () => '2026-12-27';
+  assert.deepStrictEqual(app.run((s) => s.dailyReminder()).data, { sent: false, items: 0 });
+  app.s.writeRow_(app.book.tabs.get('Loans'), app.s.tabColumns_().Loans, 2,
+    { id: 'l', person_id: 'p', direction: 'i_owe', opening_pt: 4000, due_date: '2026-12-28' });
+  app.s.setupReminders();
+  app.state.user = '';
+  app.s.dailyReminder({ triggerUid: 'trigger-dailyReminder' });
+  assert.strictEqual(sent.length, 1);
+  assert.strictEqual(sent[0].to, 'owner@example.com');
+  app.state.user = 'someone@example.com';
+  assert.strictEqual(app.run((s) => s.dailyReminder({ triggerUid: 'other' })).ok, false);
+  assert.strictEqual(sent.length, 1);
 });

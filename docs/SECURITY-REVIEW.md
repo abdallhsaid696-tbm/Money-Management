@@ -218,7 +218,8 @@ not tested; `docs/M0-SHORTCUT.md` and the Gmail probe are out of scope.
 | Function | Who calls it | Owner check |
 |---|---|---|
 | doGet | The web page | ownerCall_ |
-| apiLoad, apiSave, apiRemove, apiRestore, apiSaveSetting, apiCorrectBalance, apiSetup, apiAddEntry, apiPayBill, apiPayInstallment, apiAddLoan, apiSavePrices, apiDeleteAll, apiCheckSharing, apiFetchPrices | The web page | ownerCall_ |
+| apiLoad, apiSave, apiRemove, apiRestore, apiSaveSetting, apiCorrectBalance, apiSetup, apiAddEntry, apiPayBill, apiPayInstallment, apiAddLoan, apiSavePrices, apiDeleteAll, apiCheckSharing, apiFetchPrices |
+| setupReminders, dailyReminder (and the other timer set-ups) | The editor or a timer | ownerCall_ or the trigger id | The web page | ownerCall_ |
 | setupSheet | The Owner, from the editor | ownerCall_ |
 | checkTextSafety | The Owner, from the editor | ownerCall_ |
 | setupMonthlyBackup, checkBackup, restoreLatestBackup | The Owner, from the editor | ownerCall_ |
@@ -231,3 +232,5 @@ Also added with the Owner's yes on 29 Dec: `drive.file` (only files this app cre
 Added with the Owner's yes in M5 step 2: `drive.metadata.readonly` (names and sharing settings of Drive files, not their contents), for the sharing check. The code asks only about the Sheet and its own backups.
 
 Added with the Owner's yes in M5 step 4: `script.external_request`, limited by `urlFetchWhitelist` to `https://api.gramaty.app/v1/`, for the daily gold price. The request holds nothing about the Owner. The reply is checked as untrusted (P5). Data licence CC BY 4.0: the app credits Gramaty.
+
+Added with the Owner's yes in M5 step 5: `script.send_mail` (send, not read), for the reminder email to the Owner's own address. The email holds no amounts, balances or people's names.
