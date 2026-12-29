@@ -1,0 +1,23 @@
+# M5 plan: prices, bank messages, review, reminders
+
+Target (PRD 11): unknown messages always reach review; no duplicates.
+Done in the main chat, one step at a time. Invented data only. Status: approved by the Owner on 29 December.
+
+| Step | What | Done when | New permission |
+|---|---|---|---|
+| 1 | **Delete all my data** (K5): typed confirmation, clears every tab and the app's backups. Then a **full restore** (K2) | Tests; on the test Sheet the Owner makes a backup, empties it and gets the same totals back | None |
+| 2 | **Sharing check** (B5): monthly, warns if the Sheet or backups become shared | First find the smallest way that works. If it needs a permission, ask; if refused, a monthly reminder to look by hand | Maybe |
+| 3 | **Currency prices** daily with `GOOGLEFINANCE`; refuse a move over 15% (P5); warn when old | Tests for bad and jumping prices; the Owner sees today's USD and EUR | None expected |
+| 4 | **Gold price** daily; 21K and 18K from 24K | A free source whose terms allow it is found and shown to the Owner first | Call outside sites, limited to named addresses (P3) |
+| 5 | **Reminder email** for what is due today or tomorrow, without balances | Tests; the Owner receives one | Send email as the Owner |
+| 6 | **Read bank messages** from the `MM-bank` label only: code messages dropped, fingerprint against duplicates, everything checked | Tests for fake sender, code, duplicate, hostile and unknown text | Read mail |
+| 7 | **To review** screen and shop rules; delete message text within 7 days (D4) | Unknown, refund and over-limit messages reach review; confirm, edit and ignore work on the phone | Change mail, to delete the copies |
+| 8 | Final check: `docs/M5-CHECK.md` | Target met and gaps listed | None |
+
+## Before step 6, from the Owner
+1. Confirm 2-Step Verification is on with backup codes kept offline (A1), the phone has Face ID (A3), and how to sign a lost phone out (A4).
+2. Sample messages from the bank **with every number, name and card digit changed** (Q5).
+3. Decide again about the mail account. Bank messages now go to the main account, so reading and deleting them needs permission over **all** mail there. A separate free account (SECURITY A2) limits that to bank messages only.
+
+## Also to close in step 6
+The two known gaps in code-message detection (`todo` tests in `tests/redact.test.js`).

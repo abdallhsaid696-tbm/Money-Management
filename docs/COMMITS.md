@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
-## C-0048 · T-058 · Record milestone 4 check and acceptance
+## C-0049 · T-059 · Add milestone 5 plan
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 18:50
 - Commit: latest
+- Created: `tasks/M5-PLAN.md`
+- Updated: none
+- Deleted: none
+
+## C-0048 · T-058 · Record milestone 4 check and acceptance
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 18:50
+- Commit: `cda2605`
 - Created: `docs/M4-CHECK.md`
 - Updated: `tasks/M4-PLAN.md`
 - Deleted: none
