@@ -60,6 +60,21 @@
   .secondary { min-height:52px; border:1px solid var(--edge); border-radius:14px; background:var(--card); font-weight:600; }
   button:disabled { opacity:.6; }
   main > * { flex-shrink:0; }
+  main.adding { gap:8px; padding-bottom:calc(max(env(safe-area-inset-bottom,0px),10px) + 6px); overflow:hidden; }
+  .types { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+  .type { min-height:44px; border:1.5px solid var(--edge); border-radius:12px; background:var(--card); padding:0 2px; font-size:14px; }
+  .type.on, .chip.on { background:var(--tint); color:var(--info); border-color:var(--info); font-weight:700; }
+  .add-middle { flex:1 1 0; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+  .add-middle > * { flex-shrink:0; }
+  .amount-big { text-align:center; }
+  .figure { font-size:40px; font-weight:700; line-height:1.1; }
+  .currency { font-size:16px; margin-right:8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { min-height:44px; min-width:44px; padding:0 14px; border:1.5px solid var(--edge); border-radius:999px; background:var(--card); }
+  .link { min-height:44px; border:0; background:transparent; color:var(--info); }
+  .pad { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+  .key { min-height:46px; border:0; border-radius:12px; background:var(--card); font-size:20px; }
+  .toast-action { min-height:44px; min-width:64px; border:0; background:transparent; color:inherit; font-weight:700; text-decoration:underline; }
   .skeleton { flex:none; border-radius:18px; background:var(--card); height:76px; animation:pulse 1.2s ease-in-out infinite alternate; }
   @keyframes pulse { from { opacity:.5; } to { opacity:1; } }
   @media (prefers-reduced-motion:reduce) { .skeleton { animation:none; } }
@@ -71,7 +86,7 @@
   nav button[aria-current="page"] { color:var(--fg); font-weight:700; }
   nav button[aria-current="page"]:not(.add) .pill { background:var(--tint); color:var(--info); }
 
-  #toast { position:fixed; left:16px; right:16px; bottom:96px; max-width:488px; margin:0 auto; padding:12px 16px; border-radius:14px; background:var(--fg); color:var(--bg); }
+  #toast { display:flex; align-items:center; justify-content:space-between; gap:12px; position:fixed; left:16px; right:16px; bottom:96px; max-width:488px; margin:0 auto; padding:12px 16px; border-radius:14px; background:var(--fg); color:var(--bg); }
 
   /* The iPhone's status bar fades into the top of the page, and the page cannot read its height here. */
   @media (max-width:999px) { .top { padding-top:calc(env(safe-area-inset-top,0px) + 30px); } }

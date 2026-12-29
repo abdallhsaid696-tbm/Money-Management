@@ -21,7 +21,7 @@ function load() {
   };
   vm.createContext(s);
   const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'access.js',
-    'data/setup.js', 'data/store.js', 'data/log.js', 'api.js', 'setup-api.js'];
+    'data/setup.js', 'data/store.js', 'data/log.js', 'api.js', 'setup-api.js', 'entry-api.js'];
   vm.runInContext(files.map(read).join('\n'), s);
   s.setupSheet();
   // As google.script.run does, only plain data goes in and out.
@@ -124,4 +124,54 @@ test('setup writes nothing when any value is wrong', () => {
   assert.deepStrictEqual(reply.fields.map((f) => f.field), ['card.opening_pt', 'card.statement_date', 'salary_day']);
   assert.strictEqual(app.call('apiLoad').data.categories.length, 0);
   assert.strictEqual(app.call('apiSetup', { requestId: 'setup-000000000003', salary_day: 25 }).error, 102);
+});
+
+const ready = () => {
+  const app = load();
+  app.call('apiSetup', { requestId: 'setup-000000000001', debit: { name: 'Bank', opening_pt: 100000 }, salary_day: 25 });
+  const bank = app.call('apiLoad').data.accounts[0];
+  const entry = (extra, more, id = requestId()) => app.call('apiAddEntry',
+    Object.assign({ requestId: id, input: Object.assign({ date: '2026-12-29', amount_pt: 1000 }, extra) }, more));
+  return { app, bank, entry, data: () => app.call('apiLoad').data };
+};
+
+test('lending makes the person and the loan once, and reuses the person', () => {
+  const { bank, entry, data } = ready();
+  const lend = { type: 'lend', from_account_id: bank.id };
+  assert.strictEqual(entry(lend, { person_name: 'Friend', due_date: '2027-01-10' }).ok, true);
+  entry(lend, { person_name: ' friend ' });
+  const d = data();
+  assert.deepStrictEqual([d.people.length, d.loans.length, d.transactions.length], [1, 2, 2]);
+  assert.deepStrictEqual(d.loans.map((l) => l.remaining_pt), [1000, 1000]);
+  assert.strictEqual(d.accounts[0].balance_pt, 98000);
+});
+
+test('investing makes one holding for each thing and counts it', () => {
+  const { bank, entry, data } = ready();
+  const buy = { type: 'buy', from_account_id: bank.id, qty_e4: 20000 };
+  entry(buy, { holding_type: 'gold21' });
+  entry(buy, { holding_type: 'gold21' });
+  const d = data();
+  assert.deepStrictEqual(d.holdings.map((h) => [h.name, h.qty_e4, h.cost_pt]), [['21K gold', 40000, 2000]]);
+});
+
+test('a refused entry leaves no person, loan or holding behind', () => {
+  const { bank, entry, data } = ready();
+  const big = { from_account_id: bank.id, amount_pt: 100001 };
+  assert.strictEqual(entry({ type: 'lend', ...big }, { person_name: 'Friend' }).fields[0].code, 'not_enough');
+  assert.strictEqual(entry({ type: 'buy', qty_e4: 1, ...big }, { holding_type: 'usd' }).ok, false);
+  assert.strictEqual(entry({ type: 'lend', from_account_id: bank.id }, { person_name: '  ' }).ok, false);
+  assert.strictEqual(entry({ type: 'buy', from_account_id: bank.id, qty_e4: 1 }, { holding_type: 'silver' }).ok, false);
+  const d = data();
+  assert.deepStrictEqual([d.people.length, d.loans.length, d.holdings.length, d.transactions.length], [0, 0, 0, 0]);
+});
+
+test('a retry adds nothing, and a changed retry is not silently dropped', () => {
+  const { bank, entry, data } = ready();
+  const input = { type: 'lend', from_account_id: bank.id };
+  entry(input, { person_name: 'Friend' }, 'entry-0000000000001');
+  assert.strictEqual(entry(input, { person_name: 'Friend' }, 'entry-0000000000001').ok, true);
+  const changed = entry({ ...input, amount_pt: 2000 }, { person_name: 'Friend' }, 'entry-0000000000001');
+  assert.strictEqual(changed.fields[0].code, 'already_saved');
+  assert.strictEqual(data().transactions.length, 1);
 });

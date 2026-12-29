@@ -11,4 +11,14 @@ function parseAmount(text) {
   if (!parts) return null;
   return Number(parts[1]) * 100 + Number(((parts[2] || '') + '00').slice(0, 2));
 }
+
+/* A quantity (grams or units) as whole ten-thousandths, or null. */
+function parseQuantity(text) {
+  var western = String(text).replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (c) {
+    return String(c.charCodeAt(0) & 15);
+  }).replace(/\u066B/g, '.').replace(/[,\u066C\s]/g, '');
+  var parts = /^(\d{1,6})(?:\.(\d{1,4}))?$/.exec(western);
+  if (!parts) return null;
+  return Number(parts[1]) * 10000 + Number(((parts[2] || '') + '0000').slice(0, 4));
+}
 </script>

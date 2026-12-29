@@ -7,6 +7,7 @@
 <body>
   <div class="app">
     <header class="top">
+      <button type="button" class="icon-button" id="back" aria-label="Back" hidden></button>
       <div class="heading">
         <h1 id="title">Money Manager</h1>
         <div id="subtitle" class="muted small"></div>
@@ -20,6 +21,7 @@
   <div id="toast" role="status" hidden></div>
   <?!= include_('client/amount') ?>
   <?!= include_('client/setup') ?>
+  <?!= include_('client/add') ?>
   <?!= include_('client/app') ?>
 </body>
 </html>

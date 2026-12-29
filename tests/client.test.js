@@ -29,6 +29,22 @@ test('typed amounts become whole piastres', () => {
   for (const typed of ['', '-1', '1e9', 'NaN', '1.234', '.5', '12a']) assert.strictEqual(s.parseAmount(typed), null, typed);
 });
 
+test('typed quantities become whole ten-thousandths', () => {
+  const s = {};
+  vm.createContext(s);
+  vm.runInContext(read('client/amount.html').replace(/<\/?script>/g, ''), s);
+  assert.strictEqual(s.parseQuantity('1.5'), 15000);
+  assert.strictEqual(s.parseQuantity('0.0001'), 1);
+  for (const typed of ['', '-1', '1.23456', 'x']) assert.strictEqual(s.parseQuantity(typed), null, typed);
+});
+
+test('every script file parses', () => {
+  for (const file of client) {
+    const source = read('client/' + file);
+    if (source.startsWith('<script>')) new vm.Script(source.replace(/<\/?script>/g, ''));
+  }
+});
+
 test('only the Owner is sent the screens', () => {
   const made = [];
   const output = () => ({ setTitle() { return this; }, addMetaTag() { return this; } });

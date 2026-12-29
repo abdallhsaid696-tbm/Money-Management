@@ -1,0 +1,229 @@
+<script>
+'use strict';
+/* The Add screen: type, amount on a number pad, then a few taps. */
+function buildAdd(ui) {
+  var el = ui.el;
+  var TYPES = [['expense', 'Expense', 'Save expense'], ['income', 'Income', 'Save income'],
+    ['refund', 'Refund', 'Save refund'], ['transfer', 'Transfer', 'Move money'], ['buy', 'Invest', 'Buy'],
+    ['lend', 'Lend', 'Save loan'], ['borrow', 'Borrow', 'Save loan']];
+  var HOLDINGS = [['gold24', '24K gold'], ['gold21', '21K gold'], ['gold18', '18K gold'], ['usd', 'US dollars'],
+    ['eur', 'Euros'], ['stocks', 'Stocks']];
+  var MONEY = ['cash', 'debit', 'savings'];
+  var MESSAGES = {
+    not_enough: 'Not enough money in this account. Lower the amount or choose another account.',
+    over_limit: 'This passes the card limit. Lower the amount or choose another account.',
+    more_than_owed: 'This is more than is owed. Lower the amount.',
+    same_account: 'Choose two different accounts.',
+    already_saved: 'An earlier try was already saved. Check History before adding again.',
+    card_number: 'Do not type a full card number.'
+  };
+  var values = blank('expense');
+  var error = '';
+  var saving = false;
+  var requestId = ui.requestId();
+
+  function blank(type) {
+    return { type: type, amount: '', category: '', from: '', to: '', holding: 'gold21', quantity: '',
+      person: '', due: '', date: '', note: '', more: false, salary: false };
+  }
+
+  function set(key, value) { values[key] = value; error = ''; ui.redraw(); }
+
+  function accounts(kinds) {
+    return ui.data().accounts.filter(function (a) { return a.closed !== true && kinds.indexOf(a.kind) >= 0; });
+  }
+
+  /* The chosen account, or the debit one, or the first that fits. */
+  function chosen(key, kinds) {
+    var list = accounts(kinds);
+    var found = list.filter(function (a) { return a.id === values[key]; })[0] ||
+      list.filter(function (a) { return a.kind === 'debit'; })[0] || list[0];
+    return found ? found.id : '';
+  }
+
+  function sides() {
+    var t = values.type;
+    var from = null, to = null;
+    if (t === 'expense') from = ['cash', 'debit', 'credit'];
+    if (t === 'transfer') { from = MONEY; to = MONEY.concat('credit'); }
+    if (t === 'buy' || t === 'lend') from = MONEY;
+    if (t === 'income' || t === 'borrow') to = MONEY;
+    if (t === 'refund') to = MONEY.concat('credit');
+    return { from: from, to: to };
+  }
+
+  function chip(label, on, onClick) {
+    var button = el('button', 'chip' + (on ? ' on' : ''), (on ? '✓ ' : '') + label);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  function group(label, chips) {
+    var box = el('div');
+    box.appendChild(el('div', 'small muted', label));
+    var row = el('div', 'chips');
+    chips.forEach(function (c) { row.appendChild(c); });
+    box.appendChild(row);
+    return box;
+  }
+
+  function accountGroup(label, key, kinds) {
+    var id = chosen(key, kinds);
+    return group(label, accounts(kinds).map(function (a) {
+      return chip(a.name, a.id === id, function () { set(key, a.id); });
+    }));
+  }
+
+  function input(label, key, type, mode) {
+    var wrap = el('label', 'field');
+    wrap.appendChild(el('span', 'small muted', label));
+    var box = el('input');
+    box.type = type;
+    if (mode) box.inputMode = mode;
+    box.autocomplete = 'off';
+    box.value = values[key] || (key === 'date' ? ui.data().today : '');
+    box.addEventListener('input', function () { values[key] = box.value; });
+    wrap.appendChild(box);
+    return wrap;
+  }
+
+  function press(key) {
+    var a = values.amount;
+    if (key === '⌫') a = a.slice(0, -1);
+    else if (key === '.') a = a.indexOf('.') < 0 ? (a || '0') + '.' : a;
+    else if (/^\d{0,9}$/.test(a) ? a.length < 9 : /\.\d?$/.test(a)) a = a === '0' ? key : a + key;
+    set('amount', a);
+  }
+
+  function shown() {
+    if (!values.amount) return '0';
+    var parts = values.amount.split('.');
+    return Number(parts[0]).toLocaleString('en-US') + (parts.length > 1 ? '.' + parts[1] : '');
+  }
+
+  function save() {
+    var t = values.type, side = sides();
+    var amount = parseAmount(values.amount.replace(/\.$/, ''));
+    var request = { requestId: requestId, input: { type: t, date: values.date || ui.data().today } };
+    if (!amount) return fail('Type an amount above zero.');
+    request.input.amount_pt = amount;
+    if (side.from) request.input.from_account_id = chosen('from', side.from);
+    if (side.to) request.input.to_account_id = chosen('to', side.to);
+    if (side.from && !request.input.from_account_id || side.to && !request.input.to_account_id) {
+      return fail('Add an account first.');
+    }
+    if (t === 'expense' || t === 'refund') {
+      if (!values.category) return fail('Choose a category.');
+      request.input.category_id = values.category;
+    }
+    if (t === 'income' && values.salary) request.input.is_salary = true;
+    if (values.note.trim()) request.input.note = values.note.trim();
+    if (t === 'lend' || t === 'borrow') {
+      if (!values.person.trim()) return fail('Type the person\u2019s name.');
+      request.person_name = values.person.trim();
+      if (values.due) request.due_date = values.due;
+    }
+    if (t === 'buy') {
+      var quantity = values.holding === 'stocks' ? 10000 : parseQuantity(values.quantity);
+      if (!quantity) return fail('Type how much you are buying.');
+      request.holding_type = values.holding;
+      request.input.qty_e4 = quantity;
+    }
+    saving = true;
+    error = '';
+    ui.redraw();
+    ui.call('apiAddEntry', request).then(function (saved) {
+      saving = false;
+      requestId = ui.requestId();
+      var from = values.from, to = values.to;
+      values = blank(t);
+      values.from = from;
+      values.to = to;
+      ui.saved(saved);
+    }, function (failure) {
+      saving = false;
+      var code = failure.fields && failure.fields[0].code;
+      if (code === 'already_saved') requestId = ui.requestId();
+      error = MESSAGES[code] || (failure.number
+        ? 'Not saved (error ' + failure.number + '). Check what you chose.'
+        : 'No connection. What you typed is kept: try again.');
+      ui.redraw();
+    });
+  }
+
+  function fail(message) { error = message; ui.redraw(); }
+
+  return function () {
+    var t = values.type, side = sides();
+    var types = el('div', 'types');
+    TYPES.forEach(function (type) {
+      var button = el('button', 'type' + (type[0] === t ? ' on' : ''), type[1]);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', type[0] === t ? 'true' : 'false');
+      button.addEventListener('click', function () { set('type', type[0]); });
+      types.appendChild(button);
+    });
+
+    var middle = el('div', 'add-middle');
+    var amount = el('div', 'amount-big');
+    amount.appendChild(el('span', 'small muted', t === 'buy' ? 'You pay' : 'Amount'));
+    var figure = el('div', 'figure', shown());
+    figure.insertBefore(el('span', 'currency muted', 'EGP'), figure.firstChild);
+    amount.appendChild(figure);
+    middle.appendChild(amount);
+
+    if (t === 'expense' || t === 'refund') {
+      middle.appendChild(group('Category', ui.data().categories.filter(function (c) { return c.closed !== true; })
+        .map(function (c) { return chip(c.name, values.category === c.id, function () { set('category', c.id); }); })));
+    }
+    if (t === 'buy') {
+      middle.appendChild(group('What', HOLDINGS.map(function (h) {
+        return chip(h[1], values.holding === h[0], function () { values.quantity = ''; set('holding', h[0]); });
+      })));
+      if (values.holding !== 'stocks') {
+        var units = values.holding === 'usd' || values.holding === 'eur' ? 'How many units?' : 'How many grams?';
+        middle.appendChild(input(units, 'quantity', 'text', 'decimal'));
+      }
+    }
+    if (side.from) middle.appendChild(accountGroup('From', 'from', side.from));
+    if (side.to) middle.appendChild(accountGroup(side.from ? 'To' : 'Into', 'to', side.to));
+    if (t === 'income') {
+      middle.appendChild(group('Salary', [chip('This is my salary', values.salary, function () { set('salary', !values.salary); })]));
+    }
+    if (t === 'lend' || t === 'borrow') {
+      middle.appendChild(input(t === 'lend' ? 'Who are you lending to?' : 'Who are you borrowing from?', 'person', 'text'));
+      middle.appendChild(input('Due date (optional)', 'due', 'date'));
+    }
+    var more = el('button', 'link', values.more ? 'Hide date and note' : 'Today · change date or add a note');
+    more.type = 'button';
+    more.addEventListener('click', function () { set('more', !values.more); });
+    middle.appendChild(more);
+    if (values.more) {
+      middle.appendChild(input('Date', 'date', 'date'));
+      middle.appendChild(input('Note (optional)', 'note', 'text'));
+    }
+
+    var pad = el('div', 'pad');
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].forEach(function (key) {
+      var button = el('button', 'key', key);
+      button.type = 'button';
+      if (key === '⌫') button.setAttribute('aria-label', 'Delete digit');
+      button.addEventListener('click', function () { press(key); });
+      pad.appendChild(button);
+    });
+
+    var label = TYPES.filter(function (type) { return type[0] === t; })[0][2];
+    var button = el('button', 'primary', saving ? 'Saving…' : label);
+    button.type = 'button';
+    button.disabled = saving;
+    button.addEventListener('click', save);
+
+    var message = el('div', 'small error', error);
+    message.setAttribute('role', 'alert');
+    message.hidden = !error;
+    return [types, middle, pad, message, button];
+  };
+}
+</script>
