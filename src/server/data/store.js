@@ -122,6 +122,17 @@ function checkRequest_(tab, requestId) {
   }
 }
 
+/* Settings the server keeps for itself, such as when something was last done. */
+function writeServerSettings_(book, pairs) {
+  var sheet = openTab_(book, 'Settings');
+  var records = readRecords_(book, 'Settings');
+  var next = sheet.getLastRow() + 1;
+  pairs.forEach(function (pair) {
+    var found = records.filter(function (r) { return r.key === pair[0]; })[0];
+    writeRow_(sheet, tabColumns_().Settings, found ? found.row_ : next++, { key: pair[0], value: pair[1] });
+  });
+}
+
 function checked_(tab, input, links) {
   var result = validateRecord_(tab, input, links);
   if (!result.ok) throw appError_(ERRORS_.REFUSED, result.errors);

@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0052 · T-062 · Add daily dollar and euro prices
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 19:02
+- Commit: latest
+- Created: `src/server/core/rates.js`, `src/server/rates-api.js`
+- Updated: `docs/SECURITY-REVIEW.md`, `src/client/settings.html`, `src/client/wealth.html`, `src/server/core/validate.js`, `src/server/data/backup.js`, `src/server/data/sharing.js`, `src/server/data/store.js`, `src/server/prices-api.js`, `tasks/M5-PLAN.md`, `tests/backup.test.js`
+- Deleted: none
+
 ## C-0051 · T-061 · Add the monthly sharing check
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 18:58
-- Commit: latest
+- Commit: `35e7d6c`
 - Created: `src/server/data/sharing.js`
 - Updated: `docs/SECURITY-REVIEW.md`, `src/appsscript.json`, `src/client/app.html`, `src/client/home.html`, `src/client/settings.html`, `src/server/data/backup.js`, `tasks/M5-PLAN.md`, `tests/backup.test.js`, `tests/fake-book.js`, `tests/manifest.test.js`
 - Deleted: none

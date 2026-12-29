@@ -23,10 +23,7 @@ function setupMonthlyBackup() {
  * that id, so anything else must pass the Owner check.
  */
 function monthlyBackup(event) {
-  var fromTimer = !!event && ScriptApp.getProjectTriggers().some(function (t) {
-    return t.getHandlerFunction() === 'monthlyBackup' && t.getUniqueId() === String(event.triggerUid);
-  });
-  if (!fromTimer) return report_(ownerCall_(function () { return createBackup_(); }));
+  if (!fromTimer_(event, 'monthlyBackup')) return report_(ownerCall_(function () { return createBackup_(); }));
   var result;
   try {
     result = createBackup_();
@@ -39,6 +36,12 @@ function monthlyBackup(event) {
     throw new Error('Money Manager sharing check failed');
   }
   return result;
+}
+
+function fromTimer_(event, handler) {
+  return !!event && ScriptApp.getProjectTriggers().some(function (t) {
+    return t.getHandlerFunction() === handler && t.getUniqueId() === String(event.triggerUid);
+  });
 }
 
 function checkBackup() {

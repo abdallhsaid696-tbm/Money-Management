@@ -31,14 +31,18 @@ function load(user = 'owner@example.com') {
     ScriptApp: {
       getProjectTriggers: () => [...triggers],
       deleteTrigger: (t) => triggers.splice(triggers.indexOf(t), 1),
-      newTrigger: (name) => ({ timeBased: () => ({ onMonthDay: () => ({ atHour: () => ({
-        create: () => triggers.push({ getHandlerFunction: () => name, getUniqueId: () => 'trigger-1' })
-      }) }) }) })
+      newTrigger: (name) => {
+        const at = { atHour: () => ({
+          create: () => triggers.push({ getHandlerFunction: () => name, getUniqueId: () => 'trigger-' + name })
+        }) };
+        return { timeBased: () => ({ onMonthDay: () => at, everyDays: () => at }) };
+      }
     }
   };
   vm.createContext(s);
   const sources = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/backup.js', 'access.js',
-    'data/setup.js', 'data/store.js', 'data/log.js', 'data/backup.js', 'data/sharing.js', 'api.js', 'erase-api.js'];
+    'data/setup.js', 'data/store.js', 'data/log.js', 'data/backup.js', 'data/sharing.js', 'api.js', 'erase-api.js',
+    'core/rates.js', 'prices-api.js', 'rates-api.js'];
   vm.runInContext(sources.map(read).join('\n'), s);
   s.setupSheet();
   const run = (fn) => JSON.parse(JSON.stringify(fn(s) ?? null));
@@ -104,7 +108,7 @@ test('the timer may run it, a stranger may not', () => {
   app.state.user = '';
   app.s.monthlyBackup({ triggerUid: 'guess' });
   assert.strictEqual(app.files.size, 0);
-  app.s.monthlyBackup({ triggerUid: 'trigger-1' });
+  app.s.monthlyBackup({ triggerUid: 'trigger-monthlyBackup' });
   assert.strictEqual(app.files.size, 1);
   app.state.user = 'other@example.com';
   assert.deepStrictEqual(app.run((s) => s.restoreLatestBackup()), { ok: false, error: 101 });
@@ -166,4 +170,43 @@ test('sharing check: the Sheet, its link and the backups; only yes or no is kept
   assert.strictEqual(rows(app, 'Settings').filter((r) => r[0] === 'sharing_checked_at').length, 1);
   app.state.user = 'someone@example.com';
   assert.strictEqual(app.run((s) => s.apiCheckSharing()).ok, false);
+});
+
+test('daily prices: bad or jumping values are refused, gold and typed rows are kept', () => {
+  const app = load();
+  let rates = [50, 55];
+  app.s.Utilities.sleep = () => {};
+  app.s.Utilities.formatDate = () => '2026-12-29';
+  const insert = app.book.insertSheet;
+  app.book.insertSheet = (name) => (name === 'Rates'
+    ? { getRange: () => ({ setFormulas: () => {}, getValues: () => rates.map((v) => [v]) }) }
+    : insert(name));
+  const prices = () => app.s.readRecords_(app.book, 'Prices').map((p) => [p.date, p.g24_pt, p.usd_e4, p.eur_e4, p.source]);
+  const settings = () => Object.fromEntries(rows(app, 'Settings'));
+  const fetch = () => app.run((s) => s.apiFetchPrices()).data;
+  app.s.writeRow_(app.book.tabs.get('Prices'), app.s.tabColumns_().Prices, 2,
+    { date: '2026-12-20', g24_pt: 500000, usd_e4: 490000, eur_e4: 540000, source: 'typed' });
+
+  assert.strictEqual(fetch().updated, true);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(prices()[1])), ['2026-12-29', 500000, 500000, 550000, 'google']);
+  assert.strictEqual(settings().gold_price_date, '2026-12-20');
+
+  rates = [60, '#N/A']; // a 20% jump and a missing value
+  assert.deepStrictEqual(fetch().refused.map((r) => r.problem), ['jump', 'missing']);
+  assert.strictEqual(prices()[1][2], 500000);
+  assert.strictEqual(settings().price_warning, 'usd,eur');
+
+  rates = [0.5, 55];
+  assert.deepStrictEqual(fetch().refused.map((r) => r.problem), ['range']);
+
+  assert.strictEqual(app.run((s) => s.apiSavePrices({ usd_e4: 480000, eur_e4: 530000 })).ok, true);
+  assert.strictEqual(settings().price_warning, '');
+  rates = [50, 55];
+  app.s.setupDailyPrices();
+  app.state.user = '';
+  app.s.dailyPrices({ triggerUid: 'trigger-dailyPrices' });
+  app.state.user = 'owner@example.com';
+  assert.strictEqual(prices()[1][4], 'typed'); // the timer leaves what was typed today
+  app.state.user = 'someone@example.com';
+  assert.strictEqual(app.run((s) => s.dailyPrices({ triggerUid: 'other' })).ok, false);
 });

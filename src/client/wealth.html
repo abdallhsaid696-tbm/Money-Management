@@ -89,16 +89,33 @@ function buildWealth(ui) {
       if (from !== null && Math.abs(e.clientX - from) > 40) move(index + (e.clientX < from ? 1 : -1));
       from = null;
     });
-    if (d.prices) box.appendChild(el('div', 'hero-muted small center', 'Prices from ' + day(d.prices.date)));
+    if (d.prices) {
+      var gold = goldDate(d);
+      box.appendChild(el('div', 'hero-muted small center', !gold || gold === d.prices.date ? 'Prices from ' + day(d.prices.date)
+        : 'Currency from ' + day(d.prices.date) + ', gold from ' + day(gold)));
+    }
     paint();
     return box;
   }
 
+  /* Gold is typed, so it can be older than the currencies fetched daily. */
+  function goldDate(d) {
+    if (!d.prices || !d.prices.g24_pt) return '';
+    return d.settings.gold_price_date || d.prices.date;
+  }
+
   function warning(d) {
-    var holds = open(d.holdings).some(function (h) { return h.type !== 'stocks' && h.qty_e4 > 0; });
-    var age = d.prices ? (Date.parse(d.today) - Date.parse(d.prices.date)) / 86400000 : null;
-    var words = !d.prices ? (holds ? 'No prices yet, so gold and currency are not counted.' : '')
-      : age > OLD_AFTER_DAYS && holds ? 'Prices are ' + age + ' days old.' : '';
+    function holds(gold) {
+      return open(d.holdings).some(function (h) {
+        return h.type !== 'stocks' && h.qty_e4 > 0 && (h.type.indexOf('gold') === 0) === gold;
+      });
+    }
+    function age(date) { return (Date.parse(d.today) - Date.parse(date)) / 86400000; }
+    var refused = d.settings.price_warning;
+    var words = !d.prices ? (holds(true) || holds(false) ? 'No prices yet, so gold and currency are not counted.' : '')
+      : holds(false) && refused ? 'A new currency price looked wrong or did not arrive, so the old one stays.'
+      : holds(false) && age(d.prices.date) > OLD_AFTER_DAYS ? 'Currency prices are ' + age(d.prices.date) + ' days old.'
+      : holds(true) && goldDate(d) && age(goldDate(d)) > OLD_AFTER_DAYS ? 'The gold price is ' + age(goldDate(d)) + ' days old.' : '';
     if (!words) return null;
     var box = el('div', 'banner');
     box.appendChild(el('span', 'text', words));

@@ -24,3 +24,5 @@ The two known gaps in code-message detection (`todo` tests in `tests/redact.test
 - 29 Dec: step 1 built (Settings, Delete all my data; optional one backup kept for the restore). Waiting for the Owner's restore test.
 - Step 1 done: the Owner erased and restored the test data, net worth the same (K2, K5).
 - Step 2 built: monthly sharing check with the Owner-approved `drive.metadata.readonly`, warning on Home. Waiting for the Owner's check on the real Sheet settings.
+- Step 2 done: the Owner's check on his Sheet warned when shared.
+- Step 3 built: daily dollar and euro from GOOGLEFINANCE in a `Rates` tab, refused if missing, out of range or more than 15% from the last price. No new permission. Waiting for the Owner's check.

@@ -14,13 +14,7 @@ function checkSharing_() {
   });
   var warning = sheetShared && backupsShared ? 'both' : sheetShared ? 'sheet' : backupsShared ? 'backups' : '';
   return withLock_(function (book) {
-    var sheet = openTab_(book, 'Settings');
-    var records = readRecords_(book, 'Settings');
-    var next = sheet.getLastRow() + 1;
-    [['sharing_warning', warning], ['sharing_checked_at', new Date().toISOString()]].forEach(function (pair) {
-      var found = records.filter(function (r) { return r.key === pair[0]; })[0];
-      writeRow_(sheet, tabColumns_().Settings, found ? found.row_ : next++, { key: pair[0], value: pair[1] });
-    });
+    writeServerSettings_(book, [['sharing_warning', warning], ['sharing_checked_at', new Date().toISOString()]]);
     return { warning: warning };
   });
 }

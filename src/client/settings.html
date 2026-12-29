@@ -295,7 +295,7 @@ function buildSettings(ui) {
       open('zakat', null, { zakat_date: s.zakat_date || '' });
     }));
     var p = data().prices;
-    other.appendChild(item('Gold and currency prices', p ? 'Typed on ' + p.date : 'Not set', editPrices));
+    other.appendChild(item('Gold and currency prices', p ? (p.source === 'google' ? 'Updated ' : 'Typed ') + shortDate(p.date) : 'Not set', editPrices));
     var yours = section('Your data');
     var checked = s.sharing_checked_at;
     yours.appendChild(item('Sharing check', !checked ? 'Not checked yet'
@@ -336,13 +336,14 @@ function buildSettings(ui) {
 
   function pricesForm() {
     return [el('p', 'note muted', 'Used for your net worth. Type what one gram or one unit is worth today.'),
-      field('24K gold, per gram (EGP)', 'g24', 'text', 'decimal'),
+      button('secondary', view.saving ? 'Working\u2026' : 'Get today\u2019s dollar and euro', fetchPrices),
+      field('24K gold, per gram (EGP, optional)', 'g24', 'text', 'decimal'),
       field('21K gold, per gram (EGP, optional)', 'g21', 'text', 'decimal'),
       field('18K gold, per gram (EGP, optional)', 'g18', 'text', 'decimal'),
       field('One US dollar (EGP)', 'usd', 'text', 'decimal'), field('One euro (EGP)', 'eur', 'text', 'decimal'),
       errorNode('form'), button('primary', view.saving ? 'Saving…' : 'Save', function () {
         var v = view.values, input = {};
-        var boxes = [['g24', 'g24_pt', parseAmount, true], ['g21', 'g21_pt', parseAmount], ['g18', 'g18_pt', parseAmount],
+        var boxes = [['g24', 'g24_pt', parseAmount], ['g21', 'g21_pt', parseAmount], ['g18', 'g18_pt', parseAmount],
           ['usd', 'usd_e4', parseQuantity, true], ['eur', 'eur_e4', parseQuantity, true]];
         for (var i = 0; i < boxes.length; i++) {
           var text = (v[boxes[i][0]] || '').trim();
@@ -353,6 +354,16 @@ function buildSettings(ui) {
         }
         send('apiSavePrices', input, function () { finish('Saved'); });
       })];
+  }
+
+  function fetchPrices() {
+    view.saving = true;
+    ui.redraw();
+    ui.call('apiFetchPrices').then(function (result) {
+      var units = { usd: 'dollar', eur: 'euro' };
+      finish(!result.refused.length ? 'Dollar and euro updated'
+        : 'Not updated: ' + result.refused.map(function (r) { return units[r.unit]; }).join(' and ') + '. Type it instead.');
+    }, function (failure) { fail('form', 'Not fetched (error ' + failure.number + ').'); });
   }
 
   function editPrices() {
