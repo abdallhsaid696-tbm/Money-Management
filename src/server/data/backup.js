@@ -27,11 +27,18 @@ function monthlyBackup(event) {
     return t.getHandlerFunction() === 'monthlyBackup' && t.getUniqueId() === String(event.triggerUid);
   });
   if (!fromTimer) return report_(ownerCall_(function () { return createBackup_(); }));
+  var result;
   try {
-    return createBackup_();
+    result = createBackup_();
   } catch (e) {
     throw new Error('Money Manager backup failed'); // Google then emails the Owner
   }
+  try {
+    checkSharing_(); // after the backup, so the new file is checked too
+  } catch (e) {
+    throw new Error('Money Manager sharing check failed');
+  }
+  return result;
 }
 
 function checkBackup() {

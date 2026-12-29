@@ -147,8 +147,15 @@
     account: function (id) { visit('money', function () { moneyView.openAccount(id); }); },
     prices: function () { visit('settings', function () { settingsView.openPrices(); }); }
   });
+  function checkSharing() {
+    toast('Checking sharing…');
+    call('apiCheckSharing').then(function (result) {
+      toast(result.warning ? 'Something is shared. See Home.' : 'Nothing is shared');
+      load(true);
+    }, function (failure) { toast('Not checked (error ' + failure.number + ')'); });
+  }
   var homeScreen = buildHome({
-    el: el, money: money,
+    el: el, money: money, checkSharing: checkSharing,
     payBill: function (id) { visit('settings', function () { settingsView.openPay(id); }); },
     installment: function (id) { visit('money', function () { moneyView.openInstallment(id); }); },
     loan: function (id) { visit('money', function () { loansView.open(id); }); },
@@ -181,6 +188,7 @@
     data: function () { return state.data; }
   });
   var settingsView = buildSettings({
+    checkSharing: checkSharing,
     el: el, call: call, money: money, requestId: requestId, toast: toast,
     redraw: function () { render(); }, reload: reloadFrom,
     data: function () { return state.data; }

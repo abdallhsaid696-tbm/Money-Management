@@ -27,6 +27,7 @@ function fakeBook() {
   };
   return {
     tabs,
+    getId: () => 'sheet',
     getSheetByName: (name) => tabs.get(name) || null,
     insertSheet: (name) => { tabs.set(name, sheet()); return tabs.get(name); },
     deleteSheet: (s) => { for (const [name, t] of tabs) if (t === s) tabs.delete(name); }

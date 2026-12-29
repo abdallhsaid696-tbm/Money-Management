@@ -23,7 +23,7 @@ function load(user = 'owner@example.com') {
     Drive: {
       Files: {
         create: (meta, blob) => { const id = 'f' + (++state.nextId); files.set(id, { name: meta.name, text: blob.text }); return { id }; },
-        get: (id) => files.get(id).text,
+        get: (id, options) => (options.fields ? { shared: false } : files.get(id).text),
         list: () => ({ files: [...files].map(([id, f]) => ({ id, name: f.name })).sort((a, b) => b.name.localeCompare(a.name)) }),
         remove: (id) => files.delete(id)
       }
@@ -38,7 +38,7 @@ function load(user = 'owner@example.com') {
   };
   vm.createContext(s);
   const sources = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/backup.js', 'access.js',
-    'data/setup.js', 'data/store.js', 'data/log.js', 'data/backup.js', 'api.js', 'erase-api.js'];
+    'data/setup.js', 'data/store.js', 'data/log.js', 'data/backup.js', 'data/sharing.js', 'api.js', 'erase-api.js'];
   vm.runInContext(sources.map(read).join('\n'), s);
   s.setupSheet();
   const run = (fn) => JSON.parse(JSON.stringify(fn(s) ?? null));
@@ -143,4 +143,27 @@ test('only the Owner can delete all', () => {
   app.state.user = 'someone@example.com';
   assert.strictEqual(app.run((s) => s.apiDeleteAll({ confirm: 'DELETE' })).ok, false);
   assert.strictEqual(rows(app, 'People').length, 1);
+});
+
+test('sharing check: the Sheet, its link and the backups; only yes or no is kept', () => {
+  const app = load();
+  app.s.monthlyBackup();
+  const shared = new Set();
+  app.s.Drive.Files.get = (id) => ({ shared: shared.has(id),
+    permissions: [{ role: 'owner' }].concat(shared.has(id) ? [{ role: 'reader' }] : []) });
+  app.book.getId = () => 'sheet';
+  const check = () => app.run((s) => s.apiCheckSharing()).data.warning;
+  const saved = () => Object.fromEntries(rows(app, 'Settings')).sharing_warning;
+  assert.strictEqual(check(), '');
+  shared.add('sheet');
+  assert.deepStrictEqual([check(), saved()], ['sheet', 'sheet']);
+  shared.add('f1');
+  assert.strictEqual(check(), 'both');
+  shared.delete('sheet');
+  assert.strictEqual(check(), 'backups');
+  shared.clear();
+  assert.deepStrictEqual([check(), saved()], ['', '']);
+  assert.strictEqual(rows(app, 'Settings').filter((r) => r[0] === 'sharing_checked_at').length, 1);
+  app.state.user = 'someone@example.com';
+  assert.strictEqual(app.run((s) => s.apiCheckSharing()).ok, false);
 });

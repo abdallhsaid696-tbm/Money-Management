@@ -297,6 +297,10 @@ function buildSettings(ui) {
     var p = data().prices;
     other.appendChild(item('Gold and currency prices', p ? 'Typed on ' + p.date : 'Not set', editPrices));
     var yours = section('Your data');
+    var checked = s.sharing_checked_at;
+    yours.appendChild(item('Sharing check', !checked ? 'Not checked yet'
+      : (s.sharing_warning ? 'Something is shared' : 'Nothing shared') + ', ' + shortDate(checked.slice(0, 10)),
+    ui.checkSharing));
     yours.appendChild(item('Delete all my data', 'Erase the app and start again', startErase));
     return [monthly, other, yours];
   }

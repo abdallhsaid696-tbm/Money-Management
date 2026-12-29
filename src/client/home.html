@@ -42,6 +42,20 @@ function buildHome(ui) {
     });
   }
 
+  /* The monthly check found sharing, or has stopped running (SECURITY B5). */
+  function sharing(d) {
+    var s = d.settings;
+    var last = s.sharing_checked_at || s.last_backup_at;
+    var what = { sheet: 'Your Sheet is', backups: 'A backup is', both: 'Your Sheet and a backup are' }[s.sharing_warning];
+    var old = !what && last && Date.parse(d.today + 'T00:00:00Z') - Date.parse(last) > 35 * 86400000;
+    if (!what && !old) return [];
+    var box = el('div', 'banner');
+    box.appendChild(el('span', 'text', what ? what + ' shared with someone. Remove the access in Google Drive.'
+      : 'Sharing has not been checked for over a month.'));
+    box.appendChild(button('pill-button', 'Check', function () { ui.checkSharing(); }));
+    return [box];
+  }
+
   function hero(d) {
     var f = d.figures;
     var box = el('section', 'hero');
@@ -195,7 +209,7 @@ function buildHome(ui) {
     var buttons = el('div', 'buttons');
     buttons.appendChild(button('primary', '\u2212 Add expense', function () { ui.add('expense'); }));
     buttons.appendChild(button('secondary', '+ Add income', function () { ui.add('income'); }));
-    return reminders(d).concat([hero(d), buttons, checklist(d), due(d), loans(d), budget(d)]).filter(Boolean);
+    return sharing(d).concat(reminders(d)).concat([hero(d), buttons, checklist(d), due(d), loans(d), budget(d)]).filter(Boolean);
   };
 }
 </script>

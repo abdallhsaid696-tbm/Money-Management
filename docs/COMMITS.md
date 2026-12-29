@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0051 · T-061 · Add the monthly sharing check
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 18:58
+- Commit: latest
+- Created: `src/server/data/sharing.js`
+- Updated: `docs/SECURITY-REVIEW.md`, `src/appsscript.json`, `src/client/app.html`, `src/client/home.html`, `src/client/settings.html`, `src/server/data/backup.js`, `tasks/M5-PLAN.md`, `tests/backup.test.js`, `tests/fake-book.js`, `tests/manifest.test.js`
+- Deleted: none
+
 ## C-0050 · T-060 · Add delete all my data
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 18:53
-- Commit: latest
+- Commit: `3f4ab18`
 - Created: `src/server/erase-api.js`
 - Updated: `docs/SECURITY-REVIEW.md`, `src/client/settings.html`, `tasks/M5-PLAN.md`, `tests/backup.test.js`, `tests/fake-book.js`
 - Deleted: none
