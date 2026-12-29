@@ -8,7 +8,7 @@ function doGet() {
     return HtmlService.createHtmlOutput('<p>Not available (error 101)</p>');
   }
   try {
-    var page = HtmlService.createHtmlOutputFromFile('client_m0_probe').setTitle('M0 probe');
+    var page = HtmlService.createHtmlOutputFromFile('client/m0/probe').setTitle('M0 probe');
     addMetaTags_(page);
     return page;
   } catch (e) {

@@ -11,7 +11,7 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 - Tested by: none
 - Reviewed by: Treka, Shield
 - Date: 25 Dec 2026, 11:08
-- Commit: latest
+- Commit: `514e31e`
 - Created: `docs/M0-DEPLOY.md`
 - Updated: `docs/SECURITY-REVIEW.md`, `tasks/BOARD.md`
 - Deleted: none
