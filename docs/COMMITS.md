@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0027 · T-037 · Move the title below the status bar
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 16:49
+- Commit: latest
+- Created: none
+- Updated: `src/client/styles.html`
+- Deleted: none
+
 ## C-0026 · T-036 · Add the first screen
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 16:40
-- Commit: latest
+- Commit: `937fa44`
 - Created: `src/client/app.html`, `src/client/index.html`, `src/client/styles.html`, `tests/client.test.js`
 - Updated: `src/server/web.js`
 - Deleted: none
