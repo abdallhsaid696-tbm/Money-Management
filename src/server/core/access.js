@@ -7,6 +7,7 @@ var ERRORS_ = {
   REFUSED: 102, // a value failed the checks
   BUSY: 103, // another save is running
   OLD_COPY: 104, // the record changed since it was read
+  LOCKED: 105, // a PIN is set and was not given
   UNEXPECTED: 199
 };
 

@@ -36,7 +36,7 @@ function dailyPrices(event) {
 
 /* The Owner asking now also replaces currency prices typed today. */
 function apiFetchPrices() {
-  return report_(ownerCall_(function () { return updatePrices_(true); }));
+  return report_(pageCall_(function () { return updatePrices_(true); }));
 }
 
 /* What the two formulas show. A cell that is still loading gives text. */

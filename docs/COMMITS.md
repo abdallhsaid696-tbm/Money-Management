@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0067 · T-077 · Add the PIN lock, launch animation and a Face ID test
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 22:06
+- Commit: latest
+- Created: `docs/preview/lock-and-launch.html`, `src/client/faceid.html`, `src/client/lock.html`, `src/server/lock-api.js`, `tests/lock.test.js`
+- Updated: `docs/SECURITY-REVIEW.md`, `src/client/app.html`, `src/client/index.html`, `src/client/settings.html`, `src/client/styles.html`, `src/server/api.js`, `src/server/bills-api.js`, `src/server/core/access.js`, `src/server/data/sharing.js`, `src/server/entry-api.js`, `src/server/erase-api.js`, `src/server/export-api.js`, `src/server/loans-api.js`, `src/server/prices-api.js`, `src/server/rates-api.js`, `src/server/review-api.js`, `src/server/setup-api.js`, `tasks/M6-PLAN.md`, `tests/access.test.js`, `tests/api.test.js` and 6 more
+- Deleted: none
+
 ## C-0066 · T-076 · Start the week of test use
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 21:38
-- Commit: latest
+- Commit: `6bee48b`
 - Created: none
 - Updated: `tasks/M6-PLAN.md`
 - Deleted: none

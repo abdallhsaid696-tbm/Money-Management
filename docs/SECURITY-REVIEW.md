@@ -267,3 +267,9 @@ SHOULD not followed: A2 (main account), K3 is the Owner's habit, B7 met.
 
 Fixed after the checklist, same day: **I6** forgetting a shop now asks first; it, a card statement and an ignored message offer Undo for 8 seconds, during which nothing is sent. **I4** the totals are added a second way; a mismatch shows a warning on every screen and Home shows no totals.
 
+## PIN lock, added 29 December (not independently reviewed)
+
+With a PIN set, the data functions of the page (`pageCall_`) refuse with error 105 unless reached through `apiRun` with a session opened by `apiUnlock`. New public functions: `apiRun`, `apiLockState`, `apiUnlock`, `apiSetPin`, `apiLock`, all behind the Owner check. PIN: 6 digits, stored as a salted HMAC in Script Properties; 5 wrong tries wait 15 minutes. Sessions last 30 minutes from the last call, in the script cache; the page locks after 5 minutes away.
+
+Limits: it locks the app, not the Sheet or Drive in the Google account. The editor functions (backup, restore, timers) are behind the Owner check only. No permission added.
+

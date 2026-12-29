@@ -1,0 +1,24 @@
+<script>
+'use strict';
+/*
+ * A temporary test: can this page ask for Face ID inside Google's frame? It
+ * unlocks nothing and sends nothing. step: 'create' first, then 'use'.
+ */
+var faceIdKey = null;
+function faceIdTest(step) {
+  if (!window.PublicKeyCredential || !navigator.credentials) return Promise.reject(new Error('NotSupported'));
+  function random(n) { return window.crypto.getRandomValues(new Uint8Array(n)); }
+  if (step === 'create') {
+    return navigator.credentials.create({ publicKey: {
+      challenge: random(32), rp: { name: 'Money Manager test' }, timeout: 60000,
+      user: { id: random(16), name: 'money-manager-test', displayName: 'Money Manager test' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }
+    } }).then(function (made) { faceIdKey = made.rawId; });
+  }
+  return navigator.credentials.get({ publicKey: {
+    challenge: random(32), timeout: 60000, userVerification: 'required',
+    allowCredentials: [{ type: 'public-key', id: faceIdKey }]
+  } }).then(function () {});
+}
+</script>

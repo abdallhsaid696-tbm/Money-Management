@@ -5,12 +5,12 @@
  * values are checked again when saved.
  */
 function apiLoad() {
-  return ownerCall_(function () { return withLock_(loadAll_); });
+  return pageCall_(function () { return withLock_(loadAll_); });
 }
 
 /** { tab, input, requestId } adds. With id and version it changes that record. */
 function apiSave(request) {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var r = only_(request, ['tab', 'input', 'requestId', 'id', 'version']);
     var saved = r.id === undefined
       ? (r.tab === 'CardStatements' ? addStatement_(r.input, r.requestId) : createRecord_(r.tab, r.input, r.requestId))
@@ -21,7 +21,7 @@ function apiSave(request) {
 
 /** Delete or close. */
 function apiRemove(request) {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var r = only_(request, ['tab', 'id', 'version', 'requestId']);
     return forPage_(r.tab === 'CardStatements' ? removeStatement_(r.id, r.version, r.requestId)
       : removeRecord_(r.tab, r.id, r.version, r.requestId));
@@ -30,14 +30,14 @@ function apiRemove(request) {
 
 /** Undo of apiRemove. */
 function apiRestore(request) {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var r = only_(request, ['tab', 'id', 'version', 'requestId']);
     return forPage_(restoreRecord_(r.tab, r.id, r.version, r.requestId));
   });
 }
 
 function apiSaveSetting(request) {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var r = only_(request, ['key', 'value']);
     return saveSetting_(r.key, r.value);
   });
@@ -48,7 +48,7 @@ function apiSaveSetting(request) {
  * the difference is saved as a correction.
  */
 function apiCorrectBalance(request) {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var r = only_(request, ['accountId', 'balance_pt', 'requestId']);
     if (!Number.isInteger(r.balance_pt) || r.balance_pt < 0 || r.balance_pt > MAX_PT_) refuse_('balance_pt', 'range');
     checkRequest_('Transactions', r.requestId);

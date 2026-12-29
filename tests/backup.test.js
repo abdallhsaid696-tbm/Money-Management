@@ -16,7 +16,7 @@ function load(user = 'owner@example.com') {
   const s = {
     console: { log: () => {}, error: () => {} },
     Session: { getActiveUser: () => ({ getEmail: () => state.user }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'owner@example.com' }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (key) => key === 'OWNER_EMAIL' ? 'owner@example.com' : null }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
     SpreadsheetApp: { getActiveSpreadsheet: () => book, flush: () => {} },
     Utilities: { newBlob: (text) => ({ text }) },
@@ -40,7 +40,7 @@ function load(user = 'owner@example.com') {
     }
   };
   vm.createContext(s);
-  const sources = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/backup.js', 'access.js',
+  const sources = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/backup.js', 'access.js', 'lock-api.js',
     'data/setup.js', 'data/store.js', 'data/log.js', 'data/backup.js', 'data/sharing.js', 'api.js', 'erase-api.js',
     'core/rates.js', 'prices-api.js', 'rates-api.js',
     'core/export.js', 'export-api.js', 'core/cycle.js', 'core/figures.js', 'core/insights.js', 'core/reminders.js', 'reminders-api.js'];

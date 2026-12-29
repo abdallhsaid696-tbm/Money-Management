@@ -4,7 +4,7 @@
  * restoreLatestBackup.
  */
 function apiDeleteAll(request) {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var r = only_(request, ['confirm', 'keepBackup']);
     if (r.confirm !== 'DELETE') refuse_('confirm', 'type');
     var keep = r.keepBackup === true;

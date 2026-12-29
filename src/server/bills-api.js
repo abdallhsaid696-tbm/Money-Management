@@ -3,7 +3,7 @@
  * pays for. The server works out both, and a bill is paid once per cycle.
  */
 function apiPayBill(request) {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var r = only_(request, ['billId', 'accountId', 'amount_pt', 'requestId']);
     checkRequest_('Transactions', r.requestId);
     return withLock_(function (book) {
@@ -27,7 +27,7 @@ function currentCycle_(book, today) {
 
 /* This month's part of an installment: an expense from its card, under Bills. */
 function apiPayInstallment(request) {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var r = only_(request, ['installmentId', 'requestId']);
     checkRequest_('Transactions', r.requestId);
     return withLock_(function (book) {

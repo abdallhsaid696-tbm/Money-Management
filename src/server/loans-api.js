@@ -3,7 +3,7 @@
  * New lending and borrowing go through the Add screen (entry-api).
  */
 function apiAddLoan(request) {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var r = only_(request, ['requestId', 'person_name', 'direction', 'amount_pt', 'due_date']);
     checkRequest_('Loans', r.requestId);
     if (!Number.isInteger(r.amount_pt) || r.amount_pt <= 0 || r.amount_pt > MAX_PT_) refuse_('amount_pt', 'range');

@@ -3,7 +3,7 @@
  * holding record: everything is checked first, then written under one lock.
  */
 function apiAddEntry(request) {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var r = only_(request, ['requestId', 'input', 'person_name', 'due_date', 'holding_type']);
     checkRequest_('Transactions', r.requestId);
     if (!r.input || typeof r.input !== 'object' || Array.isArray(r.input)) refuse_('record', 'type');

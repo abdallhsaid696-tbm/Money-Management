@@ -14,7 +14,7 @@ function load() {
   const s = {
     console: { log: () => {}, error: (m) => state.errors.push(m) },
     Session: { getActiveUser: () => ({ getEmail: () => 'owner@example.com' }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'owner@example.com' }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (key) => key === 'OWNER_EMAIL' ? 'owner@example.com' : null }) },
     LockService: { getScriptLock: () => ({ tryLock: () => !state.locked, releaseLock: () => {} }) },
     SpreadsheetApp: { getActiveSpreadsheet: () => book, flush: () => {} }
   };

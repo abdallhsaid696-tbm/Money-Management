@@ -38,7 +38,7 @@ function load(book, user = 'owner@example.com') {
   const sandbox = {
     console: { log: () => {} },
     Session: { getActiveUser: () => ({ getEmail: () => user }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'owner@example.com' }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (key) => key === 'OWNER_EMAIL' ? 'owner@example.com' : null }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
     SpreadsheetApp: { getActiveSpreadsheet: () => book }
   };

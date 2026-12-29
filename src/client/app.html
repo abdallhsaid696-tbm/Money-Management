@@ -49,18 +49,42 @@
     return mask((piastres / 100).toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }));
   }
 
+  /* The session a right PIN opened. Kept in memory only, so closing the app ends it. */
+  var token = '';
+  var gate = null;
+  var NO_SESSION = ['apiLockState', 'apiUnlock', 'apiSetPin', 'apiLock'];
+
   /* One server call. Rejects with { number, fields }; number 0 means no connection. */
   function call(name, argument) {
     return new Promise(function (resolve, reject) {
       var runner = google.script.run
         .withSuccessHandler(function (reply) {
           if (reply && reply.ok) resolve(reply.data);
-          else reject({ number: (reply && reply.error) || 199, fields: reply && reply.fields });
+          else {
+            if (reply && reply.error === 105) lockNow();
+            reject({ number: (reply && reply.error) || 199, fields: reply && reply.fields });
+          }
         })
         .withFailureHandler(function () { reject({ number: 0 }); });
-      if (argument === undefined) runner[name]();
-      else runner[name](argument);
+      if (NO_SESSION.indexOf(name) >= 0) {
+        if (argument === undefined) runner[name]();
+        else runner[name](argument);
+      } else runner.apiRun(token, name, argument === undefined ? null : argument);
     });
+  }
+
+  /* Takes the figures off the screen and asks for the PIN again. */
+  function lockNow() {
+    if (!gate) return;
+    var old = token;
+    token = '';
+    if (old) call('apiLock', old).then(null, function () {});
+    state.data = null;
+    state.loading = true;
+    byId('toast').hidden = true;
+    go('home');
+    gate.setHasPin(true);
+    gate.ask();
   }
 
   /* A short message, optionally with one button (used for Undo). */
@@ -210,6 +234,8 @@
   var settingsView = buildSettings({
     credit: function () { return goldCredit() || el('span'); },
     checkSharing: checkSharing, later: later,
+    hasPin: function () { return gate.hasPin(); },
+    pinChanged: function (result) { token = result.token; gate.setHasPin(result.locked); },
     el: el, call: call, money: money, requestId: requestId, toast: toast,
     redraw: function () { render(); }, reload: reloadFrom,
     data: function () { return state.data; }
@@ -348,15 +374,17 @@
     state.loading = quiet !== true;
     state.error = null;
     render();
-    call('apiLoad').then(function (data) {
+    return call('apiLoad').then(function (data) {
       state.data = data;
       withoutWaiting();
       state.loading = false;
       if (data.settings.theme === 'dark' || data.settings.theme === 'light') {
         document.documentElement.setAttribute('data-theme', data.settings.theme);
+        stored('mm_theme', data.settings.theme);
       }
       render();
     }, function (failure) {
+      if (failure.number === 105) return true; // the lock screen is up
       state.loading = false;
       state.error = failure.number;
       render();
@@ -369,6 +397,7 @@
       (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     var next = current === 'dark' ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
+    stored('mm_theme', next);
     call('apiSaveSetting', { key: 'theme', value: next }).then(
       function () { toast('Saved'); },
       function (failure) {
@@ -432,7 +461,10 @@
     if (document.visibilityState === 'hidden') {
       leftAt = Date.now();
       stored('mm_left', String(leftAt));
-    } else if (hiddenAfter(choice, leftAt, Date.now()) !== amountsHidden) {
+      return;
+    }
+    if (gate.hasPin() && leftAt && Date.now() - leftAt > HIDE_AFTER_MS) lockNow();
+    if (hiddenAfter(choice, leftAt, Date.now()) !== amountsHidden) {
       setHidden(!amountsHidden);
       render();
     }
@@ -448,6 +480,14 @@
   settings.appendChild(icon('settings'));
   settings.setAttribute('data-screen', 'settings');
   settings.addEventListener('click', function () { go('settings'); });
-  load();
+  // Before the PIN no setting can be read, so the last theme is remembered on the phone.
+  var theme = stored('mm_theme');
+  if (theme === 'dark' || theme === 'light') document.documentElement.setAttribute('data-theme', theme);
+  gate = buildGate({
+    el: el, call: call, setToken: function (value) { token = value; },
+    load: function () { return load(); }
+  });
+  render();
+  gate.start();
 })();
 </script>

@@ -8,7 +8,7 @@ function categoryNames_() {
 }
 
 function apiSetup(request) {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var r = only_(request, ['requestId', 'cash', 'debit', 'savings', 'card', 'salary_day',
       'expected_salary_pt', 'savings_amount_pt', 'caps']);
     if (typeof r.requestId !== 'string' || !/^[A-Za-z0-9-]{16,32}$/.test(r.requestId)) refuse_('request_id', 'type');

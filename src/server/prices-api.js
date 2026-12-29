@@ -1,6 +1,6 @@
 /* Prices the Owner types. Currencies are also fetched daily (rates-api.js). One row for each day. */
 function apiSavePrices(request) {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var r = only_(request, ['g24_pt', 'g21_pt', 'g18_pt', 'usd_e4', 'eur_e4']);
     return withLock_(function (book) {
       var today = today_();

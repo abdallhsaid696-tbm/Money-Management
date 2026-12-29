@@ -33,7 +33,7 @@ function decide_(book, row, status, transactionId) {
 }
 
 function apiConfirmReview(request) {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var r = only_(request, ['id', 'version', 'requestId', 'type', 'amount_pt', 'date', 'from_account_id',
       'to_account_id', 'category_id', 'title', 'is_salary', 'remember_shop', 'remember_card']);
     checkRequest_('Transactions', r.requestId);
@@ -84,7 +84,7 @@ function rememberShop_(book, shop, categoryId, requestId) {
 }
 
 function apiIgnoreReview(request) {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var r = only_(request, ['id', 'version']);
     return withLock_(function (book) {
       var row = findReview_(book, r.id);

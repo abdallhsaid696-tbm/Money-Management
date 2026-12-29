@@ -19,7 +19,7 @@ test('someone else is refused by every public function, and nothing is touched',
   const s = {
     console: { log: () => {}, error: () => {} },
     Session: { getActiveUser: () => ({ getEmail: () => 'other@example.com' }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'owner@example.com' }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (key) => key === 'OWNER_EMAIL' ? 'owner@example.com' : null }) },
     ScriptApp: { getProjectTriggers: () => [] },
     SpreadsheetApp: never, LockService: never, Drive: never, Gmail: never, MailApp: never, UrlFetchApp: never, Utilities: never
   };

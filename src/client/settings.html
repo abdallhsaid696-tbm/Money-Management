@@ -312,6 +312,69 @@ function buildSettings(ui) {
       })];
   }
 
+  function startPin() { open('pin', null, { current: '', pin: '', again: '' }); }
+
+  var PIN_MESSAGES = { wait: 'Too many tries. Wait 15 minutes.', six_digits: 'Use exactly 6 digits.' };
+
+  function savePin(pin) {
+    view.saving = true;
+    ui.redraw();
+    ui.call('apiSetPin', { pin: pin, current: view.values.current || '' }).then(function (result) {
+      ui.pinChanged(result);
+      view = null;
+      ui.toast(result.locked ? 'The lock is on' : 'The lock is off');
+      ui.redraw();
+    }, function (failure) {
+      var code = failure.fields && failure.fields[0].code;
+      var left = code && code.indexOf('left') === 0 ? code.slice(4) : '';
+      fail('form', left ? 'Wrong current PIN. Tries left: ' + left + '.'
+        : PIN_MESSAGES[code] || 'Not saved (error ' + failure.number + ').');
+    });
+  }
+
+  function pinForm() {
+    var on = ui.hasPin();
+    var nodes = [el('p', 'note', 'A 6-digit PIN is asked for when the app opens and after 5 minutes away.'),
+      el('p', 'note small muted', 'It locks this app, not the Sheet in your Google account. Forgotten? Delete PIN_HASH in the Apps Script project settings, under Script properties.')];
+    if (on) nodes.push(field('Current PIN', 'current', 'password', 'numeric'));
+    nodes.push(field('New PIN', 'pin', 'password', 'numeric'), field('New PIN again', 'again', 'password', 'numeric'),
+      errorNode('form'), button('primary', view.saving ? 'Saving\u2026' : on ? 'Change PIN' : 'Turn the lock on', function () {
+        if (!/^\d{6}$/.test(view.values.pin || '')) return fail('form', PIN_MESSAGES.six_digits);
+        if (view.values.pin !== view.values.again) return fail('form', 'The two new PINs differ.');
+        savePin(view.values.pin);
+      }));
+    if (on) nodes.push(button('danger outline', 'Turn the lock off', function () { savePin(''); }));
+    return nodes;
+  }
+
+  /* Temporary: see faceid.html. */
+  function startFaceId() { open('faceid', null, { result: '', made: false }); }
+
+  function faceIdForm() {
+    function run(step, label, done) {
+      return button(step === 'create' ? 'secondary' : 'primary', label, function () {
+        faceIdTest(step).then(done, function (error) {
+          view.values.result = 'Blocked at this step: ' + error.name;
+          ui.redraw();
+        });
+      });
+    }
+    var nodes = [el('p', 'note', 'This only checks whether your iPhone lets the app ask for Face ID. It changes nothing.'),
+      run('create', 'Step 1: create a test passkey', function () {
+        view.values.made = true;
+        view.values.result = 'Step 1 worked.';
+        ui.redraw();
+      })];
+    if (view.values.made) {
+      nodes.push(run('use', 'Step 2: use Face ID', function () {
+        view.values.result = 'Step 2 worked. Face ID can be used.';
+        ui.redraw();
+      }));
+    }
+    nodes.push(el('p', 'note', view.values.result));
+    return nodes;
+  }
+
   function startExport() { open('export', null, {}); }
 
   function exportForm() {
@@ -362,6 +425,8 @@ function buildSettings(ui) {
     yours.appendChild(item('Sharing check', !checked ? 'Not checked yet'
       : (s.sharing_warning ? 'Something is shared' : 'Nothing shared') + ', ' + shortDate(checked.slice(0, 10)),
     ui.checkSharing));
+    yours.appendChild(item('App lock', ui.hasPin() ? 'PIN is on' : 'Off', startPin));
+    yours.appendChild(item('Face ID test', 'Temporary', startFaceId));
     yours.appendChild(item('Export', 'Spreadsheet files in your Drive', startExport));
     yours.appendChild(item('Delete all my data', 'Erase the app and start again', startErase));
     return [monthly, other, yours];
@@ -525,9 +590,9 @@ function buildSettings(ui) {
   }
 
   var FORMS = { salary: payForm, category: categoryForm, exception: exceptionForm, bill: billDetail, billForm: billForm,
-    pay: payBill, zakat: zakatForm, prices: pricesForm, erase: eraseForm, export: exportForm, limit: limitForm, forget: forgetForm };
+    pay: payBill, zakat: zakatForm, prices: pricesForm, erase: eraseForm, export: exportForm, limit: limitForm, forget: forgetForm, pin: pinForm, faceid: faceIdForm };
   var TITLES = { salary: 'Payday and salary', category: 'Category', exception: 'Payday exception', bill: 'Bill',
-    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices', erase: 'Delete all my data', export: 'Export', limit: 'Large purchases', forget: 'Forget shop' };
+    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices', erase: 'Delete all my data', export: 'Export', limit: 'Large purchases', forget: 'Forget shop', pin: 'App lock', faceid: 'Face ID test' };
 
   return {
     build: function () { return view ? FORMS[view.mode]() : page ? PAGES[page][1]() : menu(); },

@@ -63,7 +63,7 @@ test('every public server function goes through the owner check', () => {
       const name = match[1] || match[2];
       if (name.endsWith('_') || name === 'doGet') continue;
       const body = source.slice(match.index).split(/\n}/)[0];
-      assert.match(body, /ownerCall_\(/, `${file}: ${name} is public and skips the owner check`);
+      assert.match(body, /(owner|page)Call_\(/, `${file}: ${name} is public and skips the owner check`);
     }
   }
 });

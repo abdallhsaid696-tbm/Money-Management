@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview: launch and lock</title>
+<!-- A preview to approve. Not part of the app. The PIN here is 1234 and protects nothing. -->
+<style>
+  :root { --bg:#0F172A; --card:#192134; --fg:#FFFFFF; --muted:#A8B5C9; --line:rgba(255,255,255,.12); --primary:#2563EB; --bad:#FCA5A5; }
+  :root.light { --bg:#F1F5F9; --card:#FFFFFF; --fg:#0F172A; --muted:#475569; --line:#D5DDE8; --primary:#1D4ED8; --bad:#B91C1C; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    background:#05080f; font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; color:#fff; padding:16px; }
+  button { font:inherit; cursor:pointer; color:inherit; }
+  .phone { position:relative; width:375px; max-width:100%; height:700px; border-radius:36px; overflow:hidden; background:var(--bg); color:var(--fg); border:1px solid #334155; }
+  .screen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:24px;
+    background:var(--bg); transition:opacity .35s, transform .35s; }
+  .screen.gone { opacity:0; transform:scale(1.04); pointer-events:none; }
+  /* One logo for the whole launch: middle, then above the PIN, then zooming through. */
+  .logo { position:absolute; left:50%; top:50%; width:150px; z-index:2; pointer-events:none; 
+    transform:translate(-50%,-50%); transition:transform .65s cubic-bezier(.65,0,.25,1), opacity .5s; }
+  .logo.top { transform:translate(-50%,-50%) translateY(-258px) scale(.55); }
+  /* Unlocking: the logo returns to the middle, then its colours sweep across on its own slant and uncover Home. */
+  .logo.zoom { animation:back .55s cubic-bezier(.7,0,.2,1) both; }
+  @keyframes back { from { transform:translate(-50%,-50%) translateY(-258px) scale(.55); } to { transform:translate(-50%,-50%); } }
+  .logo.fly .mark path { animation:leave .65s cubic-bezier(.7,0,.25,1) both; }
+  .logo.fly .mark path:nth-child(1) { animation-delay:.6s; }
+  .logo.fly .mark path:nth-child(2) { animation-delay:.69s; }
+  .logo.fly .mark path:nth-child(3) { animation-delay:.78s; }
+  @keyframes leave { 0% { transform:none; opacity:1; } 60% { opacity:1; } 100% { transform:translate(400px,-990px); opacity:0; } }
+  .tools button[aria-pressed="true"] { border-color:#60a5fa; background:#1e3a6e; }
+  .wipe { position:absolute; inset:0; z-index:3; animation:wipe .85s cubic-bezier(.76,0,.24,1) both; }
+  .screen.home.wipe { z-index:4; }
+  .home.wipe > * { animation:none; }
+  @keyframes wipe { from { clip-path:polygon(0 0, 0 0, -300px 100%, -300px 100%); } to { clip-path:polygon(0 0, 700px 0, 400px 100%, -300px 100%); } }
+  .mark { display:block; width:150px; height:112px; overflow:visible; }
+  .mark path { transform-box:fill-box; transform-origin:bottom; animation:rise .7s cubic-bezier(.22,1,.36,1) both; }
+  .mark path:nth-child(2) { animation-delay:.1s; }
+  .mark path:nth-child(3) { animation-delay:.2s; }
+  .name { font-size:24px; font-weight:700; }
+  .logo .name { position:absolute; top:130px; left:50%; margin-left:-120px; width:240px; text-align:center; animation:appear .45s ease-out .6s both; }
+  .logo.top .name, .logo.zoom .name { animation:none; opacity:0; transition:opacity .25s; }
+  .lock { justify-content:flex-end; padding-bottom:40px; }
+  .lock { animation:appear .45s ease-out .25s both; }
+  .lock.gone { transition:opacity .2s; transform:none; }
+  @keyframes rise { from { transform:scaleY(0); opacity:0; } to { transform:scaleY(1); opacity:1; } }
+  @keyframes appear { from { transform:translateY(8px); opacity:0; } to { transform:none; opacity:1; } }
+  .dots { display:flex; gap:18px; }
+  .dot { width:14px; height:14px; border-radius:50%; border:2px solid var(--muted); transition:transform .15s, background .15s; }
+  .dot.on { background:var(--primary); border-color:var(--primary); transform:scale(1.15); }
+  .dots.shake { animation:shake .4s; }
+  @keyframes shake { 20%,60% { transform:translateX(-10px); } 40%,80% { transform:translateX(10px); } }
+  .note { min-height:22px; margin:0; color:var(--muted); }
+  .note.bad { color:var(--bad); }
+  .pad { display:grid; grid-template-columns:repeat(3,72px); gap:14px 22px; }
+  .pad button { height:72px; border-radius:50%; border:1px solid var(--line); background:var(--card); font-size:26px; }
+  .pad button:active { background:var(--primary); color:#fff; }
+  .pad .erase { grid-column:3; border:0; background:transparent; font-size:14px; color:var(--muted); }
+  .home { justify-content:flex-start; align-items:stretch; padding:28px 16px; gap:12px; }
+  .hero { border-radius:22px; padding:18px; background:linear-gradient(150deg,#1E40AF,#1E2A5A); color:#fff; }
+  .hero b { display:block; font-size:36px; }
+  .card { border:1px solid var(--line); background:var(--card); border-radius:18px; height:92px; }
+  .home > * { animation:appear .7s cubic-bezier(.22,1,.36,1) both; }
+  .home > :nth-child(2) { animation-delay:.08s; }
+  .home > :nth-child(3) { animation-delay:.16s; }
+  .home > :nth-child(4) { animation-delay:.24s; }
+  .tools { display:flex; gap:8px; }
+  .tools button { min-height:44px; padding:8px 16px; border-radius:12px; border:1px solid #64748b; background:#111827; }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+
+<div class="phone" id="phone"></div>
+<div class="tools" id="styles">
+  <button type="button" data-style="line" aria-pressed="true">1 Light edge</button>
+  <button type="button" data-style="bands" aria-pressed="false">2 Colour bands</button>
+  <button type="button" data-style="fly" aria-pressed="false">3 Columns leave</button>
+</div>
+<div class="tools">
+  <button id="replay" type="button">Replay</button>
+  <button id="theme" type="button">Light / dark</button>
+</div>
+<div>Preview only. Try a wrong PIN, then <b>1234</b>.</div>
+
+<template id="logo">
+  <div class="logo">
+    <svg class="mark" viewBox="70 125 370 262" aria-hidden="true">
+      <path fill="currentColor" d="M76 382 120 272h62l-44 110z"/>
+      <path fill="#3B82F6" d="M174 382 248 200h62l-74 182z"/>
+      <path fill="#34D399" d="M272 382 374 130h62L334 382z"/>
+    </svg>
+    <div class="name">Money Manager</div>
+  </div>
+</template>
+<template id="lock">
+  <div class="screen lock">
+    <div class="name">Enter your PIN</div>
+    <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+    <p class="note" role="status"></p>
+    <div class="pad"></div>
+  </div>
+</template>
+<template id="home">
+  <div class="screen home">
+    <div class="name">Money Manager</div>
+    <div class="hero">Safe to spend per day<b>EGP 250</b>12 days until payday (invented)</div>
+    <div class="card"></div>
+    <div class="card"></div>
+  </div>
+</template>
+
+<script>
+  var phone = document.getElementById('phone'), timers = [];
+  function copy(id) { return document.getElementById(id).content.firstElementChild.cloneNode(true); }
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function leave(node) { node.classList.add('gone'); later(function () { node.remove(); }, 500); }
+
+  var logo;
+  function start() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    phone.textContent = '';
+    logo = copy('logo');
+    phone.appendChild(logo);
+    later(function () { logo.classList.add('top'); phone.appendChild(lock()); }, 1300);
+  }
+
+  var style = 'line';
+  function unlock(node) {
+    logo.classList.remove('top');
+    logo.classList.add('zoom');
+    node.style.animation = 'none';
+    node.classList.add('gone');
+    if (style === 'fly') {
+      logo.classList.add('fly');
+      later(function () { node.remove(); phone.insertBefore(copy('home'), logo); }, 1150);
+      return;
+    }
+    /* Each layer follows the one before it; Home is last and on top. */
+    var colours = style === 'bands' ? ['#F8FAFC', '#34D399', '#3B82F6'] : ['linear-gradient(180deg,#34D399,#3B82F6)'];
+    var delays = style === 'bands' ? [0, .05, .15, .27] : [0, .045];
+    later(function () {
+      var bands = colours.map(function (colour) {
+        var band = document.createElement('div');
+        band.style.background = colour;
+        return band;
+      });
+      var layers = bands.concat(copy('home'));
+      layers.forEach(function (layer, i) {
+        layer.classList.add('wipe');
+        layer.style.animationDelay = delays[i] + 's';
+        phone.appendChild(layer);
+      });
+      later(function () {
+        node.remove();
+        logo.remove();
+        bands.forEach(function (band) { band.remove(); });
+      }, 1200);
+    }, style === 'bands' ? 750 : 500);
+  }
+
+  function lock() {
+    var node = copy('lock'), pin = '', tries = 0;
+    var dots = node.querySelectorAll('.dot'), note = node.querySelector('.note'), pad = node.querySelector('.pad');
+    function draw() { dots.forEach(function (d, i) { d.classList.toggle('on', i < pin.length); }); }
+    function press(digit) {
+      if (pin.length >= 4) return;
+      pin += digit;
+      note.textContent = '';
+      draw();
+      if (pin.length < 4) return;
+      later(function () {
+        if (pin === '1234') { unlock(node); return; }
+        tries += 1;
+        pin = '';
+        draw();
+        note.className = 'note bad';
+        note.textContent = tries < 5 ? 'Wrong PIN. ' + (5 - tries) + ' tries left.' : 'Too many tries. Wait 15 minutes.';
+        var row = node.querySelector('.dots');
+        row.classList.remove('shake');
+        void row.offsetWidth;
+        row.classList.add('shake');
+        if (tries >= 5) pad.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+      }, 200);
+    }
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0'].forEach(function (d) {
+      var b = document.createElement(d ? 'button' : 'span');
+      if (d) { b.type = 'button'; b.textContent = d; b.addEventListener('click', function () { press(d); }); }
+      pad.appendChild(b);
+    });
+    var erase = document.createElement('button');
+    erase.type = 'button';
+    erase.className = 'erase';
+    erase.textContent = 'Delete';
+    erase.addEventListener('click', function () { pin = pin.slice(0, -1); draw(); });
+    pad.appendChild(erase);
+    return node;
+  }
+
+  document.getElementById('styles').addEventListener('click', function (event) {
+    var chosen = event.target.getAttribute('data-style');
+    if (!chosen) return;
+    style = chosen;
+    this.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b === event.target ? 'true' : 'false'); });
+    start();
+  });
+  document.getElementById('replay').addEventListener('click', start);
+  document.getElementById('theme').addEventListener('click', function () {
+    document.documentElement.classList.toggle('light');
+    start();
+  });
+  start();
+</script>
+</html>

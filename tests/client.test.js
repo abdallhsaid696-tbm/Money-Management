@@ -54,7 +54,7 @@ test('only the Owner is sent the screens', () => {
     const s = {
       console: { error: () => {} },
       Session: { getActiveUser: () => ({ getEmail: () => user }) },
-      PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'owner@example.com' }) },
+      PropertiesService: { getScriptProperties: () => ({ getProperty: (key) => key === 'OWNER_EMAIL' ? 'owner@example.com' : null }) },
       HtmlService: {
         createHtmlOutput: (text) => { made.push(text); return output(); },
         createTemplateFromFile: (name) => { made.push(name); return { evaluate: output }; }

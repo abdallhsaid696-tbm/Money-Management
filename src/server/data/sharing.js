@@ -25,5 +25,5 @@ function isShared_(file) {
 }
 
 function apiCheckSharing() {
-  return report_(ownerCall_(function () { return checkSharing_(); }));
+  return report_(pageCall_(function () { return checkSharing_(); }));
 }

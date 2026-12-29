@@ -1,0 +1,138 @@
+<script>
+'use strict';
+/*
+ * The launch screen and the PIN pad. It only hides the app while the server
+ * decides: the data itself is refused until the PIN is right.
+ */
+function buildGate(ui) {
+  var el = ui.el;
+  var gate = document.getElementById('gate');
+  var logo = document.getElementById('gate-logo');
+  var edge = document.getElementById('gate-edge');
+  var app = document.querySelector('.app');
+  var panel = null, pin = '', busy = false, hasPin = false, started = Date.now(), leaving = 0;
+
+  function cover() {
+    clearTimeout(leaving);
+    gate.hidden = false;
+    gate.classList.remove('wipe');
+    edge.hidden = true;
+    app.setAttribute('inert', '');
+  }
+
+  /* The edge of light crosses the screen and leaves the app behind it. */
+  function reveal() {
+    edge.hidden = false;
+    gate.classList.add('wipe');
+    app.removeAttribute('inert');
+    leaving = setTimeout(function () {
+      gate.hidden = true;
+      edge.hidden = true;
+      logo.className = 'logo';
+    }, 1000);
+  }
+
+  function open() {
+    if (panel) { panel.remove(); panel = null; }
+    if (logo.classList.contains('top')) logo.className = 'logo back';
+    ui.load().then(function (locked) {
+      if (locked) ask();
+      else reveal();
+    });
+  }
+
+  function dots() {
+    Array.prototype.forEach.call(panel.querySelectorAll('.dot'), function (d, i) { d.classList.toggle('on', i < pin.length); });
+  }
+
+  function say(text) {
+    var note = panel.querySelector('.note');
+    note.textContent = text;
+    var row = panel.querySelector('.dots');
+    row.classList.remove('shake');
+    void row.offsetWidth;
+    row.classList.add('shake');
+  }
+
+  function press(digit) {
+    if (busy || !panel || pin.length >= 6) return;
+    pin += digit;
+    panel.querySelector('.note').textContent = '';
+    dots();
+    if (pin.length < 6) return;
+    busy = true;
+    panel.querySelector('.note').textContent = 'Checking\u2026';
+    ui.call('apiUnlock', { pin: pin }).then(function (result) {
+      busy = false;
+      ui.setToken(result.token);
+      open();
+    }, function (failure) {
+      busy = false;
+      pin = '';
+      if (!panel) return;
+      dots();
+      var code = failure.fields && failure.fields[0].code;
+      var left = code && code.indexOf('left') === 0 ? Number(code.slice(4)) : 0;
+      say(left ? 'Wrong PIN. ' + left + (left === 1 ? ' try left.' : ' tries left.')
+        : code === 'wait' ? 'Too many tries. Wait 15 minutes.'
+        : failure.number ? 'Not checked (error ' + failure.number + ').' : 'No connection. Try again.');
+    });
+  }
+
+  function erase() {
+    if (busy) return;
+    pin = pin.slice(0, -1);
+    dots();
+  }
+
+  function ask() {
+    cover();
+    if (panel) return;
+    pin = '';
+    busy = false;
+    logo.className = 'logo top';
+    panel = el('div', 'pin-panel');
+    panel.appendChild(el('h2', '', 'Enter your PIN'));
+    var row = el('div', 'dots');
+    for (var i = 0; i < 6; i++) row.appendChild(el('span', 'dot'));
+    panel.appendChild(row);
+    var note = el('p', 'note muted');
+    note.setAttribute('role', 'status');
+    panel.appendChild(note);
+    var pad = el('div', 'pin-pad');
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0'].forEach(function (d) {
+      if (!d) { pad.appendChild(el('span')); return; }
+      var key = el('button', '', d);
+      key.type = 'button';
+      key.addEventListener('click', function () { press(d); });
+      pad.appendChild(key);
+    });
+    var back = el('button', 'erase', 'Delete');
+    back.type = 'button';
+    back.addEventListener('click', erase);
+    pad.appendChild(back);
+    panel.appendChild(pad);
+    gate.appendChild(panel);
+  }
+
+  document.addEventListener('keydown', function (event) {
+    if (gate.hidden || !panel) return;
+    if (/^\d$/.test(event.key)) press(event.key);
+    else if (event.key === 'Backspace') erase();
+  });
+
+  return {
+    hasPin: function () { return hasPin; },
+    setHasPin: function (value) { hasPin = value; },
+    ask: ask,
+    start: function () {
+      cover();
+      function after(next) { setTimeout(next, Math.max(0, 1100 - (Date.now() - started))); }
+      ui.call('apiLockState').then(function (state) {
+        hasPin = !!state.locked;
+        after(hasPin ? ask : open);
+      }, function () { after(open); }); // the app then says it could not load
+    }
+  };
+}
+</script>

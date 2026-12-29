@@ -3,7 +3,7 @@
  * Drive (scope drive.file) and are not protected, which the page says.
  */
 function apiExport() {
-  return ownerCall_(function () {
+  return pageCall_(function () {
     var files = withLock_(function (book) { return exportFiles_(readData_(book)); });
     var stamp = new Date().toISOString().slice(0, 19).replace(/:/g, '') + 'Z';
     var made = files.map(function (file) {
