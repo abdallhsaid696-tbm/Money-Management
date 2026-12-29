@@ -244,7 +244,12 @@ function buildAdd(ui) {
     }
     return nodes;
   }
-  build.start = function (type) { values = blank(type); error = ''; errorAt = ''; requestId = ui.requestId(); };
+  build.start = function (type, preset) {
+    values = Object.assign(blank(type), preset);
+    error = '';
+    errorAt = '';
+    requestId = ui.requestId();
+  };
   return build;
 }
 </script>

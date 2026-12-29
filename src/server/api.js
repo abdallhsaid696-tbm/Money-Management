@@ -95,7 +95,7 @@ function forPage_(record) {
 
 function loadAll_(book) {
   var data = {};
-  ['Accounts', 'CardStatements', 'Categories', 'PaydayExceptions', 'Bills', 'Installments', 'People', 'Loans', 'Holdings', 'Transactions'].forEach(function (tab) {
+  ['Accounts', 'CardStatements', 'Categories', 'PaydayExceptions', 'Bills', 'Installments', 'People', 'Loans', 'Holdings', 'Assets', 'Prices', 'Transactions'].forEach(function (tab) {
     data[tab] = readRecords_(book, tab);
   });
   var ledger = ledger_(data);
@@ -106,7 +106,13 @@ function loadAll_(book) {
   }
   var today = today_();
   var cycle = cycleAt_(today, Number(settings.salary_day) || 25, data.PaydayExceptions);
+  var figures = moneyFigures_(Object.assign({}, data, { Settings: settings }), today);
+  var cardDue = {};
+  figures.card_dues.forEach(function (c) { cardDue[c.id] = c.due_pt; });
+  var prices = data.Prices.slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).pop();
   return {
+    figures: figures,
+    prices: prices ? forPage_(prices) : null,
     today: today,
     cycle: cycle,
     bills: list('Bills', function (b) {
@@ -117,7 +123,12 @@ function loadAll_(book) {
     }),
     settings: settings,
     accounts: list('Accounts', function (a) {
-      return { balance_pt: ledger.accounts[a.id], unbilled_pt: unbilled_(data, a.id) };
+      var shown = { balance_pt: ledger.accounts[a.id], unbilled_pt: unbilled_(data, a.id) };
+      if (a.kind === 'credit') {
+        shown.due_pt = cardDue[a.id] || 0;
+        shown.due_date = dueDate_(a.due_day, cycle.start, cycle.end);
+      }
+      return shown;
     }),
     installments: list('Installments', function (i) {
       var state = installmentState_(i, live_(data.Transactions), cycle.cycle);

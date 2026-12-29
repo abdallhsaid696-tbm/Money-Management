@@ -82,6 +82,20 @@
   .danger { min-height:52px; border:0; border-radius:14px; background:var(--bad); color:var(--bg); font-weight:600; }
   .danger.outline { border:1.5px solid var(--bad); background:transparent; color:var(--bad); }
   .card-title { justify-content:space-between; }
+  .hero { background:linear-gradient(160deg,#1E40AF,#172554); color:#fff; border-radius:20px; padding:18px; }
+  .hero-muted { color:#C7D2FE; }
+  .hero-line { display:flex; justify-content:space-between; gap:10px; padding:4px 0; font-size:14px; }
+  .hero .hero-line { border-top:1px solid rgba(255,255,255,.16); }
+  .tiles { display:flex; gap:8px; margin-top:10px; }
+  .tile { flex:1; min-width:0; background:rgba(255,255,255,.1); border-radius:14px; padding:8px 12px; overflow-wrap:anywhere; }
+  .tile .big { font-weight:700; font-size:18px; }
+  .banner { display:flex; align-items:center; gap:10px; border:1px solid var(--warn); border-radius:16px; padding:8px 12px; }
+  .banner .text { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .pill-button { min-height:44px; min-width:64px; padding:0 16px; border:1px solid var(--edge); border-radius:999px; background:var(--card); font-weight:600; flex:none; }
+  .budget { border-top:1px solid var(--line); padding:8px 0; }
+  .bar { height:8px; border-radius:8px; background:var(--sunk); overflow:hidden; }
+  .bar span { display:block; height:8px; border-radius:8px; background:var(--primary); }
+  .bar.over span { background-color:var(--bad); background-image:repeating-linear-gradient(135deg,transparent 0 4px,rgba(0,0,0,.45) 4px 8px); }
   .skeleton { flex:none; border-radius:18px; background:var(--card); height:76px; animation:pulse 1.2s ease-in-out infinite alternate; }
   @keyframes pulse { from { opacity:.5; } to { opacity:1; } }
   @media (prefers-reduced-motion:reduce) { .skeleton { animation:none; } }

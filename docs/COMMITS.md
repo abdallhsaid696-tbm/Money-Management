@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0039 · T-049 · Add the Home screen and typed prices
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 18:02
+- Commit: latest
+- Created: `src/client/home.html`, `src/server/prices-api.js`
+- Updated: `docs/SECURITY-REVIEW.md`, `src/client/add.html`, `src/client/app.html`, `src/client/index.html`, `src/client/loans.html`, `src/client/money.html`, `src/client/settings.html`, `src/client/styles.html`, `src/server/api.js`, `src/server/core/figures.js`, `tasks/M3-PLAN.md`, `tests/api.test.js`
+- Deleted: none
+
 ## C-0038 · T-048 · Add loans and repayments
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 17:57
-- Commit: latest
+- Commit: `d54af1c`
 - Created: `src/client/loans.html`, `src/server/loans-api.js`
 - Updated: `docs/SECURITY-REVIEW.md`, `src/client/app.html`, `src/client/index.html`, `src/client/money.html`, `tasks/M3-PLAN.md`, `tests/api.test.js`
 - Deleted: none

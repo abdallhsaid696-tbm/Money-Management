@@ -20,7 +20,7 @@
     cash: 'M2 7h20v10H2zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z'
   };
   var TABS = [['home', 'Home'], ['money', 'Money'], ['add', 'Add'], ['wealth', 'Wealth'], ['insights', 'Insights']];
-  var state = { screen: 'money', last: 'money', data: null, error: 0, loading: true };
+  var state = { screen: 'home', last: 'home', fromHome: false, data: null, error: 0, loading: true };
 
   function byId(id) { return document.getElementById(id); }
 
@@ -104,7 +104,7 @@
   }
 
   var SCREENS = {
-    home: { title: 'Money Manager', build: function () { return [empty('Home', 'Safe to spend, bills and budgets arrive in milestone 3.')]; } },
+    home: { title: 'Money Manager', build: function (data) { return homeScreen(data); } },
     money: { title: 'Money', build: function () { return moneyView.build(); } },
     add: { title: 'Add', build: function (data) { return addScreen(data); } },
     wealth: { title: 'Wealth', build: function () { return [empty('Wealth', 'Arrives in milestone 4.')]; } },
@@ -114,15 +114,33 @@
   };
 
   var setup = null;
+  /* A screen opened from a Home button goes back to Home, also once it is done. */
+  function fromHome(screen, then) {
+    go(screen);
+    state.fromHome = true;
+    then();
+  }
+  function reloadFrom() {
+    if (state.fromHome) go('home');
+    load(true);
+  }
+  var homeScreen = buildHome({
+    el: el, money: money,
+    payBill: function (id) { fromHome('settings', function () { settingsView.openPay(id); }); },
+    installment: function (id) { fromHome('money', function () { moneyView.openInstallment(id); }); },
+    loan: function (id) { fromHome('money', function () { loansView.open(id); }); },
+    payCard: function (id, due) { addScreen.start('transfer', { to: id, amount: String(due / 100) }); go('add'); },
+    add: function (type) { addScreen.start(type); go('add'); }
+  });
   var loansView = buildLoans({
     el: el, call: call, money: money, requestId: requestId, toast: toast,
-    redraw: function () { render(); }, reload: function () { load(true); },
+    redraw: function () { render(); }, reload: reloadFrom,
     data: function () { return state.data; }
   });
   var moneyView = buildMoney({
     loans: loansView,
     el: el, icon: icon, call: call, money: money, requestId: requestId, toast: toast,
-    redraw: function () { render(); }, reload: function () { load(true); },
+    redraw: function () { render(); }, reload: reloadFrom,
     data: function () { return state.data; },
     transfer: function () { addScreen.start('transfer'); go('add'); }
   });
@@ -133,7 +151,7 @@
   });
   var settingsView = buildSettings({
     el: el, call: call, money: money, requestId: requestId, toast: toast,
-    redraw: function () { render(); }, reload: function () { load(true); },
+    redraw: function () { render(); }, reload: reloadFrom,
     data: function () { return state.data; }
   });
   var addScreen = buildAdd({
@@ -152,7 +170,7 @@
     if (settingUp && !setup) {
       setup = buildSetup({
         el: el, call: call, toast: toast, redraw: render, requestId: requestId,
-        done: function () { setup = null; state.screen = 'money'; load(); }
+        done: function () { setup = null; state.screen = 'home'; load(); }
       });
     }
     var adding = !settingUp && state.screen === 'add' && !state.loading && state.error === null;
@@ -169,7 +187,10 @@
     var screen = settingUp ? { title: 'Welcome', build: setup } : SCREENS[state.screen];
     var title = editingEntry ? 'Edit entry' : inAccount ? moneyView.title() : inSettings ? settingsView.title() : screen.title;
     byId('title').textContent = title;
-    byId('subtitle').textContent = state.data && state.screen === 'home' ? state.data.today : '';
+    byId('subtitle').textContent = state.data && state.screen === 'home' && !settingUp
+      ? new Date(state.data.today + 'T00:00:00Z').toLocaleDateString('en-GB',
+        { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '')
+      : '';
 
     var content;
     if (state.loading) content = [el('div', 'skeleton'), el('div', 'skeleton'), el('div', 'skeleton')];
@@ -202,6 +223,7 @@
     var aside = ['add', 'history', 'settings']; // screens with a Back button
     if (aside.indexOf(screen) >= 0 && aside.indexOf(state.screen) < 0) state.last = state.screen;
     settingsView.close();
+    state.fromHome = false;
     if (screen === 'add') byId('toast').hidden = true; // it would cover the number pad
     historyView.close();
     moneyView.close();
@@ -255,7 +277,8 @@
   });
   byId('back').appendChild(icon('back'));
   byId('back').addEventListener('click', function () {
-    if (state.screen === 'history' && historyView.editing()) { historyView.close(); render(); }
+    if (state.fromHome) go('home');
+    else if (state.screen === 'history' && historyView.editing()) { historyView.close(); render(); }
     else if (state.screen === 'money') moneyView.back();
     else if (state.screen === 'settings' && settingsView.editing()) settingsView.back();
     else go(state.last);

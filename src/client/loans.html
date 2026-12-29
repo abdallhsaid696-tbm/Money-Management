@@ -218,7 +218,8 @@ function buildLoans(ui) {
       if (view.mode === 'repay' || view.mode === 'edit') show('loan', view.id);
       else { view = null; ui.redraw(); }
     },
-    close: function () { view = null; }
+    close: function () { view = null; },
+    open: function (id) { show('loan', id); }
   };
 }
 </script>

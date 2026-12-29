@@ -21,7 +21,7 @@ function load() {
   };
   vm.createContext(s);
   const files = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/cycle.js', 'core/figures.js', 'access.js',
-    'data/setup.js', 'data/store.js', 'data/log.js', 'api.js', 'setup-api.js', 'entry-api.js', 'bills-api.js', 'loans-api.js'];
+    'data/setup.js', 'data/store.js', 'data/log.js', 'api.js', 'setup-api.js', 'entry-api.js', 'bills-api.js', 'loans-api.js', 'prices-api.js'];
   vm.runInContext(files.map(read).join('\n'), s);
   s.setupSheet();
   // As google.script.run does, only plain data goes in and out.
@@ -290,4 +290,20 @@ test('an old loan moves no money, repayments reduce one loan only, never below z
   d = data();
   assert.deepStrictEqual(d.loans.map((l) => l.remaining_pt), [2000, 500]);
   assert.strictEqual(d.accounts[0].balance_pt, 101000);
+});
+
+test('Home figures come with the load, and typed prices value the gold', () => {
+  const { app, bank, data } = ready();
+  app.call('apiAddEntry', { requestId: requestId(), holding_type: 'gold21',
+    input: { date: '2026-12-29', type: 'buy', amount_pt: 50000, from_account_id: bank.id, qty_e4: 20000 } });
+  let d = data();
+  assert.strictEqual(d.figures.cash_debit_pt, 50000);
+  assert.strictEqual(d.figures.unpriced_holding_ids.length, 1);
+  assert.strictEqual(d.prices, null);
+  const prices = { g24_pt: 40000, g21_pt: 30000, usd_e4: 500000, eur_e4: 550000 };
+  assert.strictEqual(app.call('apiSavePrices', prices).ok, true);
+  assert.strictEqual(app.call('apiSavePrices', Object.assign({}, prices, { g21_pt: 35000 })).ok, true);
+  assert.strictEqual(app.call('apiSavePrices', { g24_pt: -1, usd_e4: 1, eur_e4: 1 }).ok, false);
+  d = data();
+  assert.deepStrictEqual([d.figures.unpriced_holding_ids.length, d.figures.net_worth_pt], [0, 50000 + 70000]);
 });

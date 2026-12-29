@@ -134,7 +134,7 @@ function moneyFigures_(data, today) {
     if (value === null) unpriced.push(h.id);
     return value || 0;
   });
-  var assets = sum_(data.Assets || [], function (a) { return a.value_pt; });
+  var assets = sum_(open_(data.Assets), function (a) { return a.value_pt; });
   var owedToMe = sum_(loansOpen_(data.Loans, ledger, 'owed_to_me'), remaining);
   var totalOwed = sum_(cards, function (c) { return ledger.accounts[c.id]; }) +
     sum_(installments, function (i) { return i.remaining_pt; }) + sum_(iOwe, remaining);

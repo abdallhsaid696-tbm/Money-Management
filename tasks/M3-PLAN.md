@@ -36,3 +36,5 @@ The main chat does the work; the Owner reviews each step before it is pushed. Sc
 - Step 5 built: installments on Money, free limit allows for them, and a statement records the month's installments. "Correct balance" on a card now asks for the bank's figure (DATA-MODEL).
 - Step 5 pushed; the Owner checked it on his iPhone.
 - Step 6 built: loans on Money with repayments, due dates, overdue marks and old loans that move no money.
+- Step 6 pushed; the Owner checked it on his iPhone.
+- Step 7 built: Home, and typed gold and currency prices in Settings. The app opens on Home.

@@ -402,7 +402,8 @@ function buildMoney(ui) {
       else if (view && ['new', 'account', 'inst', 'instForm'].indexOf(view.mode) < 0) show('account', view.id);
       else { view = null; ui.redraw(); }
     },
-    close: function () { view = null; ui.loans.close(); }
+    close: function () { view = null; ui.loans.close(); },
+    openInstallment: function (id) { show('inst', id); }
   };
 }
 </script>

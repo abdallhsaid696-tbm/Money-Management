@@ -1,0 +1,162 @@
+<script>
+'use strict';
+/* Home (PRD 6.1). It only shows figures the server worked out; nothing is calculated here. */
+function buildHome(ui) {
+  var el = ui.el;
+
+  function day(date, weekday) {
+    var options = { day: 'numeric', month: 'short', timeZone: 'UTC' };
+    if (weekday) options.weekday = 'short';
+    return new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB', options).replace(',', '');
+  }
+
+  function button(className, label, onClick) {
+    var b = el('button', className, label);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function card(title, side) {
+    var box = el('section', 'card');
+    var head = el('div', 'card-title');
+    head.appendChild(el('h2', '', title));
+    if (side) head.appendChild(el('span', 'small muted', side));
+    box.appendChild(head);
+    return box;
+  }
+
+  function open(list) { return list.filter(function (r) { return r.closed !== true; }); }
+
+  function egp(piastres) { return 'EGP ' + ui.money(piastres); }
+
+  /* Bills not paid that are overdue, due today or due tomorrow. */
+  function reminders(d) {
+    var tomorrow = new Date(Date.parse(d.today + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+    return open(d.bills).filter(function (b) { return !b.paid && b.due_date <= tomorrow; }).map(function (b) {
+      var when = b.due_date < d.today ? 'is overdue' : b.due_date === d.today ? 'is due today' : 'is due tomorrow';
+      var box = el('div', 'banner');
+      box.appendChild(el('span', 'text', 'Reminder: ' + b.name + ', ' + egp(b.amount_pt) + ', ' + when + '.'));
+      box.appendChild(button('pill-button', 'Pay', function () { ui.payBill(b.id); }));
+      return box;
+    });
+  }
+
+  function hero(d) {
+    var f = d.figures;
+    var box = el('section', 'hero');
+    box.appendChild(el('div', 'hero-muted', 'Safe to spend per day'));
+    box.appendChild(el('div', 'figure', egp(f.safe_per_day_pt)));
+    box.appendChild(el('div', 'hero-muted', f.short_pt
+      ? 'You are ' + egp(f.short_pt) + ' short of what is due before payday.'
+      : f.cycle.days_left + (f.cycle.days_left === 1 ? ' day' : ' days') + ' until payday, ' + day(f.cycle.next_payday, true)));
+    [['Cash and debit', f.cash_debit_pt], ['\u2212 Unpaid bills and installments', f.unpaid_bills_pt],
+      ['\u2212 Card amount due now', f.cards_due_pt], ['\u2212 Loans due before payday', f.loans_due_pt],
+      ['= Available to spend', f.available_pt]].forEach(function (line) {
+      var row = el('div', 'hero-line');
+      row.appendChild(el('span', '', line[0]));
+      row.appendChild(el('span', '', egp(line[1])));
+      box.appendChild(row);
+    });
+    var tiles = el('div', 'tiles');
+    [['Net worth', f.net_worth_pt], ['Total owed', f.total_owed_pt]].forEach(function (t) {
+      var tile = el('div', 'tile');
+      tile.appendChild(el('div', 'hero-muted small', t[0]));
+      tile.appendChild(el('div', 'big', egp(t[1])));
+      tiles.appendChild(tile);
+    });
+    box.appendChild(tiles);
+    if (f.unpriced_holding_ids.length) {
+      var names = d.holdings.filter(function (h) { return f.unpriced_holding_ids.indexOf(h.id) >= 0; })
+        .map(function (h) { return h.name; });
+      box.appendChild(el('div', 'hero-muted small', 'Net worth leaves out ' + names.join(', ') + ': no price yet.'));
+    }
+    return box;
+  }
+
+  /* Bills, installments and cards still to pay, by date. */
+  function due(d) {
+    var items = [];
+    open(d.bills).forEach(function (b) {
+      if (!b.paid) items.push({ date: b.due_date, name: b.name, amount: b.amount_pt, label: 'Pay',
+        act: function () { ui.payBill(b.id); } });
+    });
+    open(d.installments).forEach(function (i) {
+      if (i.due_pt) items.push({ date: i.due_date, name: i.item + ' installment', amount: i.due_pt, label: 'Record',
+        act: function () { ui.installment(i.id); } });
+    });
+    open(d.accounts).forEach(function (a) {
+      if (a.due_pt) items.push({ date: a.due_date, name: a.name, amount: a.due_pt, label: 'Pay',
+        act: function () { ui.payCard(a.id, a.due_pt); } });
+    });
+    var box = card('Due before payday');
+    items.sort(function (a, b) { return a.date.localeCompare(b.date); }).forEach(function (item) {
+      var row = el('div', 'row');
+      var text = el('span', 'text');
+      text.appendChild(el('span', 'strong block', item.name));
+      text.appendChild(el('span', 'small muted block',
+        (item.date < d.today ? 'Overdue, due ' : 'Due ') + day(item.date) + ' · ' + egp(item.amount)));
+      row.appendChild(text);
+      var act = button('pill-button', item.label, item.act);
+      act.setAttribute('aria-label', item.label + ' ' + item.name);
+      row.appendChild(act);
+      box.appendChild(row);
+    });
+    if (!items.length) box.appendChild(el('p', 'note muted', 'Nothing left to pay.'));
+    return box;
+  }
+
+  function loans(d) {
+    var list = open(d.loans).filter(function (l) { return l.remaining_pt > 0; })
+      .sort(function (a, b) { return (a.due_date || '9999').localeCompare(b.due_date || '9999'); });
+    if (!list.length) return null;
+    var box = card('Loans');
+    list.forEach(function (l) {
+      var person = d.people.filter(function (p) { return p.id === l.person_id; })[0];
+      var name = person ? person.name : 'Someone';
+      var row = button('row entry', '', function () { ui.loan(l.id); });
+      var text = el('span', 'text');
+      text.appendChild(el('span', 'strong block', l.direction === 'owed_to_me' ? name + ' owes you' : 'You owe ' + name));
+      text.appendChild(el('span', 'small block' + (l.due_date && l.due_date < d.today ? ' error' : ' muted'),
+        !l.due_date ? 'No due date' : (l.due_date < d.today ? 'Overdue, due ' : 'Due ') + day(l.due_date)));
+      row.appendChild(text);
+      row.appendChild(el('span', 'amount', ui.money(l.remaining_pt)));
+      box.appendChild(row);
+    });
+    return box;
+  }
+
+  function budget(d) {
+    var f = d.figures;
+    var capped = open(d.categories).filter(function (c) { return c.cap_pt > 0; });
+    if (!capped.length) return null;
+    var percent = Math.round(100 * f.budget.used_pt / f.budget.cap_pt);
+    var box = card('Budget', ui.money(f.budget.used_pt) + ' of ' + ui.money(f.budget.cap_pt) + ' (' + percent + '%)');
+    function spent(c) { return f.spent_by_category[c.id] || 0; }
+    capped.sort(function (a, b) { return spent(b) / b.cap_pt - spent(a) / a.cap_pt; }).slice(0, 5).forEach(function (c) {
+      var row = el('div', 'budget');
+      var top = el('div', 'hero-line');
+      top.appendChild(el('span', 'strong', c.name));
+      top.appendChild(spent(c) > c.cap_pt
+        ? el('span', 'error', 'Over by ' + ui.money(spent(c) - c.cap_pt))
+        : el('span', 'muted', ui.money(spent(c)) + ' of ' + ui.money(c.cap_pt)));
+      var bar = el('div', 'bar' + (spent(c) > c.cap_pt ? ' over' : ''));
+      bar.setAttribute('aria-hidden', 'true');
+      var fill = el('span');
+      fill.style.width = Math.max(0, Math.min(100, 100 * spent(c) / c.cap_pt)) + '%';
+      bar.appendChild(fill);
+      row.appendChild(top);
+      row.appendChild(bar);
+      box.appendChild(row);
+    });
+    return box;
+  }
+
+  return function (d) {
+    var buttons = el('div', 'buttons');
+    buttons.appendChild(button('primary', '\u2212 Add expense', function () { ui.add('expense'); }));
+    buttons.appendChild(button('secondary', '+ Add income', function () { ui.add('income'); }));
+    return reminders(d).concat([hero(d), buttons, due(d), loans(d), budget(d)]).filter(Boolean);
+  };
+}
+</script>

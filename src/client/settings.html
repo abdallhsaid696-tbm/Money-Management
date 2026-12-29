@@ -147,16 +147,18 @@ function buildSettings(ui) {
     return box;
   }
 
+  function startPay(b) {
+    var accounts = openAccounts();
+    var from = accounts.filter(function (a) { return a.id === b.account_id; })[0] ||
+      accounts.filter(function (a) { return a.kind === 'debit'; })[0] || accounts[0];
+    open('pay', b, { amount: String(b.amount_pt / 100), from: from ? from.id : '' });
+  }
+
   function billDetail() {
     var b = view.record;
     var nodes = [el('p', 'note', ui.money(b.amount_pt) + ' EGP · day ' + b.due_day + ' · ' + billStatus(b))];
     if (!b.paid) {
-      nodes.push(button('primary', 'Pay', function () {
-        var accounts = openAccounts();
-        var from = accounts.filter(function (a) { return a.id === b.account_id; })[0] ||
-          accounts.filter(function (a) { return a.kind === 'debit'; })[0] || accounts[0];
-        open('pay', b, { amount: String(b.amount_pt / 100), from: from ? from.id : '' });
-      }));
+      nodes.push(button('primary', 'Pay', function () { startPay(b); }));
     }
     nodes.push(button('secondary', 'Edit', function () {
       open('billForm', b, { name: b.name, amount: String(b.amount_pt / 100), due: String(b.due_day), from: b.account_id });
@@ -262,6 +264,12 @@ function buildSettings(ui) {
     other.appendChild(item('Zakat date', s.zakat_date || 'Not set', function () {
       open('zakat', null, { zakat_date: s.zakat_date || '' });
     }));
+    var p = data().prices;
+    other.appendChild(item('Gold and currency prices', p ? 'Typed on ' + p.date : 'Not set', function () {
+      function units(v) { return v ? String(v / 10000) : ''; }
+      open('prices', null, { g24: p ? typed(p.g24_pt) : '', g21: p ? typed(p.g21_pt) : '', g18: p ? typed(p.g18_pt) : '',
+        usd: p ? units(p.usd_e4) : '', eur: p ? units(p.eur_e4) : '' });
+    }));
     return [monthly, other];
   }
 
@@ -292,6 +300,27 @@ function buildSettings(ui) {
       field('Usual salary (EGP, optional)', 'expected_salary_pt', 'text', 'decimal'),
       field('Usual amount you move to savings (EGP, optional)', 'savings_amount_pt', 'text', 'decimal'),
       errorNode('form'), button('primary', view.saving ? 'Saving…' : 'Save', savePay)];
+  }
+
+  function pricesForm() {
+    return [el('p', 'note muted', 'Used for your net worth. Type what one gram or one unit is worth today.'),
+      field('24K gold, per gram (EGP)', 'g24', 'text', 'decimal'),
+      field('21K gold, per gram (EGP, optional)', 'g21', 'text', 'decimal'),
+      field('18K gold, per gram (EGP, optional)', 'g18', 'text', 'decimal'),
+      field('One US dollar (EGP)', 'usd', 'text', 'decimal'), field('One euro (EGP)', 'eur', 'text', 'decimal'),
+      errorNode('form'), button('primary', view.saving ? 'Saving…' : 'Save', function () {
+        var v = view.values, input = {};
+        var boxes = [['g24', 'g24_pt', parseAmount, true], ['g21', 'g21_pt', parseAmount], ['g18', 'g18_pt', parseAmount],
+          ['usd', 'usd_e4', parseQuantity, true], ['eur', 'eur_e4', parseQuantity, true]];
+        for (var i = 0; i < boxes.length; i++) {
+          var text = (v[boxes[i][0]] || '').trim();
+          if (!text && !boxes[i][3]) continue;
+          var number = boxes[i][2](text);
+          if (!number) return fail(boxes[i][0], 'Type a price above zero.');
+          input[boxes[i][1]] = number;
+        }
+        send('apiSavePrices', input, function () { finish('Saved'); });
+      })];
   }
 
   function zakatForm() {
@@ -384,9 +413,9 @@ function buildSettings(ui) {
   }
 
   var FORMS = { salary: payForm, category: categoryForm, exception: exceptionForm, bill: billDetail, billForm: billForm,
-    pay: payBill, zakat: zakatForm };
+    pay: payBill, zakat: zakatForm, prices: pricesForm };
   var TITLES = { salary: 'Payday and salary', category: 'Category', exception: 'Payday exception', bill: 'Bill',
-    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date' };
+    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices' };
 
   return {
     build: function () { return view ? FORMS[view.mode]() : page ? PAGES[page][1]() : menu(); },
@@ -397,7 +426,12 @@ function buildSettings(ui) {
       else page = '';
       ui.redraw();
     },
-    close: function () { view = null; page = ''; }
+    close: function () { view = null; page = ''; },
+    openPay: function (id) {
+      var bill = data().bills.filter(function (b) { return b.id === id; })[0];
+      page = 'bills';
+      if (bill) startPay(bill);
+    }
   };
 }
 </script>
