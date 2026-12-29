@@ -43,7 +43,7 @@ function load(user = 'owner@example.com') {
   const sources = ['core/access.js', 'core/schema.js', 'core/validate.js', 'core/balances.js', 'core/backup.js', 'access.js',
     'data/setup.js', 'data/store.js', 'data/log.js', 'data/backup.js', 'data/sharing.js', 'api.js', 'erase-api.js',
     'core/rates.js', 'prices-api.js', 'rates-api.js',
-    'core/cycle.js', 'core/figures.js', 'core/insights.js', 'core/reminders.js', 'reminders-api.js'];
+    'core/export.js', 'export-api.js', 'core/cycle.js', 'core/figures.js', 'core/insights.js', 'core/reminders.js', 'reminders-api.js'];
   vm.runInContext(sources.map(read).join('\n'), s);
   s.setupSheet();
   const run = (fn) => JSON.parse(JSON.stringify(fn(s) ?? null));
@@ -265,4 +265,19 @@ test('a change of structure backs up first, and does not happen if the backup fa
   assert.ok([...app.files.values()][0].text.includes('Friend'));
   assert.strictEqual(app.run((s) => s.setupSheet()).data.backedUp, false); // nothing to change
   assert.strictEqual(app.files.size, 1);
+});
+
+test('export makes two files that the sharing check and delete all also cover', () => {
+  const app = load();
+  assert.strictEqual(app.run((s) => s.apiExport()).data.files.length, 2);
+  app.s.monthlyBackup();
+  assert.strictEqual(app.files.size, 3);
+  const exported = [...app.files].find(([, f]) => f.name.endsWith('entries.csv'))[0];
+  app.s.Drive.Files.get = (id) => ({ shared: id === exported, permissions: [] });
+  app.book.getId = () => 'sheet';
+  assert.strictEqual(app.run((s) => s.apiCheckSharing()).data.warning, 'backups');
+  assert.strictEqual(app.run((s) => s.apiDeleteAll({ confirm: 'DELETE' })).data.backupsRemoved, 3);
+  assert.strictEqual(app.files.size, 0);
+  app.state.user = 'someone@example.com';
+  assert.strictEqual(app.run((s) => s.apiExport()).ok, false);
 });

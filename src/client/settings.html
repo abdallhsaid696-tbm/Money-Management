@@ -286,6 +286,22 @@ function buildSettings(ui) {
     return [card];
   }
 
+  function startExport() { open('export', null, {}); }
+
+  function exportForm() {
+    return [el('p', 'note', 'Saves two spreadsheet files to your Google Drive: all your entries, and your accounts.'),
+      el('p', 'note small error', 'The files are not protected. Anyone who can open them can read everything in them. Do not share them.'),
+      errorNode('form'), button('primary', view.saving ? 'Saving\u2026' : 'Export to my Drive', function () {
+        view.saving = true;
+        ui.redraw();
+        ui.call('apiExport').then(function () {
+          view = null;
+          ui.toast('2 files saved to your Drive');
+          ui.redraw();
+        }, function (failure) { fail('form', 'Not exported (error ' + failure.number + ').'); });
+      })];
+  }
+
   var PAGES = { shops: ['Shops', shopsPage], bills: ['Bills', billsPage], salary: ['Salary and payday', salaryPage],
     categories: ['Categories and budgets', categoriesPage] };
 
@@ -320,6 +336,7 @@ function buildSettings(ui) {
     yours.appendChild(item('Sharing check', !checked ? 'Not checked yet'
       : (s.sharing_warning ? 'Something is shared' : 'Nothing shared') + ', ' + shortDate(checked.slice(0, 10)),
     ui.checkSharing));
+    yours.appendChild(item('Export', 'Spreadsheet files in your Drive', startExport));
     yours.appendChild(item('Delete all my data', 'Erase the app and start again', startErase));
     return [monthly, other, yours];
   }
@@ -482,9 +499,9 @@ function buildSettings(ui) {
   }
 
   var FORMS = { salary: payForm, category: categoryForm, exception: exceptionForm, bill: billDetail, billForm: billForm,
-    pay: payBill, zakat: zakatForm, prices: pricesForm, erase: eraseForm };
+    pay: payBill, zakat: zakatForm, prices: pricesForm, erase: eraseForm, export: exportForm };
   var TITLES = { salary: 'Payday and salary', category: 'Category', exception: 'Payday exception', bill: 'Bill',
-    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices', erase: 'Delete all my data' };
+    billForm: 'Bill', pay: 'Pay bill', zakat: 'Zakat date', prices: 'Prices', erase: 'Delete all my data', export: 'Export' };
 
   return {
     build: function () { return view ? FORMS[view.mode]() : page ? PAGES[page][1]() : menu(); },

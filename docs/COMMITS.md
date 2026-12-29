@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0060 · T-070 · Add export to Drive
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 21:17
+- Commit: latest
+- Created: `src/server/core/export.js`, `src/server/export-api.js`, `tests/export.test.js`
+- Updated: `docs/SECURITY-REVIEW.md`, `src/client/settings.html`, `src/server/data/sharing.js`, `src/server/erase-api.js`, `tasks/M5-PLAN.md`, `tests/backup.test.js`
+- Deleted: none
+
 ## C-0059 · T-069 · Back up before the Sheet structure changes
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 21:15
-- Commit: latest
+- Commit: `7d78b71`
 - Created: none
 - Updated: `src/server/data/backup.js`, `src/server/data/setup.js`, `tasks/M5-PLAN.md`, `tests/backup.test.js`, `tests/schema.test.js`
 - Deleted: none

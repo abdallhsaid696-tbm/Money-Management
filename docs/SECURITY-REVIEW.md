@@ -235,4 +235,4 @@ Added with the Owner's yes in M5 step 4: `script.external_request`, limited by `
 
 Added with the Owner's yes in M5 step 5: `script.send_mail` (send, not read), for the reminder email to the Owner's own address. The email holds no amounts, balances or people's names.
 
-Added with the Owner's choice in M5 step 6: `gmail.readonly` and the advanced Gmail service. Google lets it read all mail of the account; the code asks only for the label `MM-bank`. It cannot change mail, so the Owner deletes the message emails and the sent copies himself each week (D4). Public functions added: `setupMailReader`, `readBankMail` (Owner or its timer), `apiConfirmReview`, `apiIgnoreReview`.
+Added with the Owner's choice in M5 step 6: `gmail.readonly` and the advanced Gmail service. Google lets it read all mail of the account; the code asks only for the label `MM-bank`. It cannot change mail, so the Owner deletes the message emails and the sent copies himself each week (D4). Public functions added: `setupMailReader`, `readBankMail` (Owner or its timer), `apiConfirmReview`, `apiIgnoreReview`, `apiExport` (M5 step 10: CSV files in the Owner's Drive, no new permission).

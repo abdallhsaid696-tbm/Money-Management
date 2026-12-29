@@ -45,3 +45,5 @@ The two known gaps in code-message detection (`todo` tests in `tests/redact.test
 - Step 8 built: eye button in the Safe to spend card; kept on the phone; hidden again after 5 minutes away once used.
 - Step 8 done: the Owner saw amounts hide, and hide again after 6 minutes.
 - Step 9 built: `setupSheet` backs up and reads the file back before it adds anything to a Sheet that holds data. A changed column is still refused as a conflict; there is no migration yet.
+- Step 9 done: the Owner's run showed created 1, backedUp true.
+- Step 10 built: Settings, Export: entries and accounts as CSV in the Owner's Drive. The sharing check and delete all cover the export files. No new permission.

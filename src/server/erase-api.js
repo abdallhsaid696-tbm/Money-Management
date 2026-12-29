@@ -1,6 +1,6 @@
 /**
  * "Delete all my data" (SECURITY K5). Empties every tab and deletes the app's
- * backups. The Owner may keep one fresh backup, to bring the data back with
+ * backups and export files. The Owner may keep one fresh backup, to bring the data back with
  * restoreLatestBackup.
  */
 function apiDeleteAll(request) {
@@ -23,12 +23,14 @@ function apiDeleteAll(request) {
 
 function removeBackups_() {
   var removed = 0;
-  var files = listBackups_();
-  while (files.length) { // the list comes in pages
-    files.forEach(function (f) { Drive.Files.remove(f.id); });
-    removed += files.length;
-    files = listBackups_();
-  }
+  [listBackups_, listExports_].forEach(function (list) {
+    var files = list();
+    while (files.length) { // the list comes in pages
+      files.forEach(function (f) { Drive.Files.remove(f.id); });
+      removed += files.length;
+      files = list();
+    }
+  });
   return removed;
 }
 

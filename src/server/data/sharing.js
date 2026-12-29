@@ -9,7 +9,7 @@
 function checkSharing_() {
   var sheetShared = isShared_(Drive.Files.get(SpreadsheetApp.getActiveSpreadsheet().getId(),
     { fields: 'shared,permissions(role)' }));
-  var backupsShared = listBackups_().some(function (f) {
+  var backupsShared = listBackups_().concat(listExports_()).some(function (f) {
     return isShared_(Drive.Files.get(f.id, { fields: 'shared,permissions(role)' }));
   });
   var warning = sheetShared && backupsShared ? 'both' : sheetShared ? 'sheet' : backupsShared ? 'backups' : '';
