@@ -155,7 +155,7 @@ function buildAdd(ui) {
 
   function fail(message) { error = message; ui.redraw(); }
 
-  return function () {
+  function build() {
     var t = values.type, side = sides();
     var types = el('div', 'types');
     TYPES.forEach(function (type) {
@@ -224,6 +224,8 @@ function buildAdd(ui) {
     message.setAttribute('role', 'alert');
     message.hidden = !error;
     return [types, middle, pad, message, button];
-  };
+  }
+  build.start = function (type) { values = blank(type); error = ''; requestId = ui.requestId(); };
+  return build;
 }
 </script>

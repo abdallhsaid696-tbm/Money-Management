@@ -175,3 +175,15 @@ test('a retry adds nothing, and a changed retry is not silently dropped', () => 
   assert.strictEqual(changed.fields[0].code, 'already_saved');
   assert.strictEqual(data().transactions.length, 1);
 });
+
+test('statements are loaded, and an account closes only when empty and can be reopened', () => {
+  const { app, bank, data } = ready();
+  const card = add(app, 'Accounts', account('credit', { limit_pt: 9000, due_day: 1 })).data;
+  add(app, 'CardStatements', { account_id: card.id, statement_date: '2026-12-10', amount_pt: 500 });
+  assert.deepStrictEqual(data().statements.map((s) => s.amount_pt), [500]);
+  const close = (version) => app.call('apiRemove', { tab: 'Accounts', id: bank.id, version, requestId: requestId() });
+  assert.strictEqual(close(1).fields[0].code, 'not_empty');
+  app.call('apiCorrectBalance', { accountId: bank.id, balance_pt: 0, requestId: requestId() });
+  assert.strictEqual(close(1).data.closed, true);
+  assert.strictEqual(app.call('apiRestore', { tab: 'Accounts', id: bank.id, version: 2, requestId: requestId() }).data.closed, false);
+});

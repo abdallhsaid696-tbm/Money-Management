@@ -1,0 +1,261 @@
+<script>
+'use strict';
+/* The Money screen and one account: add, edit, correct the balance, close (G6). */
+function buildMoney(ui) {
+  var el = ui.el;
+  var GROUPS = [['cash', 'Cash', 'cash'], ['debit', 'Debit accounts', 'bank'],
+    ['savings', 'Savings accounts', 'bank'], ['credit', 'Credit cards', 'card']];
+  var KINDS = [['cash', 'Cash'], ['debit', 'Debit'], ['savings', 'Savings'], ['credit', 'Credit card']];
+  var MESSAGES = {
+    required: 'Fill in every box that is not optional.', range: 'A number is out of range.',
+    last4: 'The last digits must be exactly 4 numbers.', date: 'Pick a date.',
+    not_enough: 'This would leave the account below zero.', over_limit: 'This is more than the card limit.',
+    not_empty: 'An account closes only at 0. Move the money out or correct the balance first.',
+    card_number: 'Do not type a full card number.', too_long: 'The name is too long.'
+  };
+  var view = null; // { mode, id, values, error, saving, requestId }
+
+  function accounts() { return ui.data().accounts; }
+  function find(id) { return accounts().filter(function (a) { return a.id === id; })[0]; }
+
+  function show(mode, id, values) {
+    view = { mode: mode, id: id, values: values || {}, error: '', saving: false, requestId: ui.requestId() };
+    ui.redraw();
+  }
+
+  /* Any change gets a new request id, so a retry never stands for different values. */
+  function change(key, value, redraw) {
+    view.values[key] = value;
+    view.requestId = ui.requestId();
+    view.error = '';
+    if (redraw) ui.redraw();
+  }
+
+  function fail(message) { view.saving = false; view.error = message; ui.redraw(); }
+
+  function send(name, request, done) {
+    view.saving = true;
+    view.error = '';
+    ui.redraw();
+    ui.call(name, request).then(done, function (failure) {
+      var code = failure.fields && failure.fields[0].code;
+      if (failure.number === 104) return fail('This account changed meanwhile. Go back and open it again.');
+      fail(MESSAGES[code] || (failure.number ? 'Not saved (error ' + failure.number + ').' : 'No connection. Try again.'));
+    });
+  }
+
+  function finish(message, mode, id) {
+    ui.toast(message);
+    view = mode ? { mode: mode, id: id, values: {}, error: '', saving: false, requestId: ui.requestId() } : null;
+    ui.reload();
+  }
+
+  function button(className, label, onClick) {
+    var b = el('button', className, label);
+    b.type = 'button';
+    b.disabled = !!(view && view.saving);
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function field(label, key, type, mode) {
+    var wrap = el('label', 'field');
+    wrap.appendChild(el('span', 'small muted', label));
+    var input = el('input');
+    input.type = type;
+    if (mode) input.inputMode = mode;
+    input.autocomplete = 'off';
+    input.value = view.values[key] || '';
+    input.addEventListener('input', function () { change(key, input.value); });
+    wrap.appendChild(input);
+    return wrap;
+  }
+
+  function message() {
+    var box = el('div', 'small error', view.error);
+    box.setAttribute('role', 'alert');
+    box.hidden = !view.error;
+    return box;
+  }
+
+  function list() {
+    var buttons = el('div', 'buttons');
+    buttons.appendChild(button('primary', 'Transfer', ui.transfer));
+    buttons.appendChild(button('secondary', 'Add account', function () { show('new', '', { kind: 'debit' }); }));
+    var open = accounts().filter(function (a) { return a.closed !== true; });
+    var nodes = [buttons];
+    GROUPS.forEach(function (group) {
+      var mine = open.filter(function (a) { return a.kind === group[0]; });
+      if (!mine.length) return;
+      var card = el('section', 'card');
+      var head = el('div', 'card-title');
+      head.appendChild(el('h2', '', group[1]));
+      card.appendChild(head);
+      mine.forEach(function (a) { card.appendChild(accountRow(a, group[2])); });
+      nodes.push(card);
+    });
+    if (!open.length) nodes.push(el('p', 'muted', 'No open accounts.'));
+    return nodes;
+  }
+
+  function accountRow(a, iconName) {
+    var line = el('button', 'row entry');
+    line.type = 'button';
+    var badge = el('span', 'badge');
+    badge.appendChild(ui.icon(iconName));
+    var text = el('span', 'text');
+    var digits = a.last4 ? '•••• ' + a.last4 : '';
+    var card = a.kind === 'credit';
+    text.appendChild(el('span', 'strong block', a.name));
+    text.appendChild(el('span', 'small muted block', card
+      ? ['Owed', 'due day ' + a.due_day, 'limit ' + ui.money(a.limit_pt), digits].filter(Boolean).join(' · ')
+      : digits));
+    var right = el('span', 'amount' + (card ? ' owed' : ''), ui.money(a.balance_pt));
+    right.appendChild(el('span', 'small muted', card ? ui.money(a.limit_pt - a.balance_pt) + ' free' : 'EGP'));
+    line.appendChild(badge);
+    line.appendChild(text);
+    line.appendChild(right);
+    line.addEventListener('click', function () { show('account', a.id); });
+    return line;
+  }
+
+  function detail(a) {
+    var card = a.kind === 'credit';
+    var figure = el('div', 'amount-big');
+    figure.appendChild(el('span', 'small muted', card ? 'Owed now' : 'Balance'));
+    var number = el('div', 'figure' + (card ? ' owed' : ''), ui.money(a.balance_pt));
+    number.insertBefore(el('span', 'currency muted', 'EGP'), number.firstChild);
+    figure.appendChild(number);
+    var nodes = [figure];
+    if (card) {
+      nodes.push(el('p', 'note muted', 'Limit ' + ui.money(a.limit_pt) + ' · ' +
+        ui.money(a.limit_pt - a.balance_pt) + ' free · due day ' + a.due_day));
+      var last = ui.data().statements.filter(function (s) { return s.account_id === a.id; })
+        .sort(function (x, y) { return (y.statement_date + y.created).localeCompare(x.statement_date + x.created); })[0];
+      nodes.push(el('p', 'note muted', last
+        ? 'Last statement ' + ui.money(last.amount_pt) + ' on ' + last.statement_date
+        : 'No statement entered yet.'));
+    }
+    nodes.push(button('primary', 'Correct balance', function () { show('correct', a.id); }));
+    if (card) nodes.push(button('secondary', 'Enter a statement', function () { show('statement', a.id, { date: ui.data().today }); }));
+    nodes.push(button('secondary', 'Edit', function () {
+      show('edit', a.id, { name: a.name, last4: a.last4, limit: a.limit_pt === '' ? '' : String(a.limit_pt / 100),
+        due: String(a.due_day || '') });
+    }));
+    nodes.push(button('danger outline', 'Close account', function () { show('close', a.id); }));
+    return nodes;
+  }
+
+  /* The fields an account needs, or null after showing why not. */
+  function accountInput(kind, base) {
+    var v = view.values;
+    var input = { kind: kind, name: (v.name || '').trim(), opening_pt: base.opening_pt, opening_date: base.opening_date };
+    if (!input.name) { fail('Type a name.'); return null; }
+    if ((v.last4 || '').trim()) input.last4 = v.last4.trim();
+    if (kind === 'credit') {
+      input.limit_pt = parseAmount(v.limit || '');
+      input.due_day = /^\d{1,2}$/.test(v.due || '') ? Number(v.due) : null;
+      if (!input.limit_pt) { fail('Type the card limit.'); return null; }
+      if (!input.due_day) { fail('Type the due day, 1 to 31.'); return null; }
+    }
+    return input;
+  }
+
+  function newAccount() {
+    var v = view.values;
+    var kinds = el('div', 'chips');
+    KINDS.forEach(function (k) {
+      var on = v.kind === k[0];
+      var chip = button('chip' + (on ? ' on' : ''), (on ? '✓ ' : '') + k[1], function () { change('kind', k[0], true); });
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+      kinds.appendChild(chip);
+    });
+    var card = v.kind === 'credit';
+    var nodes = [kinds, field('Name', 'name', 'text'),
+      field(card ? 'Owed now, without installments not yet billed (EGP)' : 'Balance today (EGP)', 'opening', 'text', 'decimal')];
+    if (card) nodes.push(field('Limit (EGP)', 'limit', 'text', 'decimal'), field('Due day of the month', 'due', 'text', 'numeric'));
+    if (v.kind !== 'cash') nodes.push(field('Last 4 digits (optional)', 'last4', 'text', 'numeric'));
+    nodes.push(message(), button('primary', view.saving ? 'Saving…' : 'Add account', function () {
+      var opening = parseAmount(v.opening || '');
+      if (opening === null) return fail('Type the balance. It can be 0.');
+      var input = accountInput(v.kind, { opening_pt: opening, opening_date: ui.data().today });
+      if (input) send('apiSave', { tab: 'Accounts', input: input, requestId: view.requestId },
+        function () { finish('Account added'); });
+    }));
+    return nodes;
+  }
+
+  function editAccount(a) {
+    var nodes = [field('Name', 'name', 'text')];
+    if (a.kind === 'credit') nodes.push(field('Limit (EGP)', 'limit', 'text', 'decimal'), field('Due day of the month', 'due', 'text', 'numeric'));
+    if (a.kind !== 'cash') nodes.push(field('Last 4 digits (optional)', 'last4', 'text', 'numeric'));
+    nodes.push(el('p', 'note small muted', 'To change the balance, use Correct balance.'), message(),
+      button('primary', view.saving ? 'Saving…' : 'Save changes', function () {
+        var input = accountInput(a.kind, a);
+        if (input) send('apiSave', { tab: 'Accounts', id: a.id, version: a.version, input: input, requestId: view.requestId },
+          function () { finish('Saved', 'account', a.id); });
+      }));
+    return nodes;
+  }
+
+  function correct(a) {
+    var label = a.kind === 'credit'
+      ? 'What do you owe now, without installments not yet billed? (EGP)'
+      : 'What does the account really hold now? (EGP)';
+    return [el('p', 'note muted', 'The app shows ' + ui.money(a.balance_pt) + '. The difference is saved as a correction.'),
+      field(label, 'amount', 'text', 'decimal'), message(),
+      button('primary', view.saving ? 'Saving…' : 'Correct balance', function () {
+        var amount = parseAmount(view.values.amount || '');
+        if (amount === null) return fail('Type the amount. It can be 0.');
+        send('apiCorrectBalance', { accountId: a.id, balance_pt: amount, requestId: view.requestId },
+          function (result) { finish(result.changed ? 'Balance corrected' : 'Already correct', 'account', a.id); });
+      })];
+  }
+
+  function statement(a) {
+    return [field('Statement amount (EGP)', 'amount', 'text', 'decimal'), field('Statement date', 'date', 'date'), message(),
+      button('primary', view.saving ? 'Saving…' : 'Save statement', function () {
+        var amount = parseAmount(view.values.amount || '');
+        if (amount === null) return fail('Type the amount. It can be 0.');
+        send('apiSave', { tab: 'CardStatements', requestId: view.requestId,
+          input: { account_id: a.id, statement_date: view.values.date, amount_pt: amount } },
+        function () { finish('Statement saved', 'account', a.id); });
+      })];
+  }
+
+  function close(a) {
+    var buttons = el('div', 'buttons');
+    buttons.appendChild(button('secondary', 'Keep it', function () { show('account', a.id); }));
+    buttons.appendChild(button('danger', view.saving ? 'Closing…' : 'Close account', function () {
+      send('apiRemove', { tab: 'Accounts', id: a.id, version: a.version, requestId: view.requestId }, function (closed) {
+        view = null;
+        ui.toast('Account closed', 'Undo', function () {
+          ui.call('apiRestore', { tab: 'Accounts', id: closed.id, version: closed.version, requestId: ui.requestId() })
+            .then(function () { ui.toast('Restored'); ui.reload(); },
+              function (failure) { ui.toast('Not restored (error ' + failure.number + ')'); });
+        });
+        ui.reload();
+      });
+    }));
+    return [el('p', 'note', 'Close this account? Its history stays. It can only be closed when it holds 0.'), message(), buttons];
+  }
+
+  var SCREENS = { account: detail, edit: editAccount, correct: correct, statement: statement, close: close };
+  var TITLES = { 'new': 'Add account', edit: 'Edit account', correct: 'Correct balance', statement: 'Statement', close: 'Close account' };
+
+  return {
+    build: function () {
+      if (view && view.mode !== 'new' && !find(view.id)) view = null;
+      if (!view) return list();
+      return view.mode === 'new' ? newAccount() : SCREENS[view.mode](find(view.id));
+    },
+    editing: function () { return !!view; },
+    title: function () { return !view ? 'Money' : TITLES[view.mode] || (find(view.id) || {}).name || 'Account'; },
+    back: function () {
+      if (view && view.mode !== 'new' && view.mode !== 'account') show('account', view.id);
+      else { view = null; ui.redraw(); }
+    },
+    close: function () { view = null; }
+  };
+}
+</script>

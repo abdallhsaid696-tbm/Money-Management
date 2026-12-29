@@ -19,8 +19,6 @@
     cash: 'M2 7h20v10H2zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z'
   };
   var TABS = [['home', 'Home'], ['money', 'Money'], ['add', 'Add'], ['wealth', 'Wealth'], ['insights', 'Insights']];
-  var GROUPS = [['cash', 'Cash', 'cash'], ['debit', 'Debit accounts', 'bank'],
-    ['savings', 'Savings accounts', 'bank'], ['credit', 'Credit cards', 'card']];
   var state = { screen: 'money', last: 'money', data: null, error: 0, loading: true };
 
   function byId(id) { return document.getElementById(id); }
@@ -97,30 +95,6 @@
     return box;
   }
 
-  function row(iconName, title, sub, amount, amountSub, amountClass) {
-    var line = el('div', 'row');
-    var badge = el('span', 'badge');
-    badge.appendChild(icon(iconName));
-    var text = el('div', 'text');
-    text.appendChild(el('div', 'strong', title));
-    text.appendChild(el('div', 'small muted', sub));
-    var right = el('div', 'amount' + (amountClass ? ' ' + amountClass : ''), amount);
-    right.appendChild(el('span', 'small muted', amountSub));
-    line.appendChild(badge);
-    line.appendChild(text);
-    line.appendChild(right);
-    return line;
-  }
-
-  function card(title, rows) {
-    var box = el('section', 'card');
-    var head = el('div', 'card-title');
-    head.appendChild(el('h2', '', title));
-    box.appendChild(head);
-    rows.forEach(function (r) { box.appendChild(r); });
-    return box;
-  }
-
   /* 24 random letters and digits, so a retried save is recognised. */
   function requestId() {
     var bytes = new Uint8Array(12);
@@ -128,24 +102,9 @@
     return Array.prototype.map.call(bytes, function (b) { return (b + 256).toString(16).slice(1); }).join('');
   }
 
-  function moneyScreen(data) {
-    var open = data.accounts.filter(function (a) { return a.closed !== true; });
-    if (!open.length) return [empty('No open accounts', 'Adding accounts arrives in step 7.')];
-    return GROUPS.map(function (group) {
-      var kind = group[0];
-      var rows = open.filter(function (a) { return a.kind === kind; }).map(function (a) {
-        var digits = a.last4 ? '•••• ' + a.last4 : '';
-        if (kind !== 'credit') return row(group[2], a.name, digits, money(a.balance_pt), 'EGP');
-        var sub = ['Owed', 'due day ' + a.due_day, 'limit ' + money(a.limit_pt), digits].filter(Boolean).join(' · ');
-        return row(group[2], a.name, sub, money(a.balance_pt), money(a.limit_pt - a.balance_pt) + ' free', 'owed');
-      });
-      return rows.length ? card(group[1], rows) : null;
-    }).filter(Boolean);
-  }
-
   var SCREENS = {
     home: { title: 'Money Manager', build: function () { return [empty('Home', 'Safe to spend, bills and budgets arrive in milestone 3.')]; } },
-    money: { title: 'Money', build: moneyScreen },
+    money: { title: 'Money', build: function () { return moneyView.build(); } },
     add: { title: 'Add', build: function (data) { return addScreen(data); } },
     wealth: { title: 'Wealth', build: function () { return [empty('Wealth', 'Arrives in milestone 4.')]; } },
     insights: { title: 'Insights', build: function () { return [empty('Insights', 'Arrives in milestone 4.')]; } },
@@ -153,6 +112,12 @@
   };
 
   var setup = null;
+  var moneyView = buildMoney({
+    el: el, icon: icon, call: call, money: money, requestId: requestId, toast: toast,
+    redraw: function () { render(); }, reload: function () { load(true); },
+    data: function () { return state.data; },
+    transfer: function () { addScreen.start('transfer'); go('add'); }
+  });
   var historyView = buildHistory({
     el: el, call: call, money: money, requestId: requestId, toast: toast,
     redraw: function () { render(); }, reload: function () { load(true); },
@@ -179,12 +144,13 @@
     }
     var adding = !settingUp && state.screen === 'add' && !state.loading && state.error === null;
     var editingEntry = !settingUp && state.screen === 'history' && historyView.editing();
-    byId('nav').hidden = !!settingUp || adding || editingEntry;
-    byId('history').hidden = !!settingUp || adding || editingEntry;
-    byId('back').hidden = !(adding || state.screen === 'history' && !settingUp);
+    var inAccount = !settingUp && state.screen === 'money' && !state.loading && state.error === null && moneyView.editing();
+    byId('nav').hidden = !!settingUp || adding || editingEntry || inAccount;
+    byId('history').hidden = !!settingUp || adding || editingEntry || inAccount;
+    byId('back').hidden = !(adding || inAccount || state.screen === 'history' && !settingUp);
     byId('screen').className = adding ? 'adding' : '';
     var screen = settingUp ? { title: 'Welcome', build: setup } : SCREENS[state.screen];
-    var title = editingEntry ? 'Edit entry' : screen.title;
+    var title = editingEntry ? 'Edit entry' : inAccount ? moneyView.title() : screen.title;
     byId('title').textContent = title;
     byId('subtitle').textContent = state.data && state.screen === 'home' ? state.data.today : '';
 
@@ -218,6 +184,7 @@
   function go(screen) {
     if ((screen === 'add' || screen === 'history') && state.screen !== 'add' && state.screen !== 'history') state.last = state.screen;
     historyView.close();
+    moneyView.close();
     state.screen = screen;
     render();
     byId('screen').focus();
@@ -269,6 +236,7 @@
   byId('back').appendChild(icon('back'));
   byId('back').addEventListener('click', function () {
     if (state.screen === 'history' && historyView.editing()) { historyView.close(); render(); }
+    else if (state.screen === 'money') moneyView.back();
     else go(state.last);
   });
   byId('theme').appendChild(icon('theme'));

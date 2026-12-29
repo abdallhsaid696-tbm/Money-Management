@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0031 · T-041 · Add account management to the Money screen
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 17:24
+- Commit: latest
+- Created: `src/client/money.html`
+- Updated: `src/client/add.html`, `src/client/app.html`, `src/client/index.html`, `src/server/api.js`, `tests/api.test.js`
+- Deleted: none
+
 ## C-0030 · T-040 · Add history with search, edit and delete
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 17:20
-- Commit: latest
+- Commit: `9c3f643`
 - Created: `src/client/history.html`
 - Updated: `src/client/app.html`, `src/client/index.html`, `src/client/styles.html`, `tasks/M2-PLAN.md`
 - Deleted: none

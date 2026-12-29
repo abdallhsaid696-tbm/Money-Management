@@ -92,7 +92,7 @@ function forPage_(record) {
 
 function loadAll_(book) {
   var data = {};
-  ['Accounts', 'Categories', 'People', 'Loans', 'Holdings', 'Transactions'].forEach(function (tab) {
+  ['Accounts', 'CardStatements', 'Categories', 'People', 'Loans', 'Holdings', 'Transactions'].forEach(function (tab) {
     data[tab] = readRecords_(book, tab);
   });
   var ledger = ledger_(data);
@@ -105,6 +105,7 @@ function loadAll_(book) {
     today: today_(),
     settings: settings,
     accounts: list('Accounts', function (a) { return { balance_pt: ledger.accounts[a.id] }; }),
+    statements: list('CardStatements'),
     categories: list('Categories'),
     people: list('People'),
     loans: list('Loans', function (l) { return { remaining_pt: ledger.loans[l.id] }; }),
