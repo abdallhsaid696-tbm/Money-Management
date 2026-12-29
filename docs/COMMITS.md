@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0015 · T-025 · Add checks for every value before saving
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 15:37
+- Commit: latest
+- Created: `src/server/core/validate.js`, `tests/validate.test.js`
+- Updated: `docs/DATA-MODEL.md`
+- Deleted: none
+
 ## C-0014 · T-024 · Add the data model
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 15:34
-- Commit: latest
+- Commit: `036e9ce`
 - Created: `docs/DATA-MODEL.md`
 - Updated: none
 - Deleted: none

@@ -63,9 +63,9 @@ Common columns are not repeated below.
 `date`, `amount_pt` (above 0), `title` and `note` apply to all types.
 
 - A **card** balance is what is owed. Money "from" a card raises it, money "to" a card lowers it.
-- A card can be "from" only for an expense.
+- A card can be "from" only for an expense or a correction, and "to" only for a transfer (a payment), a refund or a correction.
 - A **refund** is money coming back for a purchase. It is not income: it lowers spending in its category. Spending = expenses − refunds.
-- A **correction** uses "to" to raise a balance and "from" to lower it, so no amount is ever negative.
+- A **correction** follows the same direction: "to" adds money (on a card, lowers what is owed), "from" removes it. No amount is ever negative.
 - Stocks have no quantity price: `qty_e4` is 10000 and their value is `manual_value_pt`.
 
 ## Installments on a card
