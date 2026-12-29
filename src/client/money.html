@@ -42,7 +42,7 @@ function buildMoney(ui) {
     ui.call(name, request).then(done, function (failure) {
       var code = failure.fields && failure.fields[0].code;
       if (failure.number === 104) return fail('This account changed meanwhile. Go back and open it again.');
-      fail(MESSAGES[code] || (failure.number ? 'Not saved (error ' + failure.number + ').' : 'No connection. Try again.'));
+      fail(MESSAGES[code] || problem(failure, 'saved'));
     });
   }
 
@@ -253,7 +253,7 @@ function buildMoney(ui) {
         ui.toast('Account closed', 'Undo', function () {
           ui.call('apiRestore', { tab: 'Accounts', id: closed.id, version: closed.version, requestId: ui.requestId() })
             .then(function () { ui.toast('Restored'); ui.reload(); },
-              function (failure) { ui.toast('Not restored (error ' + failure.number + ')'); });
+              function (failure) { ui.toast(problem(failure, 'restored')); });
         });
         ui.reload();
       });
@@ -309,7 +309,7 @@ function buildMoney(ui) {
             ui.toast('Recorded', 'Undo', function () {
               ui.call('apiRemove', { tab: 'Transactions', id: saved.id, version: saved.version, requestId: ui.requestId() })
                 .then(function () { ui.toast('Removed'); ui.reload(); },
-                  function (failure) { ui.toast('Not removed (error ' + failure.number + ')'); });
+                  function (failure) { ui.toast(problem(failure, 'removed')); });
             });
             view = null;
             ui.reload();
@@ -329,7 +329,7 @@ function buildMoney(ui) {
           ui.toast('Installment closed', 'Undo', function () {
             ui.call('apiRestore', { tab: 'Installments', id: closed.id, version: closed.version, requestId: ui.requestId() })
               .then(function () { ui.toast('Restored'); ui.reload(); },
-                function (failure) { ui.toast('Not restored (error ' + failure.number + ')'); });
+                function (failure) { ui.toast(problem(failure, 'restored')); });
           });
           ui.reload();
         });

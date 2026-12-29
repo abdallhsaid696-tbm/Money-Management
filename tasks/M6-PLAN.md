@@ -28,3 +28,4 @@ Done in the main chat, one step at a time. Status: approved by the Owner on 29 D
 - Face ID test on the iPhone: blocked (NotAllowedError), so no Face ID in the app; the test is removed. Launch made faster at the Owner's request.
 - Asked for during the week: fixed-income funds with daily interest on working days. Built; needs `setupSheet` once. Not yet checked by the Owner. The holiday calendar could not be reached from the build machine, so its reading is untested against the real file.
 - Importer for the Owner's earlier budget built (dated; savings and borrowed left out). Not yet run by the Owner; to be run after the clean start.
+- Readable error messages added after the Owner hit error 199 saving a fund. The cause of the 199 is not yet found: it does not happen in tests; waiting for the line in the Apps Script log.

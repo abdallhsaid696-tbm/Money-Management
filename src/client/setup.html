@@ -100,7 +100,7 @@ function buildSetup(ui) {
     ui.call('apiSetup', request).then(function () { ui.done(); }, function (failure) {
       saving = false;
       (failure.fields || []).forEach(function (f) { errors[f.field] = MESSAGES[f.code] || 'Check this value.'; });
-      if (!failure.fields) ui.toast('Not saved' + (failure.number ? ' (error ' + failure.number + ')' : '. Check your connection.'));
+      if (!failure.fields) ui.toast(problem(failure));
       showErrors();
     });
   }

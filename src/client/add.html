@@ -153,7 +153,7 @@ function buildAdd(ui) {
       var code = failure.fields && failure.fields[0].code;
       if (code === 'already_saved') requestId = ui.requestId();
       error = MESSAGES[code] || (failure.number
-        ? 'Not saved (error ' + failure.number + '). Check what you chose.'
+        ? problem(failure, 'saved')
         : 'No connection. What you typed is kept: try again.');
       errorAt = failure.fields && AT[failure.fields[0].field] || '';
       if (errorAt === 'note' || errorAt === 'date') values.more = true;

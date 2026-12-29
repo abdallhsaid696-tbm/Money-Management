@@ -78,7 +78,7 @@ function buildReview(ui) {
     ui.call(name, request).then(done, function (failure) {
       var code = failure.fields && failure.fields[0].code;
       if (failure.number === 104) return fail('This was already handled. Go back.');
-      fail(MESSAGES[code] || (failure.number ? 'Not saved (error ' + failure.number + ').' : 'No connection. Try again.'));
+      fail(MESSAGES[code] || problem(failure, 'saved'));
     });
   }
 
@@ -152,7 +152,7 @@ function buildReview(ui) {
       ui.toast(text, 'Undo', function () {
         ui.call('apiRemove', { tab: 'Transactions', id: saved.id, version: saved.version, requestId: ui.requestId() })
           .then(function () { ui.toast('Entry removed'); ui.reload(); },
-            function (failure) { ui.toast('Not removed (error ' + failure.number + ')'); });
+            function (failure) { ui.toast(problem(failure, 'removed')); });
       });
     } else ui.toast(text);
     ui.reload();

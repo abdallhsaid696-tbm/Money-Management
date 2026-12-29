@@ -134,7 +134,7 @@ function buildHistory(ui) {
   function failed(failure) {
     var code = failure.fields && failure.fields[0].code;
     if (failure.number === 104) return fail('This entry changed meanwhile. Go back and open it again.');
-    fail(MESSAGES[code] || (failure.number ? 'Not done (error ' + failure.number + ').' : 'No connection. Try again.'),
+    fail(MESSAGES[code] || problem(failure, 'done'),
       failure.fields && failure.fields[0].field);
   }
 
@@ -170,7 +170,7 @@ function buildHistory(ui) {
         ui.toast('Deleted', 'Undo', function () {
           ui.call('apiRestore', { tab: 'Transactions', id: gone.id, version: gone.version, requestId: ui.requestId() })
             .then(function () { ui.toast('Restored'); ui.reload(); },
-              function (failure) { ui.toast('Not restored (error ' + failure.number + ')'); });
+              function (failure) { ui.toast(problem(failure, 'restored')); });
         });
         ui.reload();
       }, function (failure) { editing.confirming = false; failed(failure); });

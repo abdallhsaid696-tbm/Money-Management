@@ -41,4 +41,23 @@ function hiddenAfter(saved, leftAt, now) {
   if (saved === 'hidden') return true;
   return saved === 'shown' && leftAt > 0 && now - leftAt > HIDE_AFTER_MS;
 }
+
+/*
+ * The server answers with a number and nothing private. These are the words for
+ * it; what: what was being done, such as "saved". The number stays at the end so
+ * a problem can be reported.
+ */
+function problem(failure, what) {
+  var number = failure && failure.number;
+  var start = 'Not ' + (what || 'saved') + '. ';
+  if (!number) return start + 'No connection. Check your internet and try again.';
+  var reasons = {
+    101: 'This Google account is not allowed to use the app.',
+    102: 'Something entered was not accepted. Check it and try again.',
+    103: 'The app is busy saving something else. Wait a few seconds and try again.',
+    104: 'This changed meanwhile. Go back and open it again.',
+    105: 'The app is locked. Enter your PIN.'
+  };
+  return start + (reasons[number] || 'Something went wrong inside the app. Reload it and try again.') + ' (' + number + ')';
+}
 </script>

@@ -79,7 +79,7 @@ function buildGate(ui) {
       var left = code && code.indexOf('left') === 0 ? Number(code.slice(4)) : 0;
       say(left ? 'Wrong PIN. ' + left + (left === 1 ? ' try left.' : ' tries left.')
         : code === 'wait' ? 'Too many tries. Wait 2 minutes.'
-        : failure.number ? 'Not checked (error ' + failure.number + ').' : 'No connection. Try again.');
+        : problem(failure, 'checked'));
     });
   }
 

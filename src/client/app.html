@@ -108,7 +108,7 @@
   function undoAdd(saved) {
     call('apiRemove', { tab: 'Transactions', id: saved.id, version: saved.version, requestId: requestId() })
       .then(function () { toast('Removed'); load(true); },
-        function (failure) { toast('Not removed (error ' + failure.number + ')'); });
+        function (failure) { toast(problem(failure, 'removed')); });
   }
 
   function empty(title, note, buttonText, onClick) {
@@ -181,7 +181,7 @@
     call('apiCheckSharing').then(function (result) {
       toast(result.warning ? 'Something is shared. See Home.' : 'Nothing is shared');
       load(true);
-    }, function (failure) { toast('Not checked (error ' + failure.number + ')'); });
+    }, function (failure) { toast(problem(failure, 'checked')); });
   }
   /* The gold source asks to be named wherever its prices show (CC BY 4.0). */
   function goldCredit() {
@@ -288,7 +288,7 @@
     if (state.loading) content = [el('div', 'skeleton'), el('div', 'skeleton'), el('div', 'skeleton')];
     else if (state.error !== null) {
       content = [empty('Could not load',
-        state.error === 0 ? 'Check your connection.' : 'Error ' + state.error + '.', 'Try again', function () { load(); })];
+        problem({ number: state.error }, 'loaded'), 'Try again', function () { load(); })];
     } else content = screen.build(state.data);
     var main = byId('screen');
     // SECURITY I4: a warning, not a figure to trust.
@@ -352,7 +352,7 @@
     waiting = null;
     clearTimeout(job.timer);
     job.send().then(function () { load(true); }, function (failure) {
-      toast('Not done (error ' + failure.number + ')');
+      toast(problem(failure, 'done'));
       load(true);
     });
   }
@@ -406,7 +406,7 @@
     call('apiSaveSetting', { key: 'theme', value: next }).then(
       function () { toast('Saved'); },
       function (failure) {
-        toast('Not saved' + (failure.number ? ' (error ' + failure.number + ')' : '. Check your connection.'));
+        toast(problem(failure));
       });
   }
 

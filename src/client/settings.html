@@ -36,7 +36,7 @@ function buildSettings(ui) {
       var code = failure.fields && failure.fields[0].code;
       if (failure.number === 104) return fail('form', 'This changed meanwhile. Go back and open it again.');
       fail((errorKeys || {})[field] || 'form',
-        MESSAGES[code] || (failure.number ? 'Not saved (error ' + failure.number + ').' : 'No connection. Try again.'));
+        MESSAGES[code] || problem(failure, 'saved'));
     });
   }
 
@@ -192,7 +192,7 @@ function buildSettings(ui) {
             ui.toast('Paid', 'Undo', function () {
               ui.call('apiRemove', { tab: 'Transactions', id: saved.id, version: saved.version, requestId: ui.requestId() })
                 .then(function () { ui.toast('Removed'); ui.reload(); },
-                  function (failure) { ui.toast('Not removed (error ' + failure.number + ')'); });
+                  function (failure) { ui.toast(problem(failure, 'removed')); });
             });
             ui.reload();
           }, { amount_pt: 'amount', from_account_id: 'from' });
@@ -363,7 +363,7 @@ function buildSettings(ui) {
       var code = failure.fields && failure.fields[0].code;
       var left = code && code.indexOf('left') === 0 ? code.slice(4) : '';
       fail('form', left ? 'Wrong current PIN. Tries left: ' + left + '.'
-        : PIN_MESSAGES[code] || 'Not saved (error ' + failure.number + ').');
+        : PIN_MESSAGES[code] || problem(failure, 'saved'));
     });
   }
 
@@ -394,7 +394,7 @@ function buildSettings(ui) {
           view = null;
           ui.toast('2 files saved to your Drive');
           ui.redraw();
-        }, function (failure) { fail('form', 'Not exported (error ' + failure.number + ').'); });
+        }, function (failure) { fail('form', problem(failure, 'exported')); });
       })];
   }
 
@@ -497,7 +497,7 @@ function buildSettings(ui) {
       var units = { usd: 'dollar', eur: 'euro', gold: 'gold' };
       finish(!result.refused.length ? 'Prices updated'
         : 'Not updated: ' + result.refused.map(function (r) { return units[r.unit]; }).join(' and ') + '. Type it instead.');
-    }, function (failure) { fail('form', 'Not fetched (error ' + failure.number + ').'); });
+    }, function (failure) { fail('form', problem(failure, 'fetched')); });
   }
 
   function editPrices() {
@@ -530,7 +530,7 @@ function buildSettings(ui) {
         ui.toast(message, 'Undo', function () {
           ui.call('apiRestore', { tab: tab, id: gone.id, version: gone.version, requestId: ui.requestId() })
             .then(function () { ui.toast('Restored'); ui.reload(); },
-              function (failure) { ui.toast('Not restored (error ' + failure.number + ')'); });
+              function (failure) { ui.toast(problem(failure, 'restored')); });
         });
       } else ui.toast(message);
       ui.reload();

@@ -33,7 +33,7 @@ function buildLoans(ui) {
     ui.call(name, request).then(done, function (failure) {
       var code = failure.fields && failure.fields[0].code;
       if (failure.number === 104) return fail('form', 'This loan changed meanwhile. Go back and open it again.');
-      fail('form', MESSAGES[code] || (failure.number ? 'Not saved (error ' + failure.number + ').' : 'No connection. Try again.'));
+      fail('form', MESSAGES[code] || problem(failure, 'saved'));
     });
   }
 
@@ -155,7 +155,7 @@ function buildLoans(ui) {
           ui.toast('Saved', 'Undo', function () {
             ui.call('apiRemove', { tab: 'Transactions', id: saved.id, version: saved.version, requestId: ui.requestId() })
               .then(function () { ui.toast('Removed'); ui.reload(); },
-                function (failure) { ui.toast('Not removed (error ' + failure.number + ')'); });
+                function (failure) { ui.toast(problem(failure, 'removed')); });
           });
           ui.reload();
         });
