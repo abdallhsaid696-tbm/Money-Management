@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0075 · T-085 · Show Delete in red
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 23:32
+- Commit: latest
+- Created: none
+- Updated: `src/client/holdings.html`, `src/client/styles.html`
+- Deleted: none
+
 ## C-0074 · T-084 · Delete an investment added by mistake
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 23:27
-- Commit: latest
+- Commit: `415851e`
 - Created: none
 - Updated: `docs/SECURITY-REVIEW.md`, `src/client/holdings.html`, `src/server/api.js`, `src/server/data/store.js`, `src/server/import-api.js`, `src/server/lock-api.js`, `tests/api.test.js`
 - Deleted: none

@@ -293,7 +293,7 @@ function buildHoldings(ui) {
       var h = find(view.id);
       if (!h) return [el('p', 'muted', 'This is gone.')];
       if (view.mode === 'delete') return confirmDelete(h);
-      return view.mode === 'holding' ? detail(h).concat(button('link', 'Delete (added by mistake)', function () { show('delete', h.id); })) : view.mode === 'correct' ? correctForm(h)
+      return view.mode === 'holding' ? detail(h).concat(button('link danger', 'Delete', function () { show('delete', h.id); })) : view.mode === 'correct' ? correctForm(h)
         : view.mode === 'balance' ? balanceForm(h) : view.mode === 'rate' ? rateForm(h) : tradeForm(h);
     },
     title: function () {
