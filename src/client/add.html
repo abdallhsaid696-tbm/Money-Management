@@ -19,6 +19,9 @@ function buildAdd(ui) {
   };
   var values = blank('expense');
   var error = '';
+  var errorAt = '';
+  var AT = { amount_pt: 'amount', from_account_id: 'from', to_account_id: 'to', category_id: 'category',
+    name: 'person', person_name: 'person', qty_e4: 'quantity', due_date: 'due', note: 'note', date: 'date' };
   var saving = false;
   var requestId = ui.requestId();
 
@@ -60,8 +63,9 @@ function buildAdd(ui) {
     return button;
   }
 
-  function group(label, chips) {
+  function group(label, chips, at) {
     var box = el('div');
+    box.setAttribute('data-field', at || '');
     box.appendChild(el('div', 'small muted', label));
     var row = el('div', 'chips');
     chips.forEach(function (c) { row.appendChild(c); });
@@ -73,11 +77,12 @@ function buildAdd(ui) {
     var id = chosen(key, kinds);
     return group(label, accounts(kinds).map(function (a) {
       return chip(a.name, a.id === id, function () { set(key, a.id); });
-    }));
+    }), key);
   }
 
   function input(label, key, type, mode) {
     var wrap = el('label', 'field');
+    wrap.setAttribute('data-field', key);
     wrap.appendChild(el('span', 'small muted', label));
     var box = el('input');
     box.type = type;
@@ -107,32 +112,33 @@ function buildAdd(ui) {
     var t = values.type, side = sides();
     var amount = parseAmount(values.amount.replace(/\.$/, ''));
     var request = { requestId: requestId, input: { type: t, date: values.date || ui.data().today } };
-    if (!amount) return fail('Type an amount above zero.');
+    if (!amount) return fail('amount', 'Type an amount above zero.');
     request.input.amount_pt = amount;
     if (side.from) request.input.from_account_id = chosen('from', side.from);
     if (side.to) request.input.to_account_id = chosen('to', side.to);
     if (side.from && !request.input.from_account_id || side.to && !request.input.to_account_id) {
-      return fail('Add an account first.');
+      return fail(side.from && !request.input.from_account_id ? 'from' : 'to', 'Add an account first.');
     }
     if (t === 'expense' || t === 'refund') {
-      if (!values.category) return fail('Choose a category.');
+      if (!values.category) return fail('category', 'Choose a category.');
       request.input.category_id = values.category;
     }
     if (t === 'income' && values.salary) request.input.is_salary = true;
     if (values.note.trim()) request.input.note = values.note.trim();
     if (t === 'lend' || t === 'borrow') {
-      if (!values.person.trim()) return fail('Type the person\u2019s name.');
+      if (!values.person.trim()) return fail('person', 'Type the person\u2019s name.');
       request.person_name = values.person.trim();
       if (values.due) request.due_date = values.due;
     }
     if (t === 'buy') {
       var quantity = values.holding === 'stocks' ? 10000 : parseQuantity(values.quantity);
-      if (!quantity) return fail('Type how much you are buying.');
+      if (!quantity) return fail('quantity', 'Type how much you are buying.');
       request.holding_type = values.holding;
       request.input.qty_e4 = quantity;
     }
     saving = true;
     error = '';
+    errorAt = '';
     ui.redraw();
     ui.call('apiAddEntry', request).then(function (saved) {
       saving = false;
@@ -149,11 +155,20 @@ function buildAdd(ui) {
       error = MESSAGES[code] || (failure.number
         ? 'Not saved (error ' + failure.number + '). Check what you chose.'
         : 'No connection. What you typed is kept: try again.');
+      errorAt = failure.fields && AT[failure.fields[0].field] || '';
+      if (errorAt === 'note' || errorAt === 'date') values.more = true;
       ui.redraw();
     });
   }
 
-  function fail(message) { error = message; ui.redraw(); }
+  function fail(at, message) { errorAt = at; error = message; ui.redraw(); }
+
+  function errorNode() {
+    var box = el('div', 'small error', error);
+    box.setAttribute('role', 'alert');
+    box.setAttribute('aria-invalid', 'true');
+    return box;
+  }
 
   function build() {
     var t = values.type, side = sides();
@@ -168,6 +183,7 @@ function buildAdd(ui) {
 
     var middle = el('div', 'add-middle');
     var amount = el('div', 'amount-big');
+    amount.setAttribute('data-field', 'amount');
     amount.appendChild(el('span', 'small muted', t === 'buy' ? 'You pay' : 'Amount'));
     var figure = el('div', 'figure', shown());
     figure.insertBefore(el('span', 'currency muted', 'EGP'), figure.firstChild);
@@ -176,7 +192,7 @@ function buildAdd(ui) {
 
     if (t === 'expense' || t === 'refund') {
       middle.appendChild(group('Category', ui.data().categories.filter(function (c) { return c.closed !== true; })
-        .map(function (c) { return chip(c.name, values.category === c.id, function () { set('category', c.id); }); })));
+        .map(function (c) { return chip(c.name, values.category === c.id, function () { set('category', c.id); }); }), 'category'));
     }
     if (t === 'buy') {
       middle.appendChild(group('What', HOLDINGS.map(function (h) {
@@ -220,12 +236,15 @@ function buildAdd(ui) {
     button.disabled = saving;
     button.addEventListener('click', save);
 
-    var message = el('div', 'small error', error);
-    message.setAttribute('role', 'alert');
-    message.hidden = !error;
-    return [types, middle, pad, message, button];
+    var nodes = [types, middle, pad, button];
+    if (error) {
+      var beside = middle.querySelector('[data-field="' + errorAt + '"]');
+      if (beside) beside.parentNode.insertBefore(errorNode(), beside.nextSibling);
+      else nodes.splice(3, 0, errorNode()); // not about one box
+    }
+    return nodes;
   }
-  build.start = function (type) { values = blank(type); error = ''; requestId = ui.requestId(); };
+  build.start = function (type) { values = blank(type); error = ''; errorAt = ''; requestId = ui.requestId(); };
   return build;
 }
 </script>

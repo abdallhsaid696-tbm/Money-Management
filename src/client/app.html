@@ -13,6 +13,7 @@
     insights: 'M5 21V11M12 21V4M19 21v-7',
     history: 'M3 12a9 9 0 109-9 9 9 0 00-8 5M3 3v5h5M12 7v5l3 2',
     back: 'M15 5l-7 7 7 7',
+    settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6',
     theme: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z',
     bank: 'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18',
     card: 'M3 5h18v14H3zM3 10h18M7 15h4',
@@ -108,7 +109,8 @@
     add: { title: 'Add', build: function (data) { return addScreen(data); } },
     wealth: { title: 'Wealth', build: function () { return [empty('Wealth', 'Arrives in milestone 4.')]; } },
     insights: { title: 'Insights', build: function () { return [empty('Insights', 'Arrives in milestone 4.')]; } },
-    history: { title: 'History', build: function () { return historyView.build(); } }
+    history: { title: 'History', build: function () { return historyView.build(); } },
+    settings: { title: 'Settings', build: function () { return settingsView.build(); } }
   };
 
   var setup = null;
@@ -119,6 +121,11 @@
     transfer: function () { addScreen.start('transfer'); go('add'); }
   });
   var historyView = buildHistory({
+    el: el, call: call, money: money, requestId: requestId, toast: toast,
+    redraw: function () { render(); }, reload: function () { load(true); },
+    data: function () { return state.data; }
+  });
+  var settingsView = buildSettings({
     el: el, call: call, money: money, requestId: requestId, toast: toast,
     redraw: function () { render(); }, reload: function () { load(true); },
     data: function () { return state.data; }
@@ -145,12 +152,16 @@
     var adding = !settingUp && state.screen === 'add' && !state.loading && state.error === null;
     var editingEntry = !settingUp && state.screen === 'history' && historyView.editing();
     var inAccount = !settingUp && state.screen === 'money' && !state.loading && state.error === null && moneyView.editing();
-    byId('nav').hidden = !!settingUp || adding || editingEntry || inAccount;
-    byId('history').hidden = !!settingUp || adding || editingEntry || inAccount;
-    byId('back').hidden = !(adding || inAccount || state.screen === 'history' && !settingUp);
+    var inSettings = !settingUp && state.screen === 'settings';
+    var editingSetting = inSettings && settingsView.editing();
+    var inForm = !!settingUp || adding || editingEntry || inAccount || editingSetting;
+    byId('nav').hidden = inForm;
+    byId('history').hidden = inForm;
+    byId('settings').hidden = inForm;
+    byId('back').hidden = !(adding || inAccount || inSettings || state.screen === 'history' && !settingUp);
     byId('screen').className = adding ? 'adding' : '';
     var screen = settingUp ? { title: 'Welcome', build: setup } : SCREENS[state.screen];
-    var title = editingEntry ? 'Edit entry' : inAccount ? moneyView.title() : screen.title;
+    var title = editingEntry ? 'Edit entry' : inAccount ? moneyView.title() : inSettings ? settingsView.title() : screen.title;
     byId('title').textContent = title;
     byId('subtitle').textContent = state.data && state.screen === 'home' ? state.data.today : '';
 
@@ -182,7 +193,10 @@
   }
 
   function go(screen) {
-    if ((screen === 'add' || screen === 'history') && state.screen !== 'add' && state.screen !== 'history') state.last = state.screen;
+    var aside = ['add', 'history', 'settings']; // screens with a Back button
+    if (aside.indexOf(screen) >= 0 && aside.indexOf(state.screen) < 0) state.last = state.screen;
+    settingsView.close();
+    if (screen === 'add') byId('toast').hidden = true; // it would cover the number pad
     historyView.close();
     moneyView.close();
     state.screen = screen;
@@ -237,6 +251,7 @@
   byId('back').addEventListener('click', function () {
     if (state.screen === 'history' && historyView.editing()) { historyView.close(); render(); }
     else if (state.screen === 'money') moneyView.back();
+    else if (state.screen === 'settings' && settingsView.editing()) { settingsView.close(); render(); }
     else go(state.last);
   });
   byId('theme').appendChild(icon('theme'));
@@ -245,6 +260,10 @@
   history.appendChild(icon('history'));
   history.setAttribute('data-screen', 'history');
   history.addEventListener('click', function () { go('history'); });
+  var settings = byId('settings');
+  settings.appendChild(icon('settings'));
+  settings.setAttribute('data-screen', 'settings');
+  settings.addEventListener('click', function () { go('settings'); });
   load();
 })();
 </script>

@@ -267,7 +267,9 @@ function validateSetting_(key, raw) {
     theme: oneOf_(['system', 'light', 'dark'])
   };
   if (typeof key !== 'string' || !has_(checks, key)) return { ok: false, errors: [{ field: 'key', code: 'not_allowed' }] };
-  var result = checks[key](raw);
+  // These may be emptied again; the payday and theme always have a value.
+  var optional = ['expected_salary_pt', 'savings_amount_pt', 'zakat_date', 'review_limit_pt'];
+  var result = raw === '' && optional.indexOf(key) >= 0 ? { value: '' } : checks[key](raw);
   return result.code
     ? { ok: false, errors: [{ field: key, code: result.code }] }
     : { ok: true, value: { key: key, value: result.value } };

@@ -127,25 +127,26 @@ function buildHistory(ui) {
     if (redraw) ui.redraw();
   }
 
-  function fail(message) { editing.saving = false; editing.error = message; ui.redraw(); }
+  function fail(message, at) { editing.saving = false; editing.error = message; editing.at = at || ''; ui.redraw(); }
 
   function failed(failure) {
     var code = failure.fields && failure.fields[0].code;
     if (failure.number === 104) return fail('This entry changed meanwhile. Go back and open it again.');
-    fail(MESSAGES[code] || (failure.number ? 'Not done (error ' + failure.number + ').' : 'No connection. Try again.'));
+    fail(MESSAGES[code] || (failure.number ? 'Not done (error ' + failure.number + ').' : 'No connection. Try again.'),
+      failure.fields && failure.fields[0].field);
   }
 
   function save() {
     var v = editing.values, record = editing.record;
     var amount = parseAmount(v.amount);
-    if (!amount) return fail('Type an amount above zero.');
+    if (!amount) return fail('Type an amount above zero.', 'amount_pt');
     var input = { date: v.date, type: record.type, amount_pt: amount };
     ['from_account_id', 'to_account_id', 'category_id', 'title', 'note', 'loan_id', 'holding_id', 'bill_id',
       'installment_id', 'cycle'].forEach(function (k) { if (v[k]) input[k] = v[k]; });
     if (v.is_salary === true) input.is_salary = true;
     if (record.qty_e4) {
       input.qty_e4 = v.quantity === String(record.qty_e4 / 10000) ? record.qty_e4 : parseQuantity(v.quantity);
-      if (!input.qty_e4) return fail('Type a quantity above zero.');
+      if (!input.qty_e4) return fail('Type a quantity above zero.', 'qty_e4');
     }
     editing.saving = true;
     ui.redraw();
@@ -181,6 +182,7 @@ function buildHistory(ui) {
     if (mode) input.inputMode = mode;
     input.autocomplete = 'off';
     input.value = editing.values[key] || '';
+    wrap.setAttribute('data-field', key === 'amount' ? 'amount_pt' : key === 'quantity' ? 'qty_e4' : key);
     input.addEventListener('input', function () { change(key, input.value); });
     wrap.appendChild(input);
     return wrap;
@@ -188,6 +190,7 @@ function buildHistory(ui) {
 
   function choices(label, key, records) {
     var box = el('div');
+    box.setAttribute('data-field', key);
     box.appendChild(el('div', 'small muted', label));
     var row = el('div', 'chips');
     records.filter(function (r) { return r.closed !== true || r.id === editing.record[key]; }).forEach(function (r) {
@@ -224,7 +227,10 @@ function buildHistory(ui) {
     var message = el('div', 'small error', editing.error);
     message.setAttribute('role', 'alert');
     message.hidden = !editing.error;
-    nodes.push(message);
+    if (editing.error) message.setAttribute('aria-invalid', 'true');
+    var beside = nodes.map(function (n) { return n.getAttribute('data-field'); }).indexOf(editing.at);
+    if (editing.error && beside >= 0) nodes.splice(beside + 1, 0, message);
+    else nodes.push(message);
     if (editing.confirming) {
       nodes.push(el('p', 'note', 'Delete this entry? Balances change back. You can undo right after.'));
       var buttons = el('div', 'buttons');

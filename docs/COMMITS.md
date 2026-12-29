@@ -5,13 +5,24 @@ Written by `tools/commit.mjs`. Do not edit by hand.
 
 <!-- newest -->
 
+## C-0033 · T-043 · Add Settings and show errors beside their box
+
+- Done by: **Jarvis** on sonnet
+- Tested by: none
+- Reviewed by: Owner
+- Date: 29 Dec 2026, 17:35
+- Commit: latest
+- Created: `src/client/settings.html`, `tasks/M3-PLAN.md`
+- Updated: `src/client/add.html`, `src/client/app.html`, `src/client/history.html`, `src/client/index.html`, `src/client/styles.html`, `src/server/api.js`, `src/server/core/validate.js`, `src/server/data/store.js`, `tests/api.test.js`
+- Deleted: none
+
 ## C-0032 · T-042 · Record milestone 2 check and acceptance
 
 - Done by: **Jarvis** on sonnet
 - Tested by: none
 - Reviewed by: Owner
 - Date: 29 Dec 2026, 17:32
-- Commit: latest
+- Commit: `9d52336`
 - Created: `docs/M2-CHECK.md`
 - Updated: `tasks/M2-PLAN.md`
 - Deleted: none

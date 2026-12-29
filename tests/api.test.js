@@ -187,3 +187,19 @@ test('statements are loaded, and an account closes only when empty and can be re
   assert.strictEqual(close(1).data.closed, true);
   assert.strictEqual(app.call('apiRestore', { tab: 'Accounts', id: bank.id, version: 2, requestId: requestId() }).data.closed, false);
 });
+
+test('settings: exceptions are loaded, optional amounts clear, the Bills name stays', () => {
+  const { app, data } = ready();
+  add(app, 'PaydayExceptions', { cycle: '2027-01', date: '2027-01-20' });
+  assert.deepStrictEqual(data().exceptions.map((e) => e.cycle), ['2027-01']);
+  const set = (key, value) => app.call('apiSaveSetting', { key, value });
+  assert.strictEqual(set('expected_salary_pt', 500000).ok, true);
+  assert.strictEqual(set('expected_salary_pt', '').ok, true);
+  assert.strictEqual(data().settings.expected_salary_pt, '');
+  assert.strictEqual(set('salary_day', '').ok, false);
+  const bills = data().categories.find((c) => c.name === 'Bills');
+  const edit = (input) => app.call('apiSave',
+    { tab: 'Categories', id: bills.id, version: bills.version, input, requestId: requestId() });
+  assert.strictEqual(edit({ name: 'Other name' }).fields[0].code, 'cannot_change');
+  assert.strictEqual(edit({ name: 'Bills', cap_pt: 1000 }).ok, true);
+});

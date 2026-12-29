@@ -185,6 +185,8 @@ function updateRecord_(tab, id, version, input, requestId) {
   return changeRecord_('edit', tab, id, version, requestId, function (record, book) {
     if (record.closed === true || record.deleted_at) refuse_('id', 'closed_record');
     var value = checked_(tab, input, allowOwnReferences_(readLinks_(book), record));
+    // Bills and installments are filed under this category, so it keeps its name.
+    if (record.system === true && value.name !== record.name) refuse_('name', 'cannot_change');
     (fixedFields_()[tab] || []).forEach(function (name) {
       if (value[name] !== record[name]) refuse_(name, 'cannot_change');
     });
